@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js:
+    name: JavaScript (lint, types, unit + component tests with coverage, admin build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Shared packages (incl. the OpenAPI contract test) and mobile Jest, each with an 80% coverage gate.
+      - run: pnpm --filter './packages/*' test:coverage
+      - run: pnpm --filter @heloyu/mobile test:coverage -- --ci
+      - run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-coverage
+          path: apps/mobile/coverage/
+          if-no-files-found: ignore
+
+  python:
+    name: Python (ruff, mypy, unit + integration tests with coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+        working-directory: services/api
+      - run: uv run ruff check . && uv run ruff format --check .
+        working-directory: services/api
+      - run: uv run mypy
+        working-directory: services/api
+      # Starts compose.test.yaml (isolated test Postgres/Redis), resets it, runs every backend test with the
+      # 80% gate, then tears the stack down, pass or fail.
+      - run: make coverage-backend
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: services/api/coverage/
+          if-no-files-found: ignore
+
+  e2e:
+    name: Admin end-to-end (Playwright) and live API contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @heloyu/admin exec playwright install --with-deps chromium
+      - run: make test-env-up
+      - run: make test-contract
+      - run: make test-admin
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Test stack logs on failure
+        if: failure()
+        run: docker compose -f compose.test.yaml -p heloyu-test logs
+      - if: always()
+        run: make test-env-down
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/admin/playwright-report/
+
+  compose:
+    name: Compose and API image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: docker compose -f compose.test.yaml config --quiet
+      - name: Start stack and check API readiness
+        run: |
+          docker compose up -d --build --wait postgres redis api worker
+          curl --fail --silent http://localhost:8000/health/ready
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

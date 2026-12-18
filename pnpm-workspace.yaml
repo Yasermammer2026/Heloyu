@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+peerDependencyRules:
+  allowedVersions:
+    # eslint-config-next 16.5 (and Next's own scaffold) use ESLint 10, but these transitive
+    # plugins still declare peer ranges up to ESLint 9. Re-check when they publish updates.
+    eslint-plugin-import>eslint: '10'
+    eslint-plugin-react>eslint: '10'
+    eslint-plugin-jsx-a11y>eslint: '10'

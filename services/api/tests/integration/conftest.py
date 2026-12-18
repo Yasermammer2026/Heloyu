@@ -1,0 +1,112 @@
+"""Integration fixtures: real PostgreSQL and Redis from compose.test.yaml.
+
+These tests are required. If the test environment is missing they fail (never skip), with instructions.
+"""
+
+import asyncio
+import os
+import uuid
+from collections.abc import AsyncIterator
+
+import pytest
+from redis.asyncio import Redis
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+
+from heloyu.core.config import Settings, get_settings
+from heloyu.infrastructure import cache, db
+from tests.support.safety import UnsafeTargetError, guard_postgres
+
+HOW_TO = "Run `make test-integration` (it starts compose.test.yaml), or `make test-env-up` first."
+
+
+async def _probe(settings: Settings) -> None:
+    engine = create_async_engine(str(settings.database_url))
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    finally:
+        await engine.dispose()
+    client = Redis.from_url(str(settings.redis_url), socket_connect_timeout=3)
+    try:
+        await client.ping()
+    finally:
+        await client.aclose()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_settings() -> Settings:
+    if os.environ.get("ENVIRONMENT") != "test":
+        pytest.fail(f"Integration tests need ENVIRONMENT=test. {HOW_TO}", pytrace=False)
+    get_settings.cache_clear()
+    settings = get_settings()
+    try:
+        guard_postgres(str(settings.database_url))  # not destructive here: proves we target the test DB
+    except UnsafeTargetError as error:
+        pytest.fail(f"Refusing to run integration tests: {error}", pytrace=False)
+    try:
+        asyncio.run(asyncio.wait_for(_probe(settings), timeout=10))
+    except Exception as error:
+        pytest.fail(f"Test PostgreSQL/Redis unreachable ({error!r}). {HOW_TO}", pytrace=False)
+    return settings
+
+
+@pytest.fixture(autouse=True)
+async def _fresh_clients() -> AsyncIterator[None]:
+    """Cached engines/clients are bound to one event loop; give each test its own and close them after."""
+    for cached in (db.get_engine, db.get_sessionmaker, cache.get_redis):
+        cached.cache_clear()
+    yield
+    if db.get_engine.cache_info().currsize:
+        await db.get_engine().dispose()
+    if cache.get_redis.cache_info().currsize:
+        await cache.get_redis().aclose()
+    for cached in (db.get_engine, db.get_sessionmaker, cache.get_redis):
+        cached.cache_clear()
+
+
+@pytest.fixture
+async def engine(test_settings: Settings) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(str(test_settings.database_url))
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+    """A session whose work is always rolled back, so tests leave no rows behind."""
+    async with engine.connect() as connection:
+        transaction = await connection.begin()
+        session = AsyncSession(bind=connection, join_transaction_mode="create_savepoint")
+        try:
+            yield session
+        finally:
+            await session.close()
+            await transaction.rollback()
+
+
+@pytest.fixture
+def key_prefix() -> str:
+    return f"test:{uuid.uuid4().hex}:"
+
+
+@pytest.fixture
+async def redis_client(test_settings: Settings, key_prefix: str) -> AsyncIterator[Redis]:
+    """Test Redis client; every key under this test's prefix is deleted afterwards."""
+    client = Redis.from_url(str(test_settings.redis_url), decode_responses=True)
+    yield client
+    keys = [key async for key in client.scan_iter(f"{key_prefix}*")]
+    if keys:
+        await client.delete(*keys)
+    await client.aclose()
+
+
+@pytest.fixture
+def free_port() -> int:
+    """A local port with nothing listening, for failure-scenario tests."""
+    import socket
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = int(probe.getsockname()[1])
+    return port

@@ -1,0 +1,130 @@
+# Local development stack. All published ports bind to 127.0.0.1 only.
+name: heloyu
+
+x-backend: &backend
+  build:
+    context: services/api
+    dockerfile: ../../infrastructure/docker/api.Dockerfile
+  image: heloyu-api:dev
+  environment: &backend-env
+    ENVIRONMENT: development
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    CELERY_RESULT_BACKEND: redis://redis:6379/2
+    CORS_ORIGINS: ${CORS_ORIGINS}
+  volumes:
+    - ./services/api/src:/app/src:ro
+    - ./services/api/migrations:/app/migrations:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - 127.0.0.1:${POSTGRES_PORT:-5432}:5432
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.12-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redis-data:/data
+    ports:
+      - 127.0.0.1:${REDIS_PORT:-6379}:6379
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    command: [uvicorn, heloyu.main:app, --host, 0.0.0.0, --port, '8000', --reload, --reload-dir, /app/src]
+    ports:
+      - 127.0.0.1:${API_PORT:-8000}:8000
+
+  worker:
+    <<: *backend
+    command: [celery, -A, heloyu.worker, worker, --loglevel, INFO, --concurrency, '2']
+    healthcheck:
+      test: [CMD-SHELL, 'celery -A heloyu.worker inspect ping -d "celery@$$HOSTNAME" --timeout 5']
+      interval: 30s
+      timeout: 15s
+      start_period: 20s
+      retries: 3
+
+  beat:
+    <<: *backend
+    # Schedule state lives in /tmp: beat is stateless here and the image runs as a non-root user.
+    command: [celery, -A, heloyu.worker, beat, --loglevel, INFO, --schedule, /tmp/celerybeat-schedule]
+    healthcheck:
+      test: [CMD-SHELL, 'test -s /tmp/celerybeat-schedule']
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  s3:
+    image: chrislusf/seaweedfs:4.58
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set in .env}
+    # Credentials are written to the S3 identity config at start-up, so none are stored in the repo.
+    # With an identity config present, SeaweedFS rejects anonymous requests.
+    entrypoint: [/bin/sh, -c]
+    command:
+      - |
+        mkdir -p /etc/seaweedfs
+        printf '{"identities":[{"name":"heloyu-dev","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","List","Tagging","Write"]}]}' \
+          "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /etc/seaweedfs/s3.json
+        exec weed server -dir=/data -ip=s3 -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - s3-data:/data
+    ports:
+      - 127.0.0.1:${S3_PORT:-8333}:8333
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null']
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+    ports:
+      - 127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025 # web UI and API
+      - 127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025 # SMTP
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  redis-data:
+  s3-data:

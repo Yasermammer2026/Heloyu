@@ -1,0 +1,60 @@
+# Isolated test stack. Run through the Makefile (`make test-env-up`), which uses project name `heloyu-test`.
+# - Separate compose project, separate network, no named volumes: data lives in tmpfs and disappears on `down`.
+# - Throwaway test-only credentials; never development or production values.
+# - Ports are configurable (TEST_*_PORT) and bound to 127.0.0.1 only.
+name: heloyu-test
+
+services:
+  postgres-test:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: heloyu_test
+      POSTGRES_PASSWORD: heloyu-test-only
+      POSTGRES_DB: heloyu_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - 127.0.0.1:${TEST_POSTGRES_PORT:-25432}:5432
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U heloyu_test -d heloyu_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis-test:
+    image: redis:7.4.12-alpine
+    # No persistence: the test instance is disposable.
+    command: [redis-server, --save, '', --appendonly, 'no']
+    ports:
+      - 127.0.0.1:${TEST_REDIS_PORT:-26379}:6379
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api-test:
+    build:
+      context: services/api
+      dockerfile: ../../infrastructure/docker/api.Dockerfile
+    image: heloyu-api:test
+    command: [uvicorn, heloyu.main:app, --host, 0.0.0.0, --port, '8000']
+    environment:
+      ENVIRONMENT: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: postgresql+asyncpg://heloyu_test:heloyu-test-only@postgres-test:5432/heloyu_test
+      REDIS_URL: redis://redis-test:6379/0
+      CELERY_BROKER_URL: redis://redis-test:6379/1
+      CELERY_RESULT_BACKEND: redis://redis-test:6379/2
+      CORS_ORIGINS: http://localhost:${TEST_ADMIN_PORT:-3101},http://localhost:${TEST_METRO_PORT:-8082}
+    volumes:
+      # Current source without rebuilding; dependencies come from the image.
+      - ./services/api/src:/app/src:ro
+      - ./services/api/migrations:/app/migrations:ro
+    ports:
+      - 127.0.0.1:${TEST_API_PORT:-18000}:8000
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy

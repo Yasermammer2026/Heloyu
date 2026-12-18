@@ -1,0 +1,5 @@
+# Maestro workspace: `make test-mobile-e2e` runs every top-level flow here on the emulator.
+flows:
+  - '*'
+executionOrder:
+  continueOnFailure: false

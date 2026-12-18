@@ -1,0 +1,23 @@
+{
+  "name": "heloyu",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "pnpm -r --parallel lint",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @heloyu/admin build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "eslint": "^10.17.0",
+    "typescript-eslint": "^8.76.0",
+    "typescript": "~6.0.3",
+    "@types/node": "^24"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@heloyu/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/*.test.ts",
+    "lint": "eslint src",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include='src/**' --test-coverage-exclude='src/**/*.test.ts' src/*.test.ts",
+    "test:live": "node --test src/index.live.ts"
+  },
+  "peerDependencies": {
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "@types/node": "^24",
+    "zod": "^4.6.7",
+    "eslint": "^10.17.0",
+    "typescript-eslint": "^8.76.0"
+  }
+}

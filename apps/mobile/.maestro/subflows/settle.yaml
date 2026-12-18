@@ -1,0 +1,27 @@
+# Waits until the app shows STATUS (a regex), closing the development client's sheets if they cover it.
+# The development client may show its first-run sheet or its menu on launch and after a reload.
+appId: com.heloyu.app
+---
+- extendedWaitUntil:
+    visible: 'This is the developer menu.*|Open DevTools|${STATUS}'
+    timeout: 180000 # the first bundle after --clear can be slow
+- runFlow:
+    when:
+      visible: 'This is the developer menu.*'
+    commands:
+      - tapOn: 'Continue'
+      # "Continue" opens the developer menu itself.
+      - extendedWaitUntil:
+          visible: 'Open DevTools'
+          timeout: 10000
+- runFlow:
+    when:
+      visible: 'Open DevTools'
+    commands:
+      - pressKey: back
+      - extendedWaitUntil:
+          notVisible: 'Open DevTools'
+          timeout: 10000
+- extendedWaitUntil:
+    visible: '${STATUS}'
+    timeout: 30000

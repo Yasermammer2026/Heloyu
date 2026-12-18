@@ -1,0 +1,21 @@
+# English → Arabic (the app reloads into RTL) → English, with the API reachable in both.
+appId: com.heloyu.app
+name: Language switch mirrors the layout (EN LTR ↔ AR RTL)
+tags: [i18n, rtl]
+---
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'الخادم: يعمل'
+- assertVisible: 'أظهِر أكثر\. قُل أقل\.'
+- assertVisible: 'الاتجاه: RTL · rtl'
+- assertVisible: 'English'
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'API: ok'
+- assertVisible: 'Layout: LTR · ltr'
+- assertVisible: 'Show more\. Say less\.'

@@ -1,0 +1,14 @@
+# Foundation screen on the emulator, talking to the isolated test API through adb reverse.
+appId: com.heloyu.app
+name: Foundation screen reaches the API (English, LTR)
+tags: [foundation, connectivity]
+---
+- runFlow: subflows/open-app.yaml
+- assertVisible: 'heloyu'
+- assertVisible: 'Show more\. Say less\.'
+- assertVisible:
+    id: api-status
+    text: 'API: ok'
+- assertVisible: 'Layout: LTR · ltr'
+- assertVisible:
+    id: language-toggle
