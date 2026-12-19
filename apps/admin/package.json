@@ -8,7 +8,7 @@
     "start": "next start --port 3001",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:e2e": "next build && playwright test"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heloyu/api-client": "workspace:*",

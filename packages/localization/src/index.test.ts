@@ -37,3 +37,17 @@ test('language tags: case, underscores, empty and unsupported values', () => {
   assert.equal(isSupportedLanguage('ar-EG'), false); // routes and storage use base codes only
   assert.equal(isSupportedLanguage('fr'), false);
 });
+
+test('Arabic strings keep the same {{placeholders}} as English, and none are empty', () => {
+  const flat = (o: object, p = ''): [string, string][] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === 'string' ? [[p + k, v] as [string, string]] : flat(v as object, `${p}${k}.`),
+    );
+  const arabic = new Map(flat(ar));
+  const placeholders = (s: string) => (s.match(/{{\s*\w+\s*}}/g) ?? []).sort();
+  for (const [key, english] of flat(en)) {
+    const translated = arabic.get(key) ?? '';
+    assert.ok(translated.trim().length > 0, `${key} is empty in Arabic`);
+    assert.deepEqual(placeholders(translated), placeholders(english), key);
+  }
+});

@@ -34,8 +34,10 @@ TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
 .DEFAULT_GOAL := help
 .PHONY: help setup up down restart ps logs migrate api-test api-lint api-typecheck adb-reverse mobile android admin \
 	lint typecheck test check test-env-up test-env-down test-db-reset test-unit test-integration test-mobile \
-	test-mobile-e2e test-admin test-e2e test-contract coverage coverage-backend openapi \
-	_integration _contract _coverage-backend
+	test-mobile-e2e test-admin test-e2e test-contract test-changed test-scripts gate release-gate admin-build \
+	coverage coverage-backend openapi mobile-preflight \
+	_integration _contract _coverage-backend _unit _integration-env _coverage-backend-env _coverage-packages \
+	_coverage-mobile _coverage-scripts _coverage-all _check-all _admin-e2e test-e2e-on-stack
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -65,11 +67,15 @@ migrate: ## Apply database migrations
 api-test: ## Run backend unit tests (no services needed)
 	cd $(API_DIR) && uv run pytest tests/unit
 
+# Lint, type checks and the admin build are not timing-sensitive: they run at lower CPU priority so that, when
+# `make check` runs everything in parallel, test suites (and their timeouts) get the CPU first.
+NICE := nice -n 10
+
 api-lint: ## Lint and format-check the backend
-	cd $(API_DIR) && uv run ruff check . && uv run ruff format --check .
+	cd $(API_DIR) && $(NICE) uv run ruff check . && $(NICE) uv run ruff format --check .
 
 api-typecheck: ## Type-check the backend
-	cd $(API_DIR) && uv run mypy
+	cd $(API_DIR) && $(NICE) uv run mypy
 
 # The emulator reaches Metro and the API through adb reverse tunnels on localhost.
 mobile-env = EXPO_PUBLIC_API_URL=http://localhost:$(API_PORT) REACT_NATIVE_PACKAGER_HOSTNAME=localhost
@@ -88,11 +94,11 @@ admin: ## Start the admin dashboard in development mode (port 3001)
 	API_URL=http://localhost:$(API_PORT) pnpm --filter @heloyu/admin dev
 
 lint: api-lint ## Lint everything (and check formatting)
-	pnpm lint
-	pnpm format:check
+	$(NICE) pnpm lint
+	$(NICE) pnpm format:check
 
 typecheck: api-typecheck ## Type-check everything
-	pnpm typecheck
+	$(NICE) pnpm typecheck
 
 # ---------------------------------------------------------------------------------------------------------
 # Testing (docs/testing.md). Test runs never touch the development stack or its data.
@@ -106,11 +112,31 @@ test-env-down: ## Stop the isolated test stack and discard its data
 test-db-reset: ## Reset the TEST database and Redis (guarded: refuses any non-test target)
 	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run python -m tests.support.reset_db
 
-test-unit: ## Unit and component tests: backend, shared packages, mobile (no services needed)
+# Parallel jobs for this machine: min(CPUs/2, available GiB/2, 6). Override with HELOYU_JOBS=n.
+JOBS := $(shell scripts/parallelism.sh)
+PARALLEL := $(MAKE) --no-print-directory -j$(JOBS) --output-sync=target
+# Non-device gates reuse an earlier success for the identical tree + environment (FORCE=1 / RELEASE=1 rerun).
+STAMP := scripts/test-stamp.sh
+
+test-changed: ## Tier 1: only the checks affected by your changes (BASE=origin/main for a branch, DRY_RUN=1, E2E=1)
+	@node scripts/affected.mts
+
+test-unit: ## Unit and component tests: backend, shared packages, mobile, scripts (no services needed)
+	@$(STAMP) test-unit test check coverage -- $(MAKE) --no-print-directory _unit
+
+_unit:
 	cd $(API_DIR) && uv run pytest tests/unit
-	pnpm -r test
+	pnpm --filter './packages/*' test
+	pnpm --filter @heloyu/mobile test --maxWorkers=$(JOBS)
+	node --test scripts/*.test.mts
+
+test-scripts: ## Tests of the test tooling (affected-test selection)
+	node --test scripts/*.test.mts
 
 test-integration: ## Backend + database + Redis + worker integration, and live API contract (test stack)
+	@$(STAMP) test-integration test check coverage -- $(MAKE) --no-print-directory _integration-env
+
+_integration-env:
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _integration _contract
 
 _integration: test-db-reset
@@ -125,20 +151,58 @@ _contract:
 test-mobile: ## Mobile component tests (Jest + React Native Testing Library)
 	pnpm --filter @heloyu/mobile test
 
-test-mobile-e2e: ## Maestro flows on the Android emulator against the test API (needs emulator + dev build)
-	$(WITH_TEST_ENV) scripts/mobile-e2e.sh
+# The admin production build, rebuilt only when its inputs change. API_URL is read at `next start`, so one build
+# serves every environment (dev, test, "API down").
+ADMIN_BUILD := apps/admin/.next/BUILD_ID
+ADMIN_BUILD_INPUTS := $(shell git ls-files -co --exclude-standard apps/admin packages 2>/dev/null | \
+	grep -vE '^apps/admin/(e2e/|playwright\.config\.ts|AGENTS\.md)|\.test\.ts$$' | \
+	while read -r f; do [ -e "$$f" ] && echo "$$f"; done | sed 's/ /\\ /g') pnpm-lock.yaml
+$(ADMIN_BUILD): $(ADMIN_BUILD_INPUTS)
+	NEXT_TELEMETRY_DISABLED=1 $(NICE) pnpm --filter @heloyu/admin build
+	@touch $@
 
-test-admin: ## Admin dashboard end-to-end tests (Playwright) against the test API
-	$(WITH_TEST_ENV) env TEST_API_URL=$(TEST_API_URL) pnpm --filter @heloyu/admin test:e2e
+admin-build: $(ADMIN_BUILD) ## Build the admin for production (skipped when nothing it uses changed)
 
-test-e2e: test-admin test-mobile-e2e ## All end-to-end tests (admin + mobile on the emulator)
+mobile-preflight: ## Check adb, the emulator and the dev build in seconds, before any e2e setup
+	@scripts/mobile-preflight.sh
 
-test: test-unit test-integration ## Full regression suite that needs no emulator
+# End-to-end suites always run fresh: they are never stamped or reused.
+test-mobile-e2e: mobile-preflight ## Maestro flows on the emulator against the test API (FLOWS="a b", TAGS=, E2E_CLEAN=1)
+	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 scripts/mobile-e2e.sh
 
-coverage: ## Unit + integration tests with coverage gates (backend, packages, mobile) and the live contract
+test-admin: admin-build ## Admin dashboard end-to-end tests (Playwright) against the test API
+	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
+
+_admin-e2e: test-db-reset
+	env TEST_API_URL=$(TEST_API_URL) NEXT_TELEMETRY_DISABLED=1 pnpm --filter @heloyu/admin test:e2e
+
+# One test stack for both suites. They run one after the other (each after a guarded test-db-reset), because
+# future flows change state. Nothing overlaps the Metro bundle or the device run (that starved the emulator).
+test-e2e: mobile-preflight ## All end-to-end tests (admin, then mobile on the emulator), always fresh
+	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" \
+		scripts/mobile-e2e.sh
+
+test: ## Full regression suite that needs no emulator (unit + integration; reuses a passed check)
+	@$(STAMP) test check -- $(PARALLEL) _unit _integration-env
+
+coverage: ## Unit + integration tests with coverage gates (backend, packages, mobile, scripts) and the live contract
+	@$(STAMP) coverage check -- $(PARALLEL) _coverage-all
+
+_coverage-all: _coverage-backend-env _coverage-packages _coverage-mobile _coverage-scripts
+
+_coverage-backend-env:
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _coverage-backend _contract
+
+_coverage-packages:
 	pnpm --filter './packages/*' test:coverage
-	pnpm --filter @heloyu/mobile test:coverage
+
+_coverage-mobile:
+	pnpm --filter @heloyu/mobile test:coverage --maxWorkers=$(JOBS)
+
+_coverage-scripts:
+	node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 \
+		--test-coverage-functions=80 --test-coverage-include='scripts/**' \
+		--test-coverage-exclude='scripts/**/*.test.mts' scripts/*.test.mts
 
 coverage-backend: ## Backend unit + integration tests with the coverage gate only (test stack)
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _coverage-backend
@@ -146,8 +210,19 @@ coverage-backend: ## Backend unit + integration tests with the coverage gate onl
 _coverage-backend: test-db-reset
 	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
 
-check: lint typecheck coverage ## Lint, format, type-check, all tests with coverage gates, admin build
-	pnpm build
+check: ## Tier 2: lint, format, types, all tests with coverage gates, admin build (in parallel; reused if passed)
+	@$(STAMP) check -- $(PARALLEL) _check-all
+
+_check-all: lint typecheck _coverage-all admin-build
+
+gate: mobile-preflight ## Tier 3 (milestone): check + every end-to-end suite, on one test stack
+	$(WITH_TEST_ENV) $(MAKE) --no-print-directory check test-e2e-on-stack
+
+release-gate: ## Release: like gate, but every gate runs fresh (no reuse)
+	$(MAKE) --no-print-directory gate RELEASE=1
+
+test-e2e-on-stack:
+	env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" scripts/mobile-e2e.sh
 
 openapi: ## Regenerate the API contract snapshot used by packages/api-client
 	cd $(API_DIR) && uv run python -m tests.support.openapi

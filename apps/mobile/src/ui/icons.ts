@@ -1,0 +1,34 @@
+/**
+ * The icons the app uses, imported one file each. Importing from the `lucide-react-native` barrel would
+ * put all ~2,500 icons in the bundle (Metro does not tree-shake), slowing start-up and growing the app.
+ * Add an icon here, then import it from `@/ui/icons`.
+ */
+export { default as AlignLeft } from 'lucide-react-native/icons/text-align-start';
+export { default as BadgeCheck } from 'lucide-react-native/icons/badge-check';
+export { default as Bell } from 'lucide-react-native/icons/bell';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as Eye } from 'lucide-react-native/icons/eye';
+export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
+export { default as Flag } from 'lucide-react-native/icons/flag';
+export { default as Globe } from 'lucide-react-native/icons/globe';
+export { default as GraduationCap } from 'lucide-react-native/icons/graduation-cap';
+export { default as InfinityIcon } from 'lucide-react-native/icons/infinity';
+export { default as Languages } from 'lucide-react-native/icons/languages';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';
+export { default as MessagesSquare } from 'lucide-react-native/icons/messages-square';
+export { default as Mic } from 'lucide-react-native/icons/mic';
+export { default as Search } from 'lucide-react-native/icons/search';
+export { default as Shield } from 'lucide-react-native/icons/shield';
+export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
+export { default as Trash } from 'lucide-react-native/icons/trash';
+export { default as Video } from 'lucide-react-native/icons/video';
+export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
+export { default as X } from 'lucide-react-native/icons/x';
+export type { LucideIcon, LucideProps } from 'lucide-react-native';
+
+/** Heloyu's own icons, drawn on the same 24 × 24 grid and stroke as lucide. */
+export { CircleGroup } from './circle-group-icon';
+export type { IconComponent, IconProps } from './icon-types';

@@ -20,3 +20,17 @@ jest.mock('expo', () => ({
 globalThis.fetch = jest.fn((input: unknown) =>
   Promise.reject(new Error(`Real network access is disabled in unit tests (${String(input)}); mock it.`)),
 ) as unknown as typeof fetch;
+
+// Native modules without a Jest implementation: use the libraries' official mocks.
+jest.mock('@react-native-community/netinfo', () =>
+  jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+// Spies and replaced properties (e.g. RTL layout) never leak into the next test.
+afterEach(() => {
+  jest.restoreAllMocks();
+});

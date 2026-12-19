@@ -47,4 +47,9 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Testing in this app
 
 - Component tests: Jest + React Native Testing Library next to the code in `__tests__/` (`make test-mobile`). Real network access is blocked in Jest; mock `@/lib/api`.
+- Never put tests under `src/app/`: Expo Router makes them routes. Route tests live in `src/__tests__/routes/`.
+- UI: build screens from `@/ui` (design-system components) and `@heloyu/design-tokens`; no hard-coded colours, sizes or fonts. Import icons from `@/ui/icons`, never from the `lucide-react-native` barrel (lint enforced). Dev-only screens go in `src/dev/` and `src/app/(dev)/`, which are excluded from production bundles.
 - End to end: Maestro flows in `.maestro/` on the Android emulator against the isolated test API (`make test-mobile-e2e`). Use `testID`s for stable selectors.
+  - While working, run only the affected flows: `make test-mobile-e2e FLOWS="design-system"`, or by tag (`TAGS=smoke`). `make test-changed` names them. Every flow runs at milestones (`make gate`).
+  - A device preflight runs first and fails within seconds if adb hangs, no device is online or the dev build is missing. Don't use `adb root` or reset the emulator for tests.
+  - Keep synchronisation condition-based: wait for an element or text (`extendedWaitUntil`, `scrollUntilVisible` to the next stable test ID, then `waitForAnimationToEnd`). Never add fixed sleeps, and never loosen an assertion to save time.

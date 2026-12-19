@@ -38,32 +38,153 @@ services/api/tests/
 packages/<name>/src/*.test.ts         shared package tests (node --test)
 packages/api-client/src/contract.test.ts   client ↔ OpenAPI snapshot
 packages/api-client/src/index.live.ts      live check against a running API (only via make)
-apps/mobile/src/**/__tests__/*.test.ts(x)  Jest + RNTL, next to the code under test
+apps/mobile/src/**/__tests__/*.test.ts(x)  Jest + RNTL, next to the code under test (never under src/app: see below)
+apps/mobile/src/__tests__/routes/          tests for the route files in src/app
+apps/mobile/src/test-support/              shared Jest helpers (setRTLLayout, switchToArabic); excluded from coverage
 apps/mobile/.maestro/*.yaml                Maestro flows; shared steps in .maestro/subflows/
 apps/admin/e2e/*.spec.ts                   Playwright specs
+scripts/*.test.mts                         tests of the test tooling (affected-test selection; node --test)
 ```
 
+Expo Router turns every file under `apps/mobile/src/app/` into a route, `__tests__` folders included, so route tests live in `src/__tests__/routes/` and import `@/app/...`.
+
+### Design system (mobile)
+
+- Components in `apps/mobile/src/ui/` are tested in `src/ui/__tests__/`: render, accessibility role and label, disabled/loading, minimum touch target (48 dp via size or `hitSlop`), and RTL. RTL tests call `setRTLLayout()` and `switchToArabic()` from `src/test-support/rtl.ts`, which reset after each test.
+- Large text: rows stack and labels wrap from a system font scale of 150% (`LARGE_TEXT_SCALE`). The React Native Jest preset reports `fontScale: 2` by default, so tests for normal-size layout set `useWindowDimensions` explicitly.
+- Colour contrast is checked in `packages/design-tokens/src/index.test.ts` (`contrastPairs`, WCAG 2.2): a new text/background pair needs an entry there.
+- Icons are imported per icon through `@/ui/icons` (lint rule `no-restricted-imports`): Metro does not tree-shake, and the `lucide-react-native` barrel would bundle every icon.
+- The dev-only showcase (`src/app/(dev)/showcase.tsx` → `src/dev/`) is guarded twice: the route redirects unless `__DEV__`, and `metro.config.js` replaces every module under `src/dev/` with an empty module in production bundles (tested in `src/__tests__/metro-config.test.ts`). `.maestro/design-system.yaml` drives it on the emulator in English and Arabic.
+
 New backend modules mirror the source tree: `src/heloyu/modules/<module>/` → `tests/unit/<module>/` and `tests/integration/<module>/`.
+
+## Fast workflow and tiers
+
+Run the smallest set of tests that proves a change, and leave the full suites to the gates where they belong. This applies to every phase.
+
+| Tier                | When                               | Command                                                                                      |
+| ------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1 Inner loop        | after each edit                    | `make test-changed`                                                                          |
+| 2 Step/feature done | before reporting a step or feature | `make check`, plus `make test-mobile-e2e FLOWS="…"` / `make test-admin` for user-facing work |
+| 3 Milestone         | milestone closeout                 | `make gate` (check + admin and mobile end to end, every flow, one test stack)                |
+| Release             | release validation                 | `make release-gate` (like gate; nothing reused)                                              |
+
+### Tier 1: affected tests (`make test-changed`)
+
+`scripts/affected.mts` maps the changed files to the checks that cover them. Changed files are the working tree against `BASE` (default `HEAD`; use `BASE=origin/main` for a whole branch) plus untracked files.
+
+- **Always:** Prettier on the changed files.
+- **Backend:** ruff and mypy, plus unit tests. Integration tests and the live contract also run on the test stack when anything outside `tests/unit/` changed.
+- **Shared package:** its lint, types and tests, plus the whole mobile suite and admin lint/types, because both import it. The API client also gets the live contract.
+- **Mobile source:** types, ESLint on the changed files, and `jest --findRelatedTests` on them. Deleted files or mobile configuration run the whole mobile suite.
+- **Admin:** lint and types. It prints a reminder for `make test-admin`, or runs it with `E2E=1`.
+- **Maestro flows and mobile UI:** prints the affected flows, for example `make test-mobile-e2e FLOWS="design-system"`. The device is never driven automatically.
+- **`scripts/`:** the script tests.
+- **Fallback to `make check`:** shared configuration (root `package.json`, lockfiles, Makefile, compose files, CI, Docker, tsconfig, lint/format config, the test wrappers) or any path it can't classify. An unknown change is never under-tested.
+
+`DRY_RUN=1 make test-changed` prints the plan without running it. Tier 1 is a development aid: it never replaces tier 2 before reporting a step.
+
+### Tier 2 and 3: gates, reuse and parallelism
+
+**Result reuse (`scripts/test-stamp.sh`).** `check`, `test`, `test-unit`, `test-integration` and `coverage` record a stamp in `.cache/test-results/` when they pass.
+
+- **Key:** the exact working tree (a hash of tracked and untracked files, honouring `.gitignore`, computed with a temporary index so staging is untouched) plus an environment fingerprint:
+  - Node, pnpm, uv, Python and Docker versions;
+  - image IDs of the test stack's base images (Postgres, Redis, the API's Python and uv images);
+  - the non-secret port settings.
+
+  Lockfiles are part of the tree. No `.env` content, secret or credential is read into the key or written to a stamp.
+
+- **Reuse:** the same gate again on an identical key prints `REUSED … passed at <time>` and runs nothing. A passed `check` also satisfies `test`, `test-unit`, `test-integration` and `coverage`, which are subsets of it. Fresh runs print `FRESH` and then `PASSED` or `FAILED`.
+- **When stamps are written:** a stamp is written atomically, and only if the command exited 0 and no file changed while it ran. A failed or interrupted run never writes one.
+- **Never reused:** end-to-end suites (`test-admin`, `test-mobile-e2e`, `test-e2e`). They always run fresh. `FORCE=1`, `RELEASE=1` (`make release-gate`) and CI (`CI=true`) ignore stamps.
+- **Limits:** a stamp can't see state outside the key, such as a changed `.env` value other than ports, or a damaged `node_modules`. If in doubt, use `FORCE=1`.
+
+**Parallelism.** `check`, `coverage` and `test` run their independent parts at the same time with `make -j`:
+
+- lint;
+- types;
+- backend coverage on the test stack;
+- package coverage;
+- mobile coverage;
+- script coverage;
+- the admin build.
+
+The job count, also passed as Jest `--maxWorkers`, comes from `scripts/parallelism.sh`: min(CPUs/2, available GiB/2, 6). Override it with `HELOYU_JOBS=n`.
+
+Lint, type checks and the admin build run at lower CPU priority (`nice -n 10`): each of those jobs starts several processes itself, so without it the CPUs are oversubscribed and timing-sensitive tests slow down. On 2026-12-19, before this was added, the 1.2 s showcase render test hit Jest's 5 s timeout under a parallel `make check`. Test timeouts are never raised to compensate for load.
+
+Only work that uses no shared state runs concurrently. Backend integration tests and the live contract are the only suites that use the test database and Redis, and they run serially in one job.
+
+**End to end.** `make test-e2e` (and `gate`) starts one test stack, runs the admin suite, then the Maestro flows, each after a guarded `test-db-reset`. Nothing overlaps the device run: the admin suite finishes before the test Metro starts and builds its bundle. On 2026-12-19, overlapping them on a host with about 2 GB free starved the emulator: the app hit an ANR, and Docker Desktop restarted.
+
+The suites stay sequential because future auth, onboarding and moderation flows will change state. To run e2e suites in parallel later, give each suite its own stack (database, Redis and API). State-changing tests must create their own uniquely named fixtures and never depend on another test's data.
+
+**Admin build.** `apps/admin/.next/BUILD_ID` is a Make file target that depends on the admin and package sources and the lockfile. `check`, `test-admin` and `test-e2e` share one build, and it is rebuilt only when an input changes. `API_URL` is read at `next start`, so one build serves every environment.
+
+### Maestro run
+
+`make test-mobile-e2e` (and `test-e2e`, `gate`) works in this order:
+
+1. **Preflight** (`scripts/mobile-preflight.sh`, about 2 s), before the test stack starts. It fails within 10 s if adb doesn't answer (a hung Windows ADB server), if no device or more than one is online, or if the dev build is missing. It warns when the emulator has under 1.5 GB of free memory. It fails when the Windows host has under 3 GB available (`E2E_MIN_HOST_MEMORY_MIB`; override with `E2E_LOW_MEMORY_OK=1`), because a paged-out emulator gives ANRs and untrustworthy runs. It never uses `adb root` and never resets the emulator.
+2. **Test Metro** on `TEST_METRO_PORT`. If the port is already in use, the run fails and names the owner; an existing server is never reused.
+3. **Bundle cache.** The bundle has its own persistent cache at `node_modules/.cache/metro-test-<hash of the test API URL>` (`EXPO_METRO_CACHE_OUTPUT_DIR`), separate from the development cache. Repeat runs skip the cold rebuild that `--clear` used to force every time. `E2E_CLEAN=1` rebuilds from scratch.
+4. **Bundle prefetch** before the first flow, so cold start doesn't wait for bundling.
+5. **Flows:** every flow by default, `FLOWS="foundation design-system"` for chosen flows, or `TAGS=smoke` by tag.
+
+Flows synchronise on conditions only (visible text, test IDs, `waitForAnimationToEnd`), never on fixed sleeps.
+
+Maestro installs its driver on each run and removes it afterwards, about 7 s; there is no installed driver to reuse. Most of a flow's time is device interaction: cold start, about 70 s on the first flow, and deterministic scrolling. That is deliberate (see Troubleshooting).
+
+### Measured timings
+
+Wall-clock seconds on the development machine (WSL2, 14 CPUs, 2026-12-19). Before = the previous Makefile; after = this workflow. Each was measured once, and the run also served as validation.
+
+| What                                                          | Before                                    | After                                        |
+| ------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------- |
+| `make check`, fresh                                           | 51                                        | 49–51 (parallel)                             |
+| `check` + `test` + `coverage` (the usual "run everything")    | 112 (51 + 35 + 26)                        | 52 (51 + 1 + 1; the subsets are `REUSED`)    |
+| `make check` again on an identical tree                       | 51                                        | 1.1 (`REUSED`)                               |
+| `make test-unit` / `make test-integration` after `check`      | 14.5 / 52.4                               | 1.0 / 1.0 (`REUSED`)                         |
+| Tier 1, one backend unit-test file                            | 14.5 (`make test-unit`)                   | 2.1                                          |
+| Tier 1, one mobile component file (types, lint, related Jest) | 51 (`make check`, the only full check)    | 28                                           |
+| e2e with a hung ADB server                                    | failed after the test stack start (30–60) | 10 (preflight, nothing started)              |
+| e2e with too little host memory                               | ran about 10 min, then ANR                | 2 (preflight refuses)                        |
+| `make test-admin`                                             | 31.4 (with `next build`)                  | build skipped when unchanged                 |
+| Maestro: test Metro start to bundle ready                     | cold rebuild every run (`--clear`)        | 4 (warm test cache)                          |
+| Maestro flows (design-system / language-switch)               | 170 / 53                                  | 143 / 42                                     |
+| Maestro, rerun only the affected flows                        | not possible (all flows)                  | `FLOWS=…`: 219 total for 2 flows incl. stack |
+
+The parallel `check` saves little on its own, because the backend coverage job waits for the test stack to start (about 25 s of the 50). The large savings come from never repeating an identical gate and from tier 1.
 
 ## Commands
 
 ```bash
-make test-unit          # backend unit, shared packages, mobile Jest — no services needed
+make test-changed       # tier 1: only the checks your changes affect (DRY_RUN=1, BASE=origin/main, E2E=1)
+make check              # tier 2: lint, format, types, every unit + integration suite with coverage gates, admin build
+make gate               # tier 3: check + every end-to-end suite on one test stack
+make release-gate       # release: gate with nothing reused
+
+make test-unit          # backend unit, shared packages, mobile Jest, script tests: no services needed
 make test-integration   # starts the test stack, resets it, backend integration + live API contract, stops it
 make test-contract      # live API-client contract against the test API
 make test-mobile        # mobile Jest + React Native Testing Library
-make test-admin         # admin Playwright (builds the admin, starts the test stack)
-make test-mobile-e2e    # Maestro on the emulator (needs emulator + installed dev build)
+make test-admin         # admin Playwright (shared admin build, starts the test stack)
+make test-mobile-e2e    # Maestro on the emulator; FLOWS="a b", TAGS=…, E2E_CLEAN=1
+make mobile-preflight   # device checks only (adb, emulator, dev build, memory)
 make test               # test-unit + test-integration: full regression suite without a device
-make test-e2e           # test-admin + test-mobile-e2e
+make test-e2e           # admin, then mobile end to end, on one test stack; always fresh
 make coverage           # every unit + integration suite with coverage gates
 make coverage-backend   # backend only (used by CI)
-make check              # lint, format, types, coverage gates, admin build
+make admin-build        # admin production build, skipped when its inputs are unchanged
 
 make test-env-up        # start the test stack and keep it running (debugging)
 make test-env-down      # stop it and discard its data
 make test-db-reset      # guarded reset of the TEST database and Redis
 make openapi            # regenerate packages/api-client/openapi.json after an intended API change
+
+FORCE=1 make check      # rerun a gate even if this exact tree already passed it
+HELOYU_JOBS=1 make check  # no parallelism (debugging)
 ```
 
 Every target that needs the test stack starts it through `scripts/with-test-env.sh`, which stops it again on success, failure or Ctrl-C. If the stack was already running (for example after `make test-env-up`), it is left running. Set `KEEP_TEST_ENV=1` to keep a stack the wrapper started. `scripts/mobile-e2e.sh` likewise stops its Metro and removes its `adb reverse` tunnels on exit.
@@ -116,7 +237,7 @@ A feature is done only when all of these are true:
 1. Acceptance criteria were written before implementation and each one is covered by a test.
 2. Unit, integration and (for user-facing work) end-to-end tests cover success, invalid input, edge cases, permissions and failures.
 3. A bug fix includes a regression test that failed before the fix.
-4. `make check` passes locally, and `make test-e2e` passes for user-facing changes.
+4. `make check` passes locally (a `REUSED` stamp for the identical tree counts), and `make test-e2e` passes fresh for user-facing changes. A milestone closes with `make gate`, and a release with `make release-gate`.
 5. The feature works manually on the Android emulator in English (LTR) and Arabic (RTL), and matches Heloyu Design V3.
 6. The API contract snapshot is current (`make openapi`) and the client is updated to match.
 7. The dev stack, admin and mobile development build still run.
@@ -129,6 +250,11 @@ A feature is done only when all of these are true:
 - **A connection to a closed localhost port hangs for ~20 s (WSL mirrored networking):** this is why the Playwright servers listen on `[::1]`, where closed ports are refused at once. Use short timeouts in failure tests.
 - **`adb` hangs:** the Windows ADB server is stuck. In PowerShell: `adb kill-server; adb start-server`. If that also hangs, end `adb.exe` in Task Manager and run `adb start-server`. Check with `adb devices`.
 - **Maestro:** install it once with the official release (`~/.maestro/bin/maestro`; the e2e script looks there). Failure screenshots and logs are in `~/.maestro/tests/<timestamp>/`. The flows dismiss the development client's first-run sheet and developer menu, pre-grant its "nearby devices" permission, and tap the language toggle on its leading edge because the dev client's floating tools button covers its right side.
+- **Maestro steps slow or "Heloyu isn't responding" (ANR) at cold start:** the emulator is short of memory. `scripts/mobile-e2e.sh` runs `adb shell am kill-all` before the flows to stop cached background apps. If it still happens, close other apps in the emulator or give the AVD more RAM if the host has it free. Check the Windows host too: the preflight refuses to start with under 3 GB available there, so close other apps or unused Docker stacks first.
+- **ADB hangs (preflight: "adb did not answer"):** the Windows ADB server stopped responding, for example after `adb root`/`unroot` or after a Maestro run was killed mid-flow. End `adb.exe` in Task Manager (or `adb kill-server; adb start-server` in PowerShell), then rerun. Only end an adb.exe whose path is the Android SDK's `platform-tools`.
+- **`docker` in WSL: "failed to connect … /var/run/docker.sock" while Docker Desktop runs:** Docker Desktop restarted (for example under memory pressure) without restoring its WSL integration. Restart Docker Desktop, or toggle Settings → Resources → WSL integration for Ubuntu.
+- **Maestro scrolls stop on a sliver of the target or tap the wrong place:** Android clips accessibility bounds to the screen, so an element showing a few pixels counts as visible. Scroll until the next stable `testID` _below_ the target is visible, then `waitForAnimationToEnd`, then tap the target by id. Don't use `centerElement` (it reuses stale bounds) or fixed sleeps. Text shown through `BidiText` is wrapped in Unicode isolates, so match it with a regex such as `'\u2068?دبلن\u2069?'`.
+- **Intermittent mobile Jest failures (seen during Phase 3.1, fixed):** a test rendered the app providers with a default TanStack `QueryClient`. Its garbage-collection timer outlived the test, which led to occasional "open handle" warnings and failures under coverage. Test query clients use `gcTime: Infinity` and `retry: false`. After the fix, 10 consecutive full `jest --coverage` runs passed (165/165 each) with no warnings. If failures come back, run the suite with `--detectOpenHandles` and look for timers or clients created outside a test's cleanup.
 - **Maestro can't find the app:** run `make android` once to install the development build.
 - **After Maestro the dev app shows the launcher:** it was last connected to the test Metro, which has stopped. Run `make mobile` and select the development server, or reopen the app.
 - **Playwright browser missing:** `pnpm --filter @heloyu/admin exec playwright install chromium`.

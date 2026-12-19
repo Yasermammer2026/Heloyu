@@ -1,0 +1,114 @@
+# Design-system showcase (development builds only): components respond and the page mirrors in Arabic.
+#
+# Scrolling is deterministic: Android clips accessibility bounds to the screen, so an element showing only a
+# sliver at the bottom edge already counts as "100% visible". Each scroll therefore targets the next stable
+# test ID *below* the element we tap; once that appears, the element above it is fully on screen. After each
+# scroll, waitForAnimationToEnd lets the fling settle so the tap uses current coordinates.
+appId: com.heloyu.app
+name: Design system showcase works in English (LTR) and Arabic (RTL)
+tags: [design-system, i18n, rtl]
+---
+- runFlow: subflows/open-app.yaml
+- tapOn:
+    id: open-showcase
+- extendedWaitUntil:
+    visible: 'Design system'
+    timeout: 20000
+- assertVisible: 'Bold to call\.'
+
+# Choices respond: the Music chip (scroll until the "Comfortable with" control below it appears).
+- scrollUntilVisible:
+    element:
+      id: showcase-comfort
+    direction: DOWN
+    timeout: 300000
+- waitForAnimationToEnd
+- tapOn:
+    id: showcase-interests-music
+- assertVisible:
+    id: showcase-interests-music
+    checked: true
+
+# Toggle: Spark (the 18+ checkbox sits directly below it).
+- scrollUntilVisible:
+    element:
+      id: showcase-adult
+    direction: DOWN
+    timeout: 300000
+- waitForAnimationToEnd
+- tapOn:
+    id: showcase-spark
+- assertVisible:
+    id: showcase-spark
+    checked: true
+
+# Visibility pill cycles Matches → Close (the States control is the next test ID below the visibility cards).
+- scrollUntilVisible:
+    element:
+      id: showcase-state
+    direction: DOWN
+    timeout: 300000
+- waitForAnimationToEnd
+- tapOn:
+    id: showcase-visibility
+- assertVisible: 'Who sees Home: Close'
+
+# Sheet opens and closes on a choice (the hint line is below the "Open sheet" button).
+- scrollUntilVisible:
+    element: 'Changes who can see this line'
+    direction: DOWN
+    timeout: 300000
+- waitForAnimationToEnd
+- tapOn:
+    id: showcase-open-sheet
+- assertVisible: 'Who sees this line\?'
+- tapOn:
+    id: showcase-sheet-hidden
+- assertNotVisible: 'Who sees this line\?'
+# The Home pill is now above the screen: scroll back to it and check it reads Hidden (the scroll fails if the
+# pill never shows that tier).
+- scrollUntilVisible:
+    element: 'Who sees Home: Hidden'
+    direction: UP
+    timeout: 120000
+- waitForAnimationToEnd
+- assertVisible: 'Who sees Home: Hidden'
+
+# Arabic: back to the home screen, switch language (the app reloads into RTL), open the showcase again.
+- back
+- extendedWaitUntil:
+    visible:
+      id: language-toggle
+    timeout: 20000
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'الخادم: يعمل'
+- tapOn:
+    id: open-showcase
+- extendedWaitUntil:
+    visible: 'نظام التصميم'
+    timeout: 20000
+- assertVisible: 'عريض للنداء\.'
+# Chat prompts in Arabic (scroll until the next question, below the "Dublin" answer, appears).
+- scrollUntilVisible:
+    element: 'لماذا العربية؟'
+    direction: DOWN
+    timeout: 300000
+- waitForAnimationToEnd
+- assertVisible: 'أين موطنك؟'
+# BidiText wraps user content in Unicode isolates (U+2068 … U+2069), so allow them around the exact word.
+- assertVisible: '\u2068?دبلن\u2069?'
+
+# Back to English for the next flow.
+- back
+- extendedWaitUntil:
+    visible:
+      id: language-toggle
+    timeout: 20000
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'API: ok'

@@ -1,0 +1,77 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import DevLayout from '@/app/(dev)/_layout';
+import ShowcaseRoute from '@/app/(dev)/showcase';
+import FoundationScreen from '@/app/index';
+import { api } from '@/lib/api';
+import { devToolsEnabled } from '@/lib/dev-tools';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    Redirect: ({ href }: { href: string }) => <RNText>{`redirect:${href}`}</RNText>,
+    Stack: () => <RNText>dev-stack</RNText>,
+    useRouter: () => ({ push: mockPush }),
+  };
+});
+jest.mock('@/lib/dev-tools', () => ({ devToolsEnabled: jest.fn(() => true) }));
+jest.mock('@/dev/showcase-screen', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { __esModule: true, default: () => <RNText>showcase</RNText> };
+});
+jest.mock('@/lib/api', () => ({ api: { getHealth: jest.fn(() => new Promise(() => {})) } }));
+
+const enabled = jest.mocked(devToolsEnabled);
+
+function wrapper({ children }: { children: ReactNode }) {
+  // No retries and no garbage-collection timer, so no timers outlive the test.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+describe('development builds', () => {
+  test('the dev group and the showcase route render', async () => {
+    await render(<DevLayout />);
+    expect(screen.getByText('dev-stack')).toBeOnTheScreen();
+    await render(<ShowcaseRoute />);
+    expect(screen.getByText('showcase')).toBeOnTheScreen();
+  });
+
+  test('the foundation screen links to the showcase', async () => {
+    await render(<FoundationScreen />, { wrapper });
+    await fireEvent.press(screen.getByRole('button', { name: 'Design system' }));
+    expect(mockPush).toHaveBeenCalledWith('/showcase');
+    expect(api.getHealth).toHaveBeenCalled();
+  });
+});
+
+describe('production builds', () => {
+  beforeEach(() => enabled.mockReturnValue(false));
+
+  test('the dev group and the showcase route redirect home', async () => {
+    await render(<DevLayout />);
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+    expect(screen.queryByText('dev-stack')).toBeNull();
+    await render(<ShowcaseRoute />);
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+    expect(screen.queryByText('showcase')).toBeNull();
+  });
+
+  test('the foundation screen has no showcase link', async () => {
+    await render(<FoundationScreen />, { wrapper });
+    expect(screen.queryByTestId('open-showcase')).toBeNull();
+  });
+});
+
+test('an emptied showcase module (production bundle) redirects even if the guard were bypassed', async () => {
+  enabled.mockReturnValue(true);
+  jest.resetModules();
+  jest.doMock('@/dev/showcase-screen', () => ({ __esModule: true, default: undefined }));
+  const { default: Route } =
+    jest.requireActual<typeof import('@/app/(dev)/showcase')>('@/app/(dev)/showcase');
+  await render(<Route />);
+  expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+});

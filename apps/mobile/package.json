@@ -3,14 +3,18 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@heloyu/api-client": "workspace:*",
     "@heloyu/design-tokens": "workspace:*",
     "@heloyu/localization": "workspace:*",
     "@hookform/resolvers": "^7.0.22",
+    "@react-native-community/netinfo": "12.0.1",
     "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
@@ -39,11 +43,11 @@
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "eslint": "^10.17.0",
     "eslint-config-expo": "^58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.17",
-    "typescript": "~6.0.3",
-    "eslint": "^10.17.0"
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start --dev-client",
@@ -62,7 +66,8 @@
     "clearMocks": true,
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",
-      "!src/**/__tests__/**"
+      "!src/**/__tests__/**",
+      "!src/test-support/**"
     ],
     "coverageDirectory": "coverage",
     "coverageReporters": [
@@ -83,6 +88,10 @@
       "/.maestro/",
       "/android/",
       "/ios/"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js",
+      "^lucide-react-native/icons/(.*)$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/icons/$1.js"
+    }
   }
 }
