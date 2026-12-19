@@ -1,0 +1,48 @@
+# The same journey in Arabic (RTL): validation messages, sign-up, code and the signed-in screen.
+appId: com.heloyu.app
+name: Email sign-up and verify in Arabic (RTL)
+tags: [auth, i18n, rtl]
+---
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- tapOn:
+    id: welcome-email
+- extendedWaitUntil:
+    visible: 'أنشئ حسابك'
+    timeout: 20000
+# Sending the empty form shows Arabic messages and calls nothing.
+- scrollUntilVisible:
+    element:
+      id: read-privacy
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: sign-up-submit
+- assertVisible: 'عليك الموافقة للمتابعة\.'
+- pressKey: back
+- extendedWaitUntil:
+    visible: 'مرحبًا، أنت\.'
+    timeout: 20000
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'تحقّق من بريدك'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'أنت معنا\.'
+    timeout: 30000
+- assertVisible: 'تسجيل الخروج'
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: 'مرحبًا، أنت\.'
+    timeout: 20000

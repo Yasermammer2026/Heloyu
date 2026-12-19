@@ -1,7 +1,5 @@
-# Taps the language toggle on its leading part: in development builds the dev client's floating
-# tools button sits over the right of the header and would take a tap at the toggle's centre.
+# Taps the language button (welcome header or the development foundation screen).
 appId: com.heloyu.app
 ---
 - tapOn:
     id: language-toggle
-    point: '20%,50%'

@@ -1,4 +1,6 @@
-# Opens the development build on the test Metro (METRO_URL, URL-encoded) from a clean state.
+# Opens the development build on the test Metro (METRO_URL, URL-encoded) from a clean state, on the
+# welcome screen. disableFab/disableOnboarding hide the development client's floating button and first-run
+# sheet, which would otherwise cover the header (e.g. the language button).
 appId: com.heloyu.app
 ---
 - launchApp:
@@ -13,11 +15,11 @@ appId: com.heloyu.app
     # The development client can drop a deep link that arrives while its launcher is still starting.
     maxRetries: 2
     commands:
-      - openLink: heloyu://expo-development-client/?url=${METRO_URL}
+      - openLink: heloyu://expo-development-client/?url=${METRO_URL}&disableFab=1&disableOnboarding=1
       - extendedWaitUntil:
-          visible: 'This is the developer menu.*|Open DevTools|API: ok'
+          visible: 'This is the developer menu.*|Open DevTools|Hello, you\.'
           timeout: 120000 # the first bundle after --clear can be slow
 - runFlow:
     file: settle.yaml
     env:
-      STATUS: 'API: ok'
+      STATUS: 'Hello, you\.'

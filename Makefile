@@ -18,8 +18,13 @@ TEST_API_PORT := $(or $(TEST_API_PORT),$(call env-file,TEST_API_PORT),18000)
 TEST_METRO_PORT := $(or $(TEST_METRO_PORT),$(call env-file,TEST_METRO_PORT),8082)
 TEST_ADMIN_PORT := $(or $(TEST_ADMIN_PORT),$(call env-file,TEST_ADMIN_PORT),3101)
 TEST_ADMIN_DOWN_PORT := $(or $(TEST_ADMIN_DOWN_PORT),$(call env-file,TEST_ADMIN_DOWN_PORT),3102)
+TEST_AUTH_PORT := $(or $(TEST_AUTH_PORT),$(call env-file,TEST_AUTH_PORT),19999)
+TEST_MAILPIT_PORT := $(or $(TEST_MAILPIT_PORT),$(call env-file,TEST_MAILPIT_PORT),18025)
+TEST_SMTP_PORT := $(or $(TEST_SMTP_PORT),$(call env-file,TEST_SMTP_PORT),11025)
+TEST_OAUTH_MOCK_PORT := $(or $(TEST_OAUTH_MOCK_PORT),$(call env-file,TEST_OAUTH_MOCK_PORT),18080)
 export API_PORT POSTGRES_PORT REDIS_PORT
 export TEST_POSTGRES_PORT TEST_REDIS_PORT TEST_API_PORT TEST_METRO_PORT TEST_ADMIN_PORT TEST_ADMIN_DOWN_PORT
+export TEST_AUTH_PORT TEST_MAILPIT_PORT TEST_SMTP_PORT TEST_OAUTH_MOCK_PORT
 
 TEST_COMPOSE := $(COMPOSE) -f compose.test.yaml -p heloyu-test
 WITH_TEST_ENV := scripts/with-test-env.sh
@@ -28,11 +33,19 @@ TEST_ENV := ENVIRONMENT=test \
 	DATABASE_URL=postgresql+asyncpg://heloyu_test:heloyu-test-only@127.0.0.1:$(TEST_POSTGRES_PORT)/heloyu_test \
 	REDIS_URL=redis://127.0.0.1:$(TEST_REDIS_PORT)/0 \
 	CELERY_BROKER_URL=redis://127.0.0.1:$(TEST_REDIS_PORT)/1 \
-	CELERY_RESULT_BACKEND=redis://127.0.0.1:$(TEST_REDIS_PORT)/2
+	CELERY_RESULT_BACKEND=redis://127.0.0.1:$(TEST_REDIS_PORT)/2 \
+	AUTH_URL=http://127.0.0.1:$(TEST_AUTH_PORT) \
+	AUTH_PUBLIC_URL=http://localhost:$(TEST_AUTH_PORT) \
+	AUTH_JWT_ISSUER=heloyu-auth-test \
+	AUTH_OAUTH_PROVIDERS=keycloak \
+	SMTP_HOST=127.0.0.1 \
+	SMTP_PORT=$(TEST_SMTP_PORT) \
+	TEST_MAILPIT_URL=http://127.0.0.1:$(TEST_MAILPIT_PORT) \
+	TEST_OAUTH_MOCK_URL=http://127.0.0.1:$(TEST_OAUTH_MOCK_PORT)
 TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down restart ps logs migrate api-test api-lint api-typecheck adb-reverse mobile android admin \
+.PHONY: help setup auth-keys up down restart ps logs migrate api-test api-lint api-typecheck adb-reverse mobile android admin \
 	lint typecheck test check test-env-up test-env-down test-db-reset test-unit test-integration test-mobile \
 	test-mobile-e2e test-admin test-e2e test-contract test-changed test-scripts gate release-gate admin-build \
 	coverage coverage-backend openapi mobile-preflight \
@@ -42,12 +55,16 @@ TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Install all dependencies and create .env from the example
+setup: ## Install all dependencies and create .env from the example (with fresh local auth keys)
 	@test -f .env || cp .env.example .env
 	pnpm install --frozen-lockfile
 	cd $(API_DIR) && uv sync --locked
+	scripts/auth-keys.sh .env
 
-up: ## Start the local stack (Postgres, Redis, API, worker, beat, S3, Mailpit)
+auth-keys: ## Add locally generated auth keys to .env if it has none (never overwrites)
+	scripts/auth-keys.sh .env
+
+up: ## Start the local stack (Postgres, Redis, Auth, API, worker, beat, S3, Mailpit)
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop the local stack (data volumes are kept)
@@ -80,9 +97,12 @@ api-typecheck: ## Type-check the backend
 # The emulator reaches Metro and the API through adb reverse tunnels on localhost.
 mobile-env = EXPO_PUBLIC_API_URL=http://localhost:$(API_PORT) REACT_NATIVE_PACKAGER_HOSTNAME=localhost
 
+AUTH_PORT := $(or $(AUTH_PORT),$(call env-file,AUTH_PORT),9999)
+
 adb-reverse:
 	adb reverse tcp:8081 tcp:8081
 	adb reverse tcp:$(API_PORT) tcp:$(API_PORT)
+	adb reverse tcp:$(AUTH_PORT) tcp:$(AUTH_PORT)
 
 mobile: adb-reverse ## Start Metro for the installed development build
 	$(mobile-env) pnpm --filter @heloyu/mobile start
@@ -137,7 +157,7 @@ test-integration: ## Backend + database + Redis + worker integration, and live A
 	@$(STAMP) test-integration test check coverage -- $(MAKE) --no-print-directory _integration-env
 
 _integration-env:
-	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _integration _contract
+	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _integration && $(MAKE) --no-print-directory _contract'
 
 _integration: test-db-reset
 	cd $(API_DIR) && $(TEST_ENV) uv run pytest tests/integration
@@ -146,7 +166,7 @@ test-contract: ## Live connectivity/contract check of the shared API client agai
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _contract
 
 _contract:
-	HELOYU_API_URL=$(TEST_API_URL) pnpm --filter @heloyu/api-client test:live
+	HELOYU_API_URL=$(TEST_API_URL) HELOYU_MAILPIT_URL=http://127.0.0.1:$(TEST_MAILPIT_PORT) pnpm --filter @heloyu/api-client test:live
 
 test-mobile: ## Mobile component tests (Jest + React Native Testing Library)
 	pnpm --filter @heloyu/mobile test
@@ -190,8 +210,9 @@ coverage: ## Unit + integration tests with coverage gates (backend, packages, mo
 
 _coverage-all: _coverage-backend-env _coverage-packages _coverage-mobile _coverage-scripts
 
+# In sequence, not in parallel: the backend suite resets the test database, which the live contract uses.
 _coverage-backend-env:
-	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _coverage-backend _contract
+	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _coverage-backend && $(MAKE) --no-print-directory _contract'
 
 _coverage-packages:
 	pnpm --filter './packages/*' test:coverage
@@ -209,6 +230,7 @@ coverage-backend: ## Backend unit + integration tests with the coverage gate onl
 
 _coverage-backend: test-db-reset
 	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+	cd $(API_DIR) && uv run python -m tests.support.critical_coverage
 
 check: ## Tier 2: lint, format, types, all tests with coverage gates, admin build (in parallel; reused if passed)
 	@$(STAMP) check -- $(PARALLEL) _check-all

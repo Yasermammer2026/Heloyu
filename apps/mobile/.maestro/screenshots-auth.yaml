@@ -1,0 +1,50 @@
+# Evidence screenshots of the auth screens in English and Arabic (not part of the regular suite).
+# Run: make test-mobile-e2e FLOWS=screenshots-auth (images land in the Maestro run output folder)
+appId: com.heloyu.app
+name: Auth screenshots (EN and AR)
+tags: [screenshots]
+---
+- runFlow: subflows/open-app.yaml
+- takeScreenshot: auth-welcome-en
+- tapOn:
+    id: welcome-email
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 20000
+- takeScreenshot: auth-sign-up-en
+- pressKey: back
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- takeScreenshot: auth-welcome-ar
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'تحقّق من بريدك'
+- takeScreenshot: auth-verify-ar
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'أنت معنا\.'
+    timeout: 30000
+- takeScreenshot: auth-signed-in-ar
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: 'مرحبًا، أنت\.'
+    timeout: 20000
+- tapOn:
+    id: welcome-sign-in
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 20000
+- tapOn:
+    id: sign-in-submit
+- takeScreenshot: auth-sign-in-errors-ar

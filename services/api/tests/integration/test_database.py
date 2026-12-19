@@ -8,6 +8,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, inspect, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+import heloyu.models  # noqa: F401  (registers every model on Base.metadata)
 from heloyu.infrastructure.db import Base
 from tests.support.reset_db import API_ROOT
 

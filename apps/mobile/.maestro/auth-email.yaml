@@ -1,0 +1,48 @@
+# Email sign-up with the code from the test Mailpit, sign-out, then sign-in again (English, LTR).
+appId: com.heloyu.app
+name: Email sign-up, verify, sign out and sign in (English)
+tags: [auth, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: 'Hello, you\.'
+    timeout: 20000
+# A wrong password gets the same answer as an unknown email.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: wrong password here
+- extendedWaitUntil:
+    visible: 'Email or password is incorrect\.'
+    timeout: 20000
+- tapOn:
+    id: auth-back
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: correct horse battery
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000
+- tapOn:
+    id: sign-out-everywhere
+- extendedWaitUntil:
+    visible: 'Hello, you\.'
+    timeout: 20000

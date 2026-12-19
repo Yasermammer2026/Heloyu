@@ -1,59 +1,34 @@
-import { space } from '@heloyu/design-tokens';
-import { getDirection, type Language } from '@heloyu/localization';
-import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, StyleSheet, View } from 'react-native';
 
-import { api } from '@/lib/api';
-import { devToolsEnabled } from '@/lib/dev-tools';
-import { setLanguage } from '@/providers/i18n';
-import { Button, Screen, Text } from '@/ui';
+import { restoreSession, useSession } from '@/features/auth';
+import { Screen, ScreenState } from '@/ui';
 
-/** Phase 2 foundation screen: proves the toolchain end to end. Not a product screen. */
-export default function FoundationScreen() {
-  const { t, i18n } = useTranslation();
-  const router = useRouter();
-  const health = useQuery({ queryKey: ['health'], queryFn: api.getHealth });
+/** The entry gate: sends people to the welcome screen, the eligibility check or the app. */
+export default function EntryGate() {
+  const { t } = useTranslation();
+  const phase = useSession((state) => state.phase);
+  const status = useSession((state) => state.account?.status);
 
-  const status = health.isPending ? 'checking' : health.isSuccess ? 'ok' : 'unreachable';
-  const nextLanguage: Language = i18n.language === 'ar' ? 'en' : 'ar';
-
-  return (
-    <Screen>
-      <View style={styles.row}>
-        <Text variant="display" tone="you" style={styles.title}>
-          {t('appName')}
-        </Text>
-        <Button
-          label={t('switchLanguage')}
-          variant="primary"
-          onPress={() => void setLanguage(nextLanguage)}
-          testID="language-toggle"
+  if (phase === 'loading') {
+    return (
+      <Screen scroll={false} offlineBanner={false}>
+        <ScreenState kind="loading" />
+      </Screen>
+    );
+  }
+  if (phase === 'offline') {
+    return (
+      <Screen scroll={false} offlineBanner={false}>
+        <ScreenState
+          kind="offline"
+          onRetry={() => void restoreSession()}
+          title={t('ui.state.offlineTitle')}
         />
-      </View>
-      <Text variant="headline">{t('tagline')}</Text>
-      <Text tone={status === 'ok' ? 'partner' : 'muted'} weight={500} testID="api-status">
-        {t(`apiStatus.${status}`)}
-      </Text>
-      <Text variant="note" tone="muted" testID="layout-direction">
-        {t('layoutDirection', {
-          direction: `${I18nManager.isRTL ? 'RTL' : 'LTR'} · ${getDirection(i18n.language)}`,
-        })}
-      </Text>
-      {devToolsEnabled() ? (
-        <Button
-          label={t('devShowcase.title')}
-          variant="secondary"
-          onPress={() => router.push('/showcase')}
-          testID="open-showcase"
-        />
-      ) : null}
-    </Screen>
-  );
+      </Screen>
+    );
+  }
+  if (phase === 'signedOut') return <Redirect href="/welcome" />;
+  if (status === 'pending_eligibility') return <Redirect href="/eligibility" />;
+  return <Redirect href="/home" />;
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  title: { flexShrink: 1 },
-});

@@ -1,0 +1,40 @@
+# Fills and sends the email sign-up form for ${EMAIL}, then waits for the code screen (TITLE).
+appId: com.heloyu.app
+---
+- tapOn:
+    id: welcome-email
+- extendedWaitUntil:
+    visible:
+      id: sign-up-email
+    timeout: 20000
+- tapOn:
+    id: sign-up-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: sign-up-password
+- inputText: correct horse battery
+- hideKeyboard
+- tapOn:
+    id: birthday-day
+- inputText: '05'
+- hideKeyboard # the number pad can cover the next field when the form is scrolled
+- tapOn:
+    id: birthday-month
+- inputText: '03'
+- hideKeyboard
+- tapOn:
+    id: birthday-year
+- inputText: '1990'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: read-privacy
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: sign-up-agree
+- tapOn:
+    id: sign-up-submit
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 30000

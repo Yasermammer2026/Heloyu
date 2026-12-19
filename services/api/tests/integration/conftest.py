@@ -7,15 +7,21 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
+from typing import TYPE_CHECKING
 
 import pytest
 from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from heloyu.core.auth import jwks_cache
 from heloyu.core.config import Settings, get_settings
 from heloyu.infrastructure import cache, db
+from heloyu.integrations.auth_provider import gotrue
 from tests.support.safety import UnsafeTargetError, guard_postgres
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 HOW_TO = "Run `make test-integration` (it starts compose.test.yaml), or `make test-env-up` first."
 
@@ -54,14 +60,18 @@ def test_settings() -> Settings:
 @pytest.fixture(autouse=True)
 async def _fresh_clients() -> AsyncIterator[None]:
     """Cached engines/clients are bound to one event loop; give each test its own and close them after."""
-    for cached in (db.get_engine, db.get_sessionmaker, cache.get_redis):
+    cached_clients = (db.get_engine, db.get_sessionmaker, cache.get_redis, gotrue.get_auth_provider)
+    for cached in cached_clients:
         cached.cache_clear()
+    jwks_cache.clear()
     yield
     if db.get_engine.cache_info().currsize:
         await db.get_engine().dispose()
     if cache.get_redis.cache_info().currsize:
         await cache.get_redis().aclose()
-    for cached in (db.get_engine, db.get_sessionmaker, cache.get_redis):
+    if gotrue.get_auth_provider.cache_info().currsize:
+        await gotrue.get_auth_provider().aclose()
+    for cached in cached_clients:
         cached.cache_clear()
 
 
@@ -110,3 +120,17 @@ def free_port() -> int:
         probe.bind(("127.0.0.1", 0))
         port = int(probe.getsockname()[1])
     return port
+
+
+@pytest.fixture
+async def api() -> AsyncIterator["AsyncClient"]:
+    """The app in-process against the real test services. Each test gets its own client address, so per-IP
+    rate limits from one test never affect another."""
+    from httpx import ASGITransport, AsyncClient
+
+    from heloyu.main import create_app
+
+    address = f"10.{uuid.uuid4().int % 250}.{uuid.uuid4().int % 250}.{uuid.uuid4().int % 250}"
+    transport = ASGITransport(app=create_app(), client=(address, 40000))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client

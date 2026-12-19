@@ -4,6 +4,7 @@
  * Add an icon here, then import it from `@/ui/icons`.
  */
 export { default as AlignLeft } from 'lucide-react-native/icons/text-align-start';
+export { default as Apple } from 'lucide-react-native/icons/apple';
 export { default as BadgeCheck } from 'lucide-react-native/icons/badge-check';
 export { default as Bell } from 'lucide-react-native/icons/bell';
 export { default as Check } from 'lucide-react-native/icons/check';
@@ -17,6 +18,8 @@ export { default as GraduationCap } from 'lucide-react-native/icons/graduation-c
 export { default as InfinityIcon } from 'lucide-react-native/icons/infinity';
 export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as Mail } from 'lucide-react-native/icons/mail';
 export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';
 export { default as MessagesSquare } from 'lucide-react-native/icons/messages-square';
 export { default as Mic } from 'lucide-react-native/icons/mic';

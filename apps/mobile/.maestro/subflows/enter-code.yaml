@@ -1,0 +1,17 @@
+# Reads the code e-mailed to ${EMAIL} from the test Mailpit and confirms it on the code screen.
+appId: com.heloyu.app
+---
+- retry:
+    maxRetries: 3 # the e-mail is sent just after the API answers
+    commands:
+      - waitForAnimationToEnd
+      - runScript:
+          file: ../scripts/mailpit-code.js
+          env:
+            EMAIL: ${EMAIL}
+- tapOn:
+    id: verify-code
+- inputText: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: verify-submit

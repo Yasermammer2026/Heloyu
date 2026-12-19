@@ -2,6 +2,8 @@
 # - Separate compose project, separate network, no named volumes: data lives in tmpfs and disappears on `down`.
 # - Throwaway test-only credentials; never development or production values.
 # - Ports are configurable (TEST_*_PORT) and bound to 127.0.0.1 only.
+# - Auth keys are throwaway values generated into the git-ignored .cache/test-auth.env by
+#   scripts/with-test-env.sh (never development keys).
 name: heloyu-test
 
 services:
@@ -47,6 +49,13 @@ services:
       CELERY_BROKER_URL: redis://redis-test:6379/1
       CELERY_RESULT_BACKEND: redis://redis-test:6379/2
       CORS_ORIGINS: http://localhost:${TEST_ADMIN_PORT:-3101},http://localhost:${TEST_METRO_PORT:-8082}
+      AUTH_URL: http://auth-test:9999
+      AUTH_PUBLIC_URL: http://localhost:${TEST_AUTH_PORT:-19999}
+      AUTH_JWT_ISSUER: heloyu-auth-test
+      AUTH_SERVICE_KEY: ${AUTH_SERVICE_KEY:-}
+      AUTH_OAUTH_PROVIDERS: keycloak
+      SMTP_HOST: mailpit-test
+      SMTP_PORT: '1025'
     volumes:
       # Current source without rebuilding; dependencies come from the image.
       - ./services/api/src:/app/src:ro
@@ -58,3 +67,94 @@ services:
         condition: service_healthy
       redis-test:
         condition: service_healthy
+      auth-test:
+        condition: service_healthy
+
+  auth-db-init-test:
+    image: postgres:17.12-alpine
+    command: [sh, /init-auth-db.sh]
+    environment:
+      PGHOST: postgres-test
+      PGUSER: heloyu_test
+      PGPASSWORD: heloyu-test-only
+      PGDATABASE: heloyu_test
+      AUTH_DB_PASSWORD: auth-test-only
+    volumes:
+      - ./infrastructure/postgres/init-auth-db.sh:/init-auth-db.sh:ro
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+  auth-test:
+    image: supabase/gotrue:v2.200.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: '9999'
+      API_EXTERNAL_URL: http://localhost:${TEST_AUTH_PORT:-19999}
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://supabase_auth_admin:auth-test-only@postgres-test:5432/heloyu_auth?sslmode=disable
+      GOTRUE_SITE_URL: heloyu://auth/callback
+      GOTRUE_URI_ALLOW_LIST: heloyu://auth/callback
+      GOTRUE_JWT_KEYS: ${AUTH_JWT_KEYS:-}
+      GOTRUE_JWT_SECRET: ${AUTH_LEGACY_JWT_SECRET:-}
+      GOTRUE_JWT_EXP: '900'
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ISSUER: heloyu-auth-test
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_PASSWORD_MIN_LENGTH: '10'
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: 'true'
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: '0'
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true'
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true'
+      GOTRUE_RATE_LIMIT_VERIFY: '100000'
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: '100000'
+      GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY: '100000'
+      GOTRUE_LOG_LEVEL: warn
+      # Test-only external provider: the mock OAuth server below (real Google is verified manually).
+      GOTRUE_EXTERNAL_KEYCLOAK_ENABLED: 'true'
+      GOTRUE_EXTERNAL_KEYCLOAK_CLIENT_ID: heloyu-test-client
+      GOTRUE_EXTERNAL_KEYCLOAK_SECRET: mock-secret-test-only
+      GOTRUE_EXTERNAL_KEYCLOAK_URL: http://oauth-mock-test:8080/realms/heloyu
+      GOTRUE_EXTERNAL_KEYCLOAK_REDIRECT_URI: http://localhost:${TEST_AUTH_PORT:-19999}/callback
+    ports:
+      - 127.0.0.1:${TEST_AUTH_PORT:-19999}:9999
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:9999/health]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      auth-db-init-test:
+        condition: service_completed_successfully
+
+  mailpit-test:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+      MP_MAX_MESSAGES: '2000'
+    ports:
+      - 127.0.0.1:${TEST_MAILPIT_PORT:-18025}:8025 # API used by tests to read codes
+      - 127.0.0.1:${TEST_SMTP_PORT:-11025}:1025
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Test-only mock OAuth provider (infrastructure/test/mock-oauth/server.py, standard library only).
+  oauth-mock-test:
+    image: python:3.12.12-alpine
+    command: [python, /srv/server.py]
+    volumes:
+      - ./infrastructure/test/mock-oauth/server.py:/srv/server.py:ro
+    ports:
+      - 127.0.0.1:${TEST_OAUTH_MOCK_PORT:-18080}:8080
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

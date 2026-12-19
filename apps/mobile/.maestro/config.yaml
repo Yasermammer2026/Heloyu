@@ -1,5 +1,7 @@
 # Maestro workspace: `make test-mobile-e2e` runs every top-level flow here on the emulator.
 flows:
   - '*'
+excludeTags:
+  - screenshots # evidence only: run with FLOWS=screenshots-auth
 executionOrder:
   continueOnFailure: false

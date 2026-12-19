@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import DevLayout from '@/app/(dev)/_layout';
+import FoundationRoute from '@/app/(dev)/foundation';
 import ShowcaseRoute from '@/app/(dev)/showcase';
-import FoundationScreen from '@/app/index';
+import FoundationScreen from '@/dev/foundation-screen';
 import { api } from '@/lib/api';
 import { devToolsEnabled } from '@/lib/dev-tools';
 
@@ -63,6 +64,27 @@ describe('production builds', () => {
   test('the foundation screen has no showcase link', async () => {
     await render(<FoundationScreen />, { wrapper });
     expect(screen.queryByTestId('open-showcase')).toBeNull();
+  });
+});
+
+describe('foundation route', () => {
+  test('renders in development builds and redirects home in production', async () => {
+    enabled.mockReturnValue(true);
+    await render(<FoundationRoute />, { wrapper });
+    expect(screen.getByTestId('api-status')).toBeOnTheScreen();
+    enabled.mockReturnValue(false);
+    await render(<FoundationRoute />, { wrapper });
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+  });
+
+  test('an emptied foundation module (production bundle) redirects', async () => {
+    enabled.mockReturnValue(true);
+    jest.resetModules();
+    jest.doMock('@/dev/foundation-screen', () => ({ __esModule: true, default: undefined }));
+    const { default: Route } =
+      jest.requireActual<typeof import('@/app/(dev)/foundation')>('@/app/(dev)/foundation');
+    await render(<Route />);
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
   });
 });
 

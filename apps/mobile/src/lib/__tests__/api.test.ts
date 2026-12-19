@@ -1,21 +1,19 @@
+import { createApiClient } from '@heloyu/api-client';
+
+import { tokenSource } from '@/features/auth/session';
+
 import { env } from '../env';
 
-const health = { status: 'ok', service: 'heloyu-api', version: '0.1.0' };
+jest.mock('@heloyu/api-client', () => {
+  const actual = jest.requireActual<typeof import('@heloyu/api-client')>('@heloyu/api-client');
+  return { ...actual, createApiClient: jest.fn(actual.createApiClient) };
+});
 
-test('the app API client calls the configured API URL', async () => {
-  // The client binds the global fetch when created, so spy before loading the module.
-  const fetchMock = jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue({ ok: true, status: 200, json: async () => health } as Response);
-  let api!: typeof import('../api').api;
+test('the app API client uses the configured API URL and the session token source', () => {
   jest.isolateModules(() => {
-    api = jest.requireActual<typeof import('../api')>('../api').api;
+    jest.requireActual<typeof import('../api')>('../api');
   });
-
-  await expect(api.getHealth()).resolves.toEqual(health);
-  expect(fetchMock).toHaveBeenCalledWith(
-    `${env.apiUrl}/health`,
-    expect.objectContaining({ headers: { Accept: 'application/json' } }),
-  );
-  fetchMock.mockRestore();
+  expect(createApiClient).toHaveBeenCalledWith({ baseUrl: env.apiUrl, tokens: expect.objectContaining({}) });
+  const options = jest.mocked(createApiClient).mock.calls.find(([o]) => o.tokens)?.[0];
+  expect(Object.keys(options?.tokens ?? {}).sort()).toEqual(Object.keys(tokenSource).sort());
 });

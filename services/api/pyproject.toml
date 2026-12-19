@@ -8,10 +8,12 @@ dependencies = [
     "alembic>=1.20",
     "asyncpg>=0.32",
     "celery[redis]>=5.7",
+    "email-validator>=2.2",
     "fastapi>=0.168",
     "httpx>=0.29",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
+    "pyjwt[crypto]>=2.10",
     "redis>=8.2",
     "sqlalchemy[asyncio]>=2.1",
     "uvicorn[standard]>=0.58",
@@ -40,7 +42,8 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "S", "ASYNC", "SIM", "RUF", "C4", 
 ignore = []
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106"]  # assert; obviously fake test passwords
+"migrations/versions/**" = ["E501"]  # generated DDL and seeded legal prose
 
 [tool.mypy]
 python_version = "3.12"
@@ -65,6 +68,8 @@ markers = [
 [tool.coverage.run]
 source = ["heloyu"]
 branch = true
+# SQLAlchemy's asyncio layer runs code in greenlets; without this, lines after awaited queries are missed.
+concurrency = ["thread", "greenlet"]
 data_file = "coverage/.coverage"
 
 [tool.coverage.report]

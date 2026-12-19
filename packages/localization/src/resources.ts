@@ -1,4 +1,7 @@
-/** Foundation and design-system strings. Product copy arrives with each feature. */
+import { authAr, authEn } from './auth.ts';
+import type { Shape } from './shape.ts';
+
+/** Foundation and design-system strings, plus product copy per feature (auth.ts, …). */
 export const en = {
   common: {
     appName: 'heloyu',
@@ -10,6 +13,7 @@ export const en = {
     },
     layoutDirection: 'Layout: {{direction}}',
     switchLanguage: 'عربي',
+    auth: authEn,
     ui: {
       back: 'Back',
       close: 'Dismiss',
@@ -128,8 +132,6 @@ export const en = {
   },
 } as const;
 
-type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
-
 export const ar: Shape<typeof en> = {
   common: {
     appName: 'heloyu',
@@ -140,6 +142,7 @@ export const ar: Shape<typeof en> = {
       unreachable: 'الخادم: غير متاح',
     },
     layoutDirection: 'الاتجاه: {{direction}}',
+    auth: authAr,
     switchLanguage: 'English',
     ui: {
       back: 'رجوع',

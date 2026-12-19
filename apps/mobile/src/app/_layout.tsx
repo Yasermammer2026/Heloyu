@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { restoreSession } from '@/features/auth';
 import { AppProviders } from '@/providers/app-providers';
 import { i18n, syncLayoutDirection } from '@/providers/i18n';
 import { useAppFonts } from '@/ui/fonts';
@@ -17,6 +18,10 @@ export default function RootLayout() {
   useEffect(() => {
     // Device language or stored choice may disagree with the native direction (e.g. first launch in Arabic).
     if (syncLayoutDirection(i18n.language)) void reloadAppAsync('Layout direction changed');
+  }, []);
+
+  useEffect(() => {
+    void restoreSession();
   }, []);
 
   useEffect(() => {

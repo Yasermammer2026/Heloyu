@@ -14,6 +14,13 @@ x-backend: &backend
     CELERY_BROKER_URL: redis://redis:6379/1
     CELERY_RESULT_BACKEND: redis://redis:6379/2
     CORS_ORIGINS: ${CORS_ORIGINS}
+    AUTH_URL: http://auth:9999
+    AUTH_PUBLIC_URL: http://localhost:${AUTH_PORT:-9999}
+    AUTH_JWT_ISSUER: heloyu-auth-dev
+    AUTH_SERVICE_KEY: ${AUTH_SERVICE_KEY:?run make auth-keys}
+    AUTH_OAUTH_PROVIDERS: ${AUTH_OAUTH_PROVIDERS:-}
+    SMTP_HOST: mailpit
+    SMTP_PORT: '1025'
   volumes:
     - ./services/api/src:/app/src:ro
     - ./services/api/migrations:/app/migrations:ro
@@ -21,6 +28,8 @@ x-backend: &backend
     postgres:
       condition: service_healthy
     redis:
+      condition: service_healthy
+    auth:
       condition: service_healthy
   restart: unless-stopped
 
@@ -54,6 +63,79 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  # Creates the separate GoTrue database (idempotent; runs on every `up`). ADR 0001.
+  auth-db-init:
+    image: postgres:17.12-alpine
+    command: [sh, /init-auth-db.sh]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?run make auth-keys}
+    volumes:
+      - ./infrastructure/postgres/init-auth-db.sh:/init-auth-db.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  # Self-hosted Supabase Auth. Only the API calls it, except the OAuth redirect paths (ADR 0001).
+  auth:
+    image: supabase/gotrue:v2.200.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: '9999'
+      API_EXTERNAL_URL: http://localhost:${AUTH_PORT:-9999}
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@postgres:5432/heloyu_auth?sslmode=disable
+      GOTRUE_SITE_URL: heloyu://auth/callback
+      GOTRUE_URI_ALLOW_LIST: heloyu://auth/callback
+      GOTRUE_JWT_KEYS: ${AUTH_JWT_KEYS:?run make auth-keys}
+      GOTRUE_JWT_SECRET: ${AUTH_LEGACY_JWT_SECRET:?run make auth-keys}
+      GOTRUE_JWT_EXP: '900'
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ISSUER: heloyu-auth-dev
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_DISABLE_SIGNUP: 'false'
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: 'false'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_PASSWORD_MIN_LENGTH: '10'
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: 'true'
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: '10'
+      GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 720h
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true'
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true'
+      GOTRUE_MFA_MAX_ENROLLED_FACTORS: '3'
+      # Heloyu's API enforces per-person limits; every request reaches GoTrue from the API's address.
+      GOTRUE_RATE_LIMIT_VERIFY: '100000'
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: '100000'
+      GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY: '100000'
+      GOTRUE_LOG_LEVEL: warn
+      # Google sign-in: credentials come from the git-ignored .env (scripts/import-google-oauth.sh).
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_OAUTH_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOTRUE_EXTERNAL_GOOGLE_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://localhost:${AUTH_PORT:-9999}/callback
+      # Sign in with Apple: configuration only until an Apple Developer account exists.
+      GOTRUE_EXTERNAL_APPLE_ENABLED: ${APPLE_OAUTH_ENABLED:-false}
+      GOTRUE_EXTERNAL_APPLE_CLIENT_ID: ${GOTRUE_EXTERNAL_APPLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_APPLE_SECRET: ${GOTRUE_EXTERNAL_APPLE_SECRET:-}
+      GOTRUE_EXTERNAL_APPLE_REDIRECT_URI: http://localhost:${AUTH_PORT:-9999}/callback
+    ports:
+      - 127.0.0.1:${AUTH_PORT:-9999}:9999
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:9999/health]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      auth-db-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   api:

@@ -4,17 +4,17 @@ How Heloyu is tested, and what "done" means for a feature. The rules themselves 
 
 ## Architecture
 
-| Layer                 | Tool                                         | Runs against                                | Command                 |
-| --------------------- | -------------------------------------------- | ------------------------------------------- | ----------------------- |
-| Backend unit          | pytest, pytest-asyncio, HTTPX (ASGI)         | in-process app, fakes; no services          | `make test-unit`        |
-| Backend integration   | pytest + real PostgreSQL, Redis, Celery      | isolated test stack (`compose.test.yaml`)   | `make test-integration` |
-| API contract (static) | pytest + `node --test`                       | `packages/api-client/openapi.json` snapshot | `make test-unit`        |
-| API contract (live)   | `node --test` (`@heloyu/api-client`)         | running test API                            | `make test-contract`    |
-| Shared packages       | `node --test` (Node's built-in runner)       | in-process                                  | `make test-unit`        |
-| Mobile components     | Jest (`jest-expo`), React Native Testing Lib | in-process, mocked native modules and API   | `make test-mobile`      |
-| Mobile end to end     | Maestro                                      | Android emulator → test Metro → test API    | `make test-mobile-e2e`  |
-| Admin end to end      | Playwright (Chromium)                        | `next build` + `next start` → test API      | `make test-admin`       |
-| Coverage              | pytest-cov, Jest, Node test coverage         | all of the above except end to end          | `make coverage`         |
+| Layer                 | Tool                                                                | Runs against                                | Command                 |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------- | ----------------------- |
+| Backend unit          | pytest, pytest-asyncio, HTTPX (ASGI)                                | in-process app, fakes; no services          | `make test-unit`        |
+| Backend integration   | pytest + real PostgreSQL, Redis, Celery, GoTrue, Mailpit, mock OIDC | isolated test stack (`compose.test.yaml`)   | `make test-integration` |
+| API contract (static) | pytest + `node --test`                                              | `packages/api-client/openapi.json` snapshot | `make test-unit`        |
+| API contract (live)   | `node --test` (`@heloyu/api-client`)                                | running test API                            | `make test-contract`    |
+| Shared packages       | `node --test` (Node's built-in runner)                              | in-process                                  | `make test-unit`        |
+| Mobile components     | Jest (`jest-expo`), React Native Testing Lib                        | in-process, mocked native modules and API   | `make test-mobile`      |
+| Mobile end to end     | Maestro                                                             | Android emulator → test Metro → test API    | `make test-mobile-e2e`  |
+| Admin end to end      | Playwright (Chromium)                                               | `next build` + `next start` → test API      | `make test-admin`       |
+| Coverage              | pytest-cov, Jest, Node test coverage                                | all of the above except end to end          | `make coverage`         |
 
 ### Isolation from development data
 
@@ -203,18 +203,24 @@ Set any of these in `.env` (or the environment) if they clash. Defaults sit belo
 | `TEST_METRO_PORT`      | 8082    | test Metro for Maestro                        |
 | `TEST_ADMIN_PORT`      | 3101    | admin under test, wired to the test API       |
 | `TEST_ADMIN_DOWN_PORT` | 3102    | admin under test, wired to an unreachable API |
+| `TEST_AUTH_PORT`       | 19999   | test GoTrue (`auth-test`)                     |
+| `TEST_MAILPIT_PORT`    | 18025   | test Mailpit API (codes in emails)            |
+| `TEST_SMTP_PORT`       | 11025   | test Mailpit SMTP                             |
+| `TEST_OAUTH_MOCK_PORT` | 18080   | mock OIDC provider (`oauth-mock-test`)        |
 
 ## Fixtures and test data
 
 - `client` (root conftest): HTTPX client on the in-process app (ASGI transport, no network).
 - Integration (`tests/integration/conftest.py`): `test_settings` (session; fails with instructions if the stack is missing or not a test target), `engine`, `db_session` (inside a transaction that is always rolled back), `redis_client` + `key_prefix` (keys under a unique per-test prefix are deleted afterwards), `free_port` (a port with nothing listening, for failure tests). Cached engines and Redis clients are reset around each test.
 - Deterministic data (`tests/support/seed.py`): `stable_uuid(name)` (UUIDv5), `seeded_random()`, `FIXED_NOW`, and a `SEEDERS` registry that business modules add to. There is no business data yet.
+- Authentication (`tests/support/`): `mailpit.py` reads the codes the API emailed (only from the loopback test Mailpit); `oauth.py` runs a PKCE sign-in against the mock OIDC provider (`infrastructure/test/mock-oauth/server.py`, enabled in GoTrue as `keycloak`, refused by the API outside `ENVIRONMENT=test`). Integration tests use real GoTrue; `test_auth_failures.py` adds a scripted provider for outages and refusals that GoTrue can't be made to produce. Test addresses are `@example.com`.
+- Maestro auth flows create a unique `maestro.<time>@example.com` account per run and read the code from the test Mailpit (`.maestro/scripts/mailpit-code.js`, loopback only).
 - Mocking: FastAPI `dependency_overrides` for backend dependencies; `httpx.MockTransport` for outbound HTTP when integrations arrive; `jest.mock` for mobile modules (`@/lib/api`, native modules in `apps/mobile/jest.setup.ts`). Third-party services (AI, payments, push, email) are always mocked in automated tests. Mailpit can capture email in local integration tests.
 
 ## Coverage requirements
 
 - Gates: **80%** lines/branches/functions for shared packages (Node) and mobile (Jest); **80%** combined line+branch for the backend (`[tool.coverage.report] fail_under`). CI enforces the same gates.
-- Critical logic (authentication, matching, permissions, privacy, safety) needs every branch and denial path tested, well above the gate.
+- Critical logic (authentication, matching, permissions, privacy, safety) needs every branch and denial path tested, well above the gate. `make coverage` enforces **≥ 90% lines and ≥ 90% branches** per critical area (`services/api/tests/support/critical_coverage.py`): authentication (`core/auth.py`, `modules/auth/`, `integrations/auth_provider/`) and accounts (`modules/accounts/`); later areas are added as they are built.
 - What is excluded, and why: test files themselves; `if TYPE_CHECKING:` and `if __name__ == "__main__":` blocks (backend). Nothing else. Application code is never excluded to reach a gate.
 - Reports: `services/api/coverage/html/index.html`, `services/api/coverage/coverage.xml`, `apps/mobile/coverage/lcov-report/index.html`, plus terminal summaries.
 - The admin has no unit-coverage metric yet. It is covered end to end by Playwright. Add unit tests (and a gate) when it gains logic beyond rendering.

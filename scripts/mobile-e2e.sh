@@ -104,5 +104,6 @@ phase "bundle ready; running Maestro: ${targets[*]}"
 
 "$MAESTRO" test "${targets[@]}" "${tag_args[@]}" \
   -e METRO_URL="http%3A%2F%2Flocalhost%3A$TEST_METRO_PORT" \
+  -e MAILPIT_URL="http://127.0.0.1:$TEST_MAILPIT_PORT" \
   --format junit --output "${MAESTRO_REPORT:-apps/mobile/maestro-report.xml}"
 phase "Maestro finished"

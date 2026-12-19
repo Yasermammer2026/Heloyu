@@ -1,0 +1,10 @@
+# Development builds: from the welcome screen to the toolchain check (API status, layout direction).
+appId: com.heloyu.app
+---
+- tapOn:
+    id: open-dev-tools
+- extendedWaitUntil:
+    visible:
+      id: api-status
+      text: 'API: ok'
+    timeout: 30000

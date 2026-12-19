@@ -4,6 +4,7 @@ name: Foundation screen reaches the API (English, LTR)
 tags: [foundation, connectivity, smoke]
 ---
 - runFlow: subflows/open-app.yaml
+- runFlow: subflows/open-foundation.yaml
 - assertVisible: 'heloyu'
 - assertVisible: 'Show more\. Say less\.'
 - assertVisible:

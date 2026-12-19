@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { i18n, setLanguage } from '@/providers/i18n';
 
-import FoundationScreen from '@/app/index';
+import FoundationScreen from '@/dev/foundation-screen';
 
 jest.mock('@/lib/api', () => ({ api: { getHealth: jest.fn() } }));
 jest.mock('@/providers/i18n', () => {

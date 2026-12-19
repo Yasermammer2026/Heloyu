@@ -52,6 +52,11 @@ test('character counter follows the value and announces a sentence', async () =>
   expect(screen.getByLabelText('6 of 60 characters')).toBeOnTheScreen();
 });
 
+test('fixed-length fields can hide the counter', async () => {
+  await render(<Controlled maxLength={6} value="123" showCount={false} />);
+  expect(screen.queryByText('3/6')).toBeNull();
+});
+
 test('Arabic typed in the English UI is shaped in the Arabic face and aligned right', async () => {
   await render(<Controlled testID="name" />);
   await fireEvent.changeText(screen.getByTestId('name'), 'لينا');

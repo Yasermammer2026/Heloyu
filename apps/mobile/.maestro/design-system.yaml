@@ -9,6 +9,7 @@ name: Design system showcase works in English (LTR) and Arabic (RTL)
 tags: [design-system, i18n, rtl]
 ---
 - runFlow: subflows/open-app.yaml
+- runFlow: subflows/open-foundation.yaml
 - tapOn:
     id: open-showcase
 - extendedWaitUntil:
@@ -74,7 +75,8 @@ tags: [design-system, i18n, rtl]
 - waitForAnimationToEnd
 - assertVisible: 'Who sees Home: Hidden'
 
-# Arabic: back to the home screen, switch language (the app reloads into RTL), open the showcase again.
+# Arabic: back to the foundation screen, switch language (the app reloads into RTL, on the welcome screen),
+# then open the showcase again through the development tools.
 - back
 - extendedWaitUntil:
     visible:
@@ -84,7 +86,12 @@ tags: [design-system, i18n, rtl]
 - runFlow:
     file: subflows/settle.yaml
     env:
-      STATUS: 'الخادم: يعمل'
+      STATUS: 'مرحبًا، أنت\.'
+- tapOn:
+    id: open-dev-tools
+- extendedWaitUntil:
+    visible: 'الخادم: يعمل'
+    timeout: 30000
 - tapOn:
     id: open-showcase
 - extendedWaitUntil:
@@ -111,4 +118,4 @@ tags: [design-system, i18n, rtl]
 - runFlow:
     file: subflows/settle.yaml
     env:
-      STATUS: 'API: ok'
+      STATUS: 'Hello, you\.'

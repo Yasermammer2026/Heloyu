@@ -17,6 +17,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   /** Adds "Optional" after the label (V3 marks optional questions, p. 5). */
   optional?: boolean;
   icon?: IconComponent;
+  /** Show "n/max" under the field when maxLength is set (default). Off for fixed-length codes and dates. */
+  showCount?: boolean;
 };
 
 /**
@@ -29,6 +31,7 @@ export function TextField({
   error,
   optional = false,
   icon: Icon,
+  showCount = true,
   value,
   placeholder,
   multiline,
@@ -108,7 +111,7 @@ export function TextField({
         ) : (
           <View style={styles.message} />
         )}
-        {maxLength != null ? (
+        {maxLength != null && showCount ? (
           <Text
             variant="note"
             tone="muted"
