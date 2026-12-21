@@ -14,10 +14,10 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 3.3 Language catalogue               | ✅     | LAN-01–04, ACC-03                              | ADR 0002                 |
 | 3.4 Onboarding and preferences       | ✅     | ACC-03–06, ACC-09                              | V3 pp. 4–7               |
 | 3.5 Campus Connect                   | ✅     | ACC-07, LAN-05, SAF-05, ADM-02                 | V3 p. 8; ADR 0003        |
-| 3.6 Profile, settings and privacy    | 🟡     | ACC-10–12, SAF-06, ARC-06, DATA-01, DATA-04    | V3 p. 27; ADR 0004, 0005 |
-| 3.7 Safety and consent               | 🟡     | SAF-01–04, SAF-07, SAF-08, DATA-03, ARC-08     | V3 p. 19, 27; ADR 0006   |
-| 3.8 Administration                   | 🟡     | ADM-01–03, LAN-03 (notice), SAF-10             | ADR 0007                 |
-| 3.9 Final integration and acceptance | ⏳     | REL-01, REL-06/07 (part)                       |                          |
+| 3.6 Profile, settings and privacy    | ✅     | ACC-10–12, SAF-06, ARC-06, DATA-01, DATA-04    | V3 p. 27; ADR 0004, 0005 |
+| 3.7 Safety and consent               | ✅     | SAF-01–04, SAF-07, SAF-08, DATA-03, ARC-08     | V3 p. 19, 27; ADR 0006   |
+| 3.8 Administration                   | ✅     | ADM-01–03, LAN-03 (notice), SAF-10             | ADR 0007                 |
+| 3.9 Final integration and acceptance | ✅     | REL-01, REL-06/07 (part)                       | Release gate 2026-12-21  |
 
 ## 3.2 Authentication and account lifecycle
 
@@ -333,7 +333,7 @@ Requirements: SAF-01 (rules linked), SAF-02 (block and report, Phase 3 surfaces)
 
 - Backend: 12 safety and 9 privacy integration tests (some parametrised), 7 unit tests for policies and the data inventory; critical-coverage groups "safety" (`modules/safety/`) and "privacy" (`modules/privacy/`). `make test-integration` 2026-12-20: 277 passed, 1 failed (a wrong test expectation about when a lifted restriction is removed, fixed); the privacy suite then passed 16/16 against the isolated stack. Dev data unchanged.
 - Mobile: 28 safety tests (EN and AR), 3 profile row tests, 6 new route-gate cases.
-- Maestro: `safety` (report and block, unblock, consents, export, delete, sign in during grace, keep) and `screenshots-safety` (Arabic) written; first run refused by the preflight (Windows host memory 2.2 GB < 3 GB), not yet executed.
+- Maestro: `safety` (report and block, unblock, consents, export, delete, sign in during grace, keep) and `screenshots-safety` (Arabic) written; first run refused by the preflight (Windows host memory 2.2 GB < 3 GB); both passed later (`safety` in the release gate, `screenshots-safety` on 2026-12-21).
 
 ### Limitations
 
@@ -402,6 +402,15 @@ Requirements: Phase 3 acceptance (Doc/requirements.md §15), REL-01, part of REL
 
 - Mobile (`journey.yaml`, Maestro, emulator): invite link → e-mail sign-up and code → onboarding (pp. 4–7) → university e-mail code (p. 8) → Age shown to matches and seen in the match preview (p. 27) → report and block through the p. 19 sheet → data copy ready → account deleted with its grace period. Passed 2026-12-21 (5 min 51 s); dev data unchanged.
 - Staff (`apps/admin/e2e/staff.spec.ts`, Playwright): a fictional report reviewed, the account restricted from the case and lifted; per-role access; staff management; audit. Passed (see the release gate below).
+
+### Release gate (fresh, nothing reused)
+
+`make release-gate` on 2026-12-21, tree `fdac424c52` (commit `c4dffc4` plus the CI workflow fix), **passed in 55 min 25 s**:
+
+- `make check` (fresh run): backend 559 tests (coverage 96.9%, every critical group ≥ 90% lines and branches), mobile 351 tests in 31 suites, packages, lint, format, types, admin build.
+- Admin Playwright: 20 passed.
+- Maestro on the Android emulator: 10/10 flows passed (foundation, auth-arabic, auth-email, profile, journey, safety, design-system, language-switch, campus, onboarding).
+- Dev-data fingerprint identical before and after (`dev-fingerprint-3.9-before-release.txt`, `-after-release.txt`, Celery results in Redis db2 excluded).
 
 ### Security results (automated; all executed in `make check` / the gates)
 

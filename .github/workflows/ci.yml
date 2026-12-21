@@ -47,7 +47,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv publishes exact versions only; there is no moving v10 tag.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - run: uv sync --locked
@@ -79,6 +80,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @heloyu/admin exec playwright install --with-deps chromium
+      # The test stack's throwaway auth keys and the staff tests (heloyu.cli create-staff) run through uv.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+        working-directory: services/api
       - run: make test-env-up
       - run: make test-contract
       - run: make test-admin
@@ -102,6 +109,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cp .env.example .env
+      # .env.example carries no auth keys: generate throwaway ones, as `make setup` does locally.
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: make auth-keys
       - run: docker compose config --quiet
       - run: docker compose -f compose.test.yaml config --quiet
       - name: Start stack and check API readiness
