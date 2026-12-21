@@ -157,7 +157,21 @@ Android production export (`expo export`, Hermes), before = HEAD 9a2674c in a cl
 
 ## 11. Test results
 
-See the final section below (fresh release gate). During development:
+**Release gate (fresh, nothing reused), 2026-12-21:** passed on commit 905f348 (tree ad2b534016) in 127 min 15 s.
+
+- `make check`: lint, format, types, coverage gates and admin build; 559 backend tests, 386 mobile tests.
+- Admin Playwright: 20/20.
+- Maestro on the Android emulator: 10/10 flows.
+- Dev data fingerprint unchanged.
+
+**GitHub CI** on 905f348 passed all four jobs: Python, JavaScript, admin end-to-end with the live contract, and Compose.
+
+**Small-screen pass** (360×640 dp, 130% text): the auth screenshot flow passed end to end. That run came before the art fix below, which only removes the illustration on short screens; it was not rerun at small size afterwards. The pass found two problems:
+
+- the illustration pushed a sign-in error under the pinned button (fixed test-first);
+- the flows needed longer scroll timeouts on a three-screen settings list.
+
+During development:
 
 - `make check` passed fresh twice:
   - first run: 559 backend, 387 mobile;
@@ -195,7 +209,21 @@ Dev data was fingerprinted before and after every isolated run, and was unchange
 
 ## 14. Git change summary
 
-See the commit "UI refinement: …" on `main`. Secret scan: see the final section.
+Commit 905f348, "UI refinement: refined hub, code cells, motion and illustrations (mobile and admin)": 65 files, +2206/−205.
+
+- **Mobile:** UI primitives, the home feature, feature screens, tests, Maestro flows.
+- **Packages:** design tokens and localization.
+- **Admin:** `admin.css`.
+- **Docs:** this report, ADR 0008, `design/`.
+
+This report's results were committed afterwards.
+
+**Secret scan of the staged change:**
+
+- no keys, tokens, private keys or personal data;
+- the only credential-like string is the fictional Maestro test password the existing flows already use;
+- no environment files, images or build artifacts;
+- screenshots stay outside the repository.
 
 ## 15. Exploring it
 
