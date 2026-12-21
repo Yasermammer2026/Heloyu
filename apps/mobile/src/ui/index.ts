@@ -20,5 +20,7 @@ export { TextField, type TextFieldProps } from './text-field';
 export { BidiText, Text, type BidiTextProps, type TextProps, type TextTone } from './text';
 export { bubbleCorners, fontFamily, hitSlopFor, lineHeight } from './theme';
 export { Toggle, type ToggleProps } from './toggle';
+export { LARGER_TEXT_SCALE, useTextScale } from './text-scale';
+export { useKeyboardVisible } from './use-keyboard-visible';
 export { useReducedMotion } from './use-reduced-motion';
 export { VisibilityPill, type VisibilityPillProps, type VisibilityTier } from './visibility-pill';

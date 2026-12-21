@@ -1,4 +1,5 @@
-# The same journey in Arabic (RTL): validation messages, sign-up, code and the signed-in screen.
+# The same journey in Arabic (RTL): validation messages, sign-up, code, onboarding with only the
+# required answers, and the signed-in screen.
 appId: com.heloyu.app
 name: Email sign-up and verify in Arabic (RTL)
 tags: [auth, i18n, rtl]
@@ -38,8 +39,14 @@ tags: [auth, i18n, rtl]
     env:
       EMAIL: ${output.email}
 - extendedWaitUntil:
-    visible: 'أنت معنا\.'
+    visible: 'أريد أن أتحدث…'
     timeout: 30000
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: en
+      NAME: Layla # Maestro types ASCII only; Arabic names are covered by the component and API tests
+      HOME: 'أنت معنا\.'
 - assertVisible: 'تسجيل الخروج'
 - tapOn:
     id: sign-out

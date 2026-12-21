@@ -1,0 +1,94 @@
+# Evidence screenshots of the safety sheets (V3 p. 19 pattern) and the deletion screen in Arabic
+# (English ones come from safety.yaml). Not part of the regular suite.
+# Run: make test-mobile-e2e FLOWS=screenshots-safety
+appId: com.heloyu.app
+name: Safety screenshots (AR)
+tags: [screenshots]
+---
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'تحقّق من بريدك'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: en
+      NAME: Layla # Maestro types ASCII only
+      HOME: 'أنت معنا\.'
+- tapOn:
+    id: open-safety-demo
+- tapOn:
+    id: demo-create
+- extendedWaitUntil:
+    visible:
+      id: demo-more-Maya
+    timeout: 20000
+- tapOn:
+    id: demo-more-Maya
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 10000
+- takeScreenshot: safety-person-sheet-ar
+- tapOn:
+    id: person-report
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    visible:
+      id: report-sheet
+    timeout: 10000
+- tapOn:
+    id: report-harassment
+- takeScreenshot: safety-report-sheet-ar
+- pressKey: back
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 20000
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: row-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: row-delete
+- extendedWaitUntil:
+    visible:
+      id: delete-dialog
+    timeout: 10000
+- takeScreenshot: safety-delete-dialog-ar
+- tapOn: 'احذف حسابي'
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: correct horse battery
+- extendedWaitUntil:
+    visible:
+      id: deletion-date
+    timeout: 30000
+- takeScreenshot: safety-deletion-screen-ar

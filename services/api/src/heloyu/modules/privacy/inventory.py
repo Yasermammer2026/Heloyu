@@ -1,0 +1,87 @@
+"""Where a person's data lives, and what happens to each piece on export and on deletion (DATA-03).
+
+One list drives both the export and the deletion, and a test checks that every table pointing at
+`users` is listed here, so a new table can't be forgotten by either."""
+
+from dataclasses import dataclass, field
+from typing import Literal, cast
+
+from sqlalchemy import ColumnElement, Table
+
+from heloyu.infrastructure.db import Base
+from heloyu.modules.accounts.models import ConsentRecord
+from heloyu.modules.languages.models import WaitlistEntry
+from heloyu.modules.media.models import MediaObject
+from heloyu.modules.privacy.models import AccountDeletion, DataExport
+from heloyu.modules.profiles.models import (
+    FieldVisibility,
+    Preferences,
+    Profile,
+    UserInterest,
+    UserLanguage,
+    UserSettings,
+)
+from heloyu.modules.safety.models import (
+    Appeal,
+    Block,
+    ModerationCase,
+    Report,
+    Restriction,
+    SupportRequest,
+)
+from heloyu.modules.universities.models import InviteAttribution, UniversityMembership
+
+OnDelete = Literal["delete", "keep"]
+
+
+@dataclass(frozen=True)
+class Owned:
+    """Rows a person owns through `owner`. `keep` rows stay linked to the account's tombstone, which holds
+    no personal data, so they remain only as pseudonymous safety records."""
+
+    model: type[Base]
+    owner: str
+    on_delete: OnDelete = "delete"
+    export: bool = True
+    exclude: frozenset[str] = field(default_factory=frozenset)
+
+    @property
+    def table(self) -> Table:
+        return cast(Table, self.model.__table__)
+
+    @property
+    def column(self) -> ColumnElement[object]:
+        return self.table.c[self.owner]
+
+
+OWNED: tuple[Owned, ...] = (
+    Owned(Profile, "user_id"),
+    Owned(UserLanguage, "user_id"),
+    Owned(UserInterest, "user_id"),
+    Owned(Preferences, "user_id"),
+    Owned(FieldVisibility, "user_id"),
+    Owned(UserSettings, "user_id"),
+    Owned(WaitlistEntry, "user_id"),
+    Owned(ConsentRecord, "user_id"),  # after the waiting list, which points at its consent
+    Owned(UniversityMembership, "user_id", exclude=frozenset({"email_hash"})),
+    Owned(InviteAttribution, "user_id"),
+    Owned(MediaObject, "owner_id", exclude=frozenset({"storage_key"})),
+    Owned(Block, "blocker_id"),
+    Owned(Appeal, "user_id", exclude=frozenset({"decided_by"})),
+    Owned(SupportRequest, "user_id"),
+    Owned(DataExport, "user_id", export=False, exclude=frozenset({"storage_key", "link_hash"})),
+    # Safety records: exported (the person's own words), kept pseudonymised after deletion.
+    Owned(Report, "reporter_id", on_delete="keep", exclude=frozenset({"subject_id", "case_id"})),
+    Owned(
+        Restriction, "user_id", on_delete="keep", exclude=frozenset({"created_by", "lifted_by", "case_id"})
+    ),
+    Owned(AccountDeletion, "user_id", on_delete="keep", export=False),
+)
+
+# Rows about the person that other people created. Not exported (they would reveal others' actions,
+# such as who reported or blocked them); on deletion blocks of them go, safety records stay pseudonymous.
+ABOUT_THEM: tuple[Owned, ...] = (
+    Owned(Block, "blocked_id", export=False),
+    Owned(Report, "subject_id", on_delete="keep", export=False),
+    Owned(ModerationCase, "subject_id", on_delete="keep", export=False),
+)

@@ -1,0 +1,65 @@
+# Completes onboarding with only the required answers: TARGET (a language card id suffix), NAME, then
+# the defaults of the rhythm step and the 18+ confirmation. Ends on the home screen (HOME, a regex).
+appId: com.heloyu.app
+---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-languages
+    timeout: 30000
+- tapOn:
+    id: language-card-${TARGET}
+- scrollUntilVisible:
+    element:
+      id: languages-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: languages-next
+- extendedWaitUntil:
+    visible:
+      id: you-input
+    timeout: 20000
+- tapOn:
+    id: you-input
+- inputText: ${NAME}
+- tapOn:
+    id: you-send
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: you-skip
+- tapOn:
+    id: you-done
+- extendedWaitUntil:
+    visible:
+      id: onboarding-rhythm
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: rhythm-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: rhythm-next
+- extendedWaitUntil:
+    visible:
+      id: onboarding-promise
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: promise-adult
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: promise-adult
+- scrollUntilVisible:
+    element:
+      id: promise-enter
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: promise-enter
+- extendedWaitUntil:
+    visible: ${HOME}
+    timeout: 30000

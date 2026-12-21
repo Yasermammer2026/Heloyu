@@ -11,6 +11,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@heloyu/api-client": "workspace:*",
     "@heloyu/design-tokens": "workspace:*",
     "@heloyu/localization": "workspace:*",

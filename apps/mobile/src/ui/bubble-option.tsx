@@ -34,7 +34,10 @@ export function BubbleOption({
         style={[
           styles.bubble,
           bubbleCorners('bottomStart', 26),
-          { backgroundColor: palette.background, borderColor: selected ? palette.background : color.border },
+          {
+            backgroundColor: palette.background,
+            borderColor: selected ? palette.background : color.controlBorder,
+          },
         ]}>
         <Icon color={palette.foreground} size={size.iconLarge} />
       </View>

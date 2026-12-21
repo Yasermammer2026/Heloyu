@@ -1,4 +1,8 @@
 import { authAr, authEn } from './auth.ts';
+import { campusAr, campusEn } from './campus.ts';
+import { profileAr, profileEn } from './profile.ts';
+import { safetyAr, safetyEn } from './safety.ts';
+import { onboardingAr, onboardingEn } from './onboarding.ts';
 import type { Shape } from './shape.ts';
 
 /** Foundation and design-system strings, plus product copy per feature (auth.ts, …). */
@@ -14,6 +18,10 @@ export const en = {
     layoutDirection: 'Layout: {{direction}}',
     switchLanguage: 'عربي',
     auth: authEn,
+    onboarding: onboardingEn,
+    campus: campusEn,
+    profile: profileEn,
+    safety: safetyEn,
     ui: {
       back: 'Back',
       close: 'Dismiss',
@@ -143,6 +151,10 @@ export const ar: Shape<typeof en> = {
     },
     layoutDirection: 'الاتجاه: {{direction}}',
     auth: authAr,
+    onboarding: onboardingAr,
+    campus: campusAr,
+    profile: profileAr,
+    safety: safetyAr,
     switchLanguage: 'English',
     ui: {
       back: 'رجوع',

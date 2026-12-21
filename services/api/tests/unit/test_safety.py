@@ -9,12 +9,14 @@ from tests.support.safety import (
     guard_postgres,
     guard_postgres_server,
     guard_redis,
+    guard_s3,
 )
 
 TEST_ENV = {
     "ENVIRONMENT": "test",
     "TEST_POSTGRES_PORT": "25432",
     "TEST_REDIS_PORT": "26379",
+    "TEST_S3_PORT": "18333",
     REDIS_FLUSH_OPT_IN: "1",
 }
 PG_OK = "postgresql+asyncpg://heloyu_test:x@127.0.0.1:25432/heloyu_test"
@@ -26,6 +28,26 @@ def test_guards_accept_the_local_test_services() -> None:
     guard_redis(REDIS_OK, TEST_ENV)
     guard_postgres("postgresql+asyncpg://u:p@postgres-test:5432/heloyu_test", TEST_ENV)
     guard_redis("redis://redis-test:6379/1", TEST_ENV)
+    guard_s3("http://127.0.0.1:18333", "heloyu-test", TEST_ENV)
+    guard_s3("http://s3-test:8333", "heloyu-test", TEST_ENV)
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "bucket", "env_changes", "reason"),
+    [
+        ("http://127.0.0.1:18333", "heloyu-test", {"ENVIRONMENT": "development"}, "ENVIRONMENT"),
+        ("http://127.0.0.1:8333", "heloyu-test", {}, "port"),  # the dev S3
+        ("http://s3:8333", "heloyu-test", {}, "host"),  # dev compose service
+        ("https://s3.eu-west-1.amazonaws.com", "heloyu-test", {}, "host"),
+        ("http://127.0.0.1:18333", "heloyu-local", {}, "-test"),  # dev bucket on the test port
+        ("ftp://127.0.0.1:18333", "heloyu-test", {}, "scheme"),
+        ("http://127.0.0.1:18333", "heloyu-test", {"TEST_S3_PORT": ""}, "TEST_S3_PORT"),
+        ("http://127.0.0.1:18333", "heloyu-test", {"S3_PORT": "18333"}, "development port"),
+    ],
+)
+def test_s3_guard_refuses(endpoint: str, bucket: str, env_changes: dict[str, str], reason: str) -> None:
+    with pytest.raises(UnsafeTargetError, match=reason):
+        guard_s3(endpoint, bucket, {**TEST_ENV, **env_changes})
 
 
 @pytest.mark.parametrize(

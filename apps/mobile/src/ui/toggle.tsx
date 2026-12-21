@@ -17,7 +17,7 @@ export type ToggleProps = Omit<PressableProps, 'children' | 'style' | 'onPress'>
 };
 
 /**
- * V3 switch: tangerine when on, pebble when off (pp. 7, 27). Mirrors in Arabic. The on track uses the
+ * V3 switch: tangerine when on, taupe (an accessible pebble) when off (pp. 7, 27). Mirrors in Arabic. The on track uses the
  * accessible interactive tangerine (3:1 on every surface) rather than the brand fill.
  */
 export function Toggle({ value, onValueChange, disabled = false, ...rest }: ToggleProps) {

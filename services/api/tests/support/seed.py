@@ -1,7 +1,8 @@
 """Deterministic test data helpers.
 
-There are no business tables yet. Modules register seeders here as they arrive; every seeder must be
-deterministic (fixed ids, fixed clock, seeded randomness) so runs are reproducible.
+Modules register seeders here; `make test-db-reset` applies them after migrating, so end-to-end suites
+start from the same data. Every seeder must be deterministic and use fictional data only (reserved
+`.example` domains, invented names).
 """
 
 import random
@@ -31,3 +32,25 @@ def seeded_random(seed: int = SEED) -> random.Random:
 async def apply_seeders(session: AsyncSession) -> None:
     for seeder in SEEDERS:
         await seeder(session)
+
+
+# --- Campus Connect: a fictional university for the end-to-end flows (V3 p. 8 uses "Kestrel"). ---
+TEST_UNIVERSITY_DOMAIN = "kestrel.example"
+TEST_INVITE_SLUG = "kestrel-week"
+
+
+async def seed_campus(session: AsyncSession) -> None:
+    from heloyu.modules.universities import ops
+
+    university = await ops.add_university(
+        session,
+        name="Kestrel University",
+        short_name="Kestrel",
+        city="Dublin",
+        country="IE",
+        domains=[TEST_UNIVERSITY_DOMAIN],
+    )
+    await ops.add_invite(session, university, slug=TEST_INVITE_SLUG, label="End-to-end tests")
+
+
+SEEDERS.append(seed_campus)

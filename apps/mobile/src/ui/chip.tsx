@@ -42,7 +42,7 @@ export function Chip({
         {
           minHeight: height,
           backgroundColor: palette.background,
-          borderColor: selected ? palette.background : color.border,
+          borderColor: selected ? palette.background : color.controlBorder,
         },
         pressed && styles.pressed,
         disabled && styles.disabled,

@@ -21,6 +21,10 @@ x-backend: &backend
     AUTH_OAUTH_PROVIDERS: ${AUTH_OAUTH_PROVIDERS:-}
     SMTP_HOST: mailpit
     SMTP_PORT: '1025'
+    S3_ENDPOINT_URL: http://s3:8333
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set in .env}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?set in .env}
+    S3_BUCKET: ${S3_BUCKET:-heloyu-local}
   volumes:
     - ./services/api/src:/app/src:ro
     - ./services/api/migrations:/app/migrations:ro
@@ -30,6 +34,8 @@ x-backend: &backend
     redis:
       condition: service_healthy
     auth:
+      condition: service_healthy
+    s3:
       condition: service_healthy
   restart: unless-stopped
 

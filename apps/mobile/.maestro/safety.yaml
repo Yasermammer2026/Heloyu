@@ -1,0 +1,163 @@
+# Safety and data (Phase 3.7, English): report and block a fictional person through the V3 p. 19 sheet
+# (development-only demo; Heloyu has no directory of real people), unblock from the profile (p. 27),
+# consents, preparing a data copy, then deleting the account, signing in during the grace period and
+# keeping it.
+appId: com.heloyu.app
+name: Safety, consents, export and deletion (English)
+tags: [safety]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Lina
+      HOME: 'You.re in\.'
+# Fictional people, then the p. 19 sheet: Report Maya (and block her too).
+- tapOn:
+    id: open-safety-demo
+- tapOn:
+    id: demo-create
+- extendedWaitUntil:
+    visible:
+      id: demo-more-Maya
+    timeout: 20000
+- tapOn:
+    id: demo-more-Maya
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 10000
+- assertVisible: 'You won.t see each other again\. They aren.t told\.'
+- takeScreenshot: safety-person-sheet-en
+- tapOn:
+    id: person-report
+- assertVisible: 'Our safety team reviews it\. They won.t know it was you\.'
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    visible:
+      id: report-sheet
+    timeout: 10000
+- tapOn:
+    id: report-harassment
+- takeScreenshot: safety-report-sheet-en
+- scrollUntilVisible:
+    element:
+      id: report-send
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible:
+      id: report-sent
+    timeout: 20000
+- tapOn:
+    id: report-done
+- assertNotVisible:
+    id: demo-more-Maya
+# Omar: block directly.
+- tapOn:
+    id: demo-more-Omar
+- extendedWaitUntil:
+    visible:
+      id: person-confirm
+    timeout: 10000
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: demo-more-Omar
+    timeout: 20000
+- pressKey: back
+# Profile: both are listed under Blocked; unblock Omar.
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 20000
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: row-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: row-blocked
+- extendedWaitUntil:
+    visible: 'Unblock Omar'
+    timeout: 20000
+- assertVisible: 'Unblock Maya'
+- tapOn: 'Unblock Omar'
+- extendedWaitUntil:
+    notVisible: 'Unblock Omar'
+    timeout: 20000
+- pressKey: back
+# Consents: the ones Heloyu needs say how to leave instead.
+- tapOn:
+    id: row-consents
+- extendedWaitUntil:
+    visible: 'Terms of use'
+    timeout: 20000
+- assertVisible: 'Needed to use Heloyu.*'
+- takeScreenshot: safety-consents-en
+- pressKey: back
+# A copy of my data: prepare it and wait until it is ready (the download itself opens the browser).
+- tapOn:
+    id: row-export
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 20000
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    visible:
+      id: export-download
+    timeout: 60000
+- takeScreenshot: safety-export-en
+- pressKey: back
+# Delete the account: a 14-day grace period; this device is signed out.
+- tapOn:
+    id: row-delete
+- extendedWaitUntil:
+    visible: 'Your account will be deleted after 14 days.*'
+    timeout: 10000
+- takeScreenshot: safety-delete-dialog-en
+- tapOn: 'Delete my account'
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 30000
+# Signing in during the grace period shows the date and the way back; keeping the account opens the app.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: correct horse battery
+- extendedWaitUntil:
+    visible:
+      id: deletion-date
+    timeout: 30000
+- assertVisible: 'Your account will be deleted'
+- takeScreenshot: safety-deletion-screen-en
+- tapOn:
+    id: deletion-cancel
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000

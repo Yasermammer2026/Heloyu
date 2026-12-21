@@ -37,7 +37,7 @@ test('cssVariables exposes colour, spacing and font variables', () => {
   assert.equal(vars['--hy-color-you'], '#FF6A3D');
   assert.equal(vars['--hy-color-text-muted'], palette.stone);
   assert.equal(vars['--hy-space-md'], '16px');
-  assert.match(vars['--hy-font-family'] ?? '', /^Figtree/);
+  assert.match(vars['--hy-font-family'] ?? '', /^Figtree, 'IBM Plex Sans Arabic', /);
 });
 
 test('every token becomes a lowercase kebab-case CSS variable with px units for lengths', () => {

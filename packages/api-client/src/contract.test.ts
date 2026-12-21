@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 import { z } from 'zod';
 
+import { adminEndpoints } from './admin.ts';
 import { accountSchema, endpoints, healthSchema } from './index.ts';
 
 interface JsonSchema {
@@ -62,9 +63,24 @@ function valuesOf(schema: JsonSchema): unknown[] | undefined {
   return undefined;
 }
 
-/** Every field the client requires is always sent by the API, with types and values the client accepts. */
+/** The object form of a schema that may also be null (`anyOf: [object, null]`), or the schema itself. */
+function objectForm(schema: JsonSchema): JsonSchema {
+  const resolved = resolve(schema);
+  const option = resolved.anyOf?.map(resolve).find((candidate) => candidate.properties ?? candidate.items);
+  return option ?? resolved;
+}
+
+/** Every field the client requires is always sent by the API, with types and values the client accepts.
+ * Follows nested objects, nullable objects and array items. */
 function assertCompatible(client: JsonSchema, server: JsonSchema, label: string): void {
-  const theirsResolved = resolve(server);
+  const ourForm = objectForm(client);
+  const theirsResolved = objectForm(server);
+  if (ourForm.items) {
+    assert.ok(theirsResolved.items, `${label}: the API does not return a list`);
+    assertCompatible(ourForm.items, theirsResolved.items, `${label}[]`);
+    return;
+  }
+  client = ourForm;
   for (const field of client.required ?? []) {
     const ours = client.properties?.[field] ?? {};
     const theirs = theirsResolved.properties?.[field];
@@ -89,13 +105,18 @@ function assertCompatible(client: JsonSchema, server: JsonSchema, label: string)
         );
       }
     }
-    if (typesOf(ours).has('object') && resolve(theirs).properties)
-      assertCompatible(ours, theirs, `${label}.${field}`);
+    const nested = objectForm(ours);
+    if (nested.properties ?? nested.items) assertCompatible(ours, theirs, `${label}.${field}`);
   }
 }
 
+const everyEndpoint = {
+  ...endpoints,
+  ...Object.fromEntries(Object.entries(adminEndpoints).map(([k, v]) => [`admin.${k}`, v])),
+};
+
 test('every endpoint the client calls exists in the API with the expected success status', () => {
-  for (const { method, path, status } of Object.values(endpoints)) {
+  for (const { method, path, status } of Object.values(everyEndpoint)) {
     const operation = openapi.paths[path]?.[method];
     assert.ok(operation, `${method.toUpperCase()} ${path} is not in openapi.json`);
     assert.ok(
@@ -106,7 +127,7 @@ test('every endpoint the client calls exists in the API with the expected succes
 });
 
 test('every response schema the client parses matches the API schema', () => {
-  for (const [name, { method, path, status, response }] of Object.entries(endpoints)) {
+  for (const [name, { method, path, status, response }] of Object.entries(everyEndpoint)) {
     if (response === null) continue;
     const client = z.toJSONSchema(response as z.ZodType, { io: 'output' }) as JsonSchema;
     assertCompatible(client, responseSchema(path, method, status), name);
@@ -131,4 +152,35 @@ test('the compatibility check itself catches drift', () => {
     properties: { ...accountServer.properties, status: { type: 'string', enum: ['active', 'banished'] } },
   };
   assert.throws(() => assertCompatible(account, extraStatus, 'Account'), /banished/);
+});
+
+test('the check follows lists and nullable objects', () => {
+  const client = z.toJSONSchema(endpoints.waitlists.response, { io: 'output' }) as JsonSchema;
+  const server = responseSchema(endpoints.waitlists.path, endpoints.waitlists.method, 200);
+  const language = resolve({ $ref: '#/components/schemas/LanguageOut' });
+  const withoutCode = { ...language, properties: { ...language.properties } };
+  delete withoutCode.properties.code;
+  const entry = resolve(server.items ?? {});
+  const brokenOffered = {
+    type: 'array',
+    items: {
+      ...entry,
+      properties: { ...entry.properties, offered_language: { anyOf: [withoutCode, { type: 'null' }] } },
+    },
+  };
+  assert.throws(() => assertCompatible(client, brokenOffered, 'Waitlists'), /offered_language\.code/);
+  assert.throws(() => assertCompatible(client, { type: 'object' }, 'Waitlists'), /not return a list/);
+});
+
+test('every admin route in the API has a client endpoint', () => {
+  const ours = new Set(Object.values(adminEndpoints).map(({ method, path }) => `${method} ${path}`));
+  for (const [path, operations] of Object.entries(openapi.paths)) {
+    if (!path.startsWith('/admin/')) continue;
+    for (const method of Object.keys(operations)) {
+      assert.ok(
+        ours.has(`${method} ${path}`),
+        `${method.toUpperCase()} ${path} has no admin client endpoint`,
+      );
+    }
+  }
 });

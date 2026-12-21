@@ -25,6 +25,9 @@ const fieldReasons = new Set([
   'date_in_future',
   'date_implausible',
   'under_minimum_age',
+  'required',
+  'too_long',
+  'hidden_characters',
 ]);
 
 /** A sentence for the person, never the server's raw message (which is English-only). */

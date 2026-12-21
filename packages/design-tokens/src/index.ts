@@ -20,8 +20,16 @@ export const palette = {
   sand: '#F1E8D9',
   /** Card and chip outlines, upcoming progress dots (pp. 4, 6, 27). */
   line: '#E5DCCD',
-  /** Switch track when off (pp. 7, 27). */
+  /** V3's switch-off grey; now used for the "Optional" note on ink question bubbles (p. 5). */
   pebble: '#D8CFBE',
+  /**
+   * Accessible control outline (not a V3 colour; refinement approved 2026-12-19): V3's pebble mixed 61 %
+   * toward stone, the lightest warm grey that reaches 3:1 on every surface controls sit on (white, paper,
+   * sand, lilac mist). Used for unselected chip, field and bubble-option outlines and the switch track when
+   * off, where V3's hairline (#E5DCCD, 1.1-1.4:1) and pebble (#D8CFBE, 1.3-1.6:1) were too faint to find
+   * the control. Decorative card outlines and dividers keep `line`.
+   */
+  taupe: '#89857A',
   /** Secondary text: field labels, section labels, values (pp. 2, 5, 27). */
   stone: '#57554F',
   /** Destructive text, e.g. "Delete account" (p. 27). */
@@ -65,7 +73,9 @@ export const color = {
   university: palette.violet,
   /** Controls whose on-state colour must meet 3:1 by itself, e.g. the switch track when on. */
   interactive: palette.tangerineStrong,
-  switchOff: palette.pebble,
+  switchOff: palette.taupe,
+  /** Outline of unselected interactive controls (chips, fields, bubble options): 3:1 on every surface. */
+  controlBorder: palette.taupe,
   focus: palette.deepTeal,
   overlay: 'rgba(21, 22, 26, 0.48)',
 } as const;
@@ -211,7 +221,9 @@ export function cssVariables(): Record<string, string> {
   for (const [name, value] of Object.entries(color)) vars[`--hy-color-${toKebabCase(name)}`] = value;
   for (const [name, value] of Object.entries(space)) vars[`--hy-space-${name}`] = `${value}px`;
   for (const [name, value] of Object.entries(radius)) vars[`--hy-radius-${name}`] = `${value}px`;
-  vars['--hy-font-family'] = `${typography.fontFamily}, system-ui, sans-serif`;
+  // Latin glyphs from Figtree, Arabic glyphs from the Arabic family (browsers fall back per character).
+  vars['--hy-font-family'] =
+    `${typography.fontFamily}, '${typography.arabicFontFamily}', system-ui, sans-serif`;
   return vars;
 }
 
@@ -282,6 +294,14 @@ export const contrastPairs: readonly ContrastPair[] = [
     background: palette[surface],
     use: 'ui' as const,
   })),
+  // Unselected controls and the switch when off: the outline/track must be findable on every surface.
+  ...(['white', 'paper', 'sand', 'lilacMist'] as const).map((surface) => ({
+    name: `control outline on ${surface}`,
+    foreground: color.controlBorder,
+    background: palette[surface],
+    use: 'ui' as const,
+  })),
+  { name: 'switch thumb on switch off', foreground: palette.white, background: color.switchOff, use: 'ui' },
   {
     name: 'switch thumb on interactive',
     foreground: palette.white,

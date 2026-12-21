@@ -19,6 +19,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   icon?: IconComponent;
   /** Show "n/max" under the field when maxLength is set (default). Off for fixed-length codes and dates. */
   showCount?: boolean;
+  /** Keep the label for screen readers only, e.g. V3's search box whose placeholder says what it is. */
+  hideLabel?: boolean;
 };
 
 /**
@@ -32,6 +34,7 @@ export function TextField({
   optional = false,
   icon: Icon,
   showCount = true,
+  hideLabel = false,
   value,
   placeholder,
   multiline,
@@ -52,10 +55,12 @@ export function TextField({
 
   return (
     <View style={styles.wrapper}>
-      <Text variant="label">
-        {label}
-        {optional ? <Text variant="note" tone="muted">{`  ${t('ui.optional')}`}</Text> : null}
-      </Text>
+      {hideLabel ? null : (
+        <Text variant="label">
+          {label}
+          {optional ? <Text variant="note" tone="muted">{`  ${t('ui.optional')}`}</Text> : null}
+        </Text>
+      )}
       <View
         testID={testID ? `${testID}-field` : undefined}
         style={[
@@ -131,7 +136,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     backgroundColor: color.surface,
-    borderColor: color.border,
+    borderColor: color.controlBorder,
     borderWidth: 1.5,
     paddingHorizontal: space.md,
   },

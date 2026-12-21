@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import DevLayout from '@/app/(dev)/_layout';
 import FoundationRoute from '@/app/(dev)/foundation';
+import SafetyDemoRoute from '@/app/(dev)/safety-demo';
 import ShowcaseRoute from '@/app/(dev)/showcase';
 import FoundationScreen from '@/dev/foundation-screen';
 import { api } from '@/lib/api';
@@ -22,6 +23,10 @@ jest.mock('@/lib/dev-tools', () => ({ devToolsEnabled: jest.fn(() => true) }));
 jest.mock('@/dev/showcase-screen', () => {
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
   return { __esModule: true, default: () => <RNText>showcase</RNText> };
+});
+jest.mock('@/dev/safety-demo-screen', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { __esModule: true, default: () => <RNText>safety-demo</RNText> };
 });
 jest.mock('@/lib/api', () => ({ api: { getHealth: jest.fn(() => new Promise(() => {})) } }));
 
@@ -96,4 +101,26 @@ test('an emptied showcase module (production bundle) redirects even if the guard
     jest.requireActual<typeof import('@/app/(dev)/showcase')>('@/app/(dev)/showcase');
   await render(<Route />);
   expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+});
+
+describe('safety demo route (fictional people, Phase 3.7)', () => {
+  test('renders in development builds and redirects home in production', async () => {
+    enabled.mockReturnValue(true);
+    await render(<SafetyDemoRoute />);
+    expect(screen.getByText('safety-demo')).toBeOnTheScreen();
+    enabled.mockReturnValue(false);
+    await render(<SafetyDemoRoute />);
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+    expect(screen.queryByText('safety-demo')).toBeNull();
+  });
+
+  test('an emptied safety demo module (production bundle) redirects even if the guard were bypassed', async () => {
+    enabled.mockReturnValue(true);
+    jest.resetModules();
+    jest.doMock('@/dev/safety-demo-screen', () => ({ __esModule: true, default: undefined }));
+    const { default: Route } =
+      jest.requireActual<typeof import('@/app/(dev)/safety-demo')>('@/app/(dev)/safety-demo');
+    await render(<Route />);
+    expect(screen.getByText('redirect:/')).toBeOnTheScreen();
+  });
 });

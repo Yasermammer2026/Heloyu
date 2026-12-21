@@ -14,9 +14,12 @@ tags: [auth, smoke]
     file: subflows/enter-code.yaml
     env:
       EMAIL: ${output.email}
-- extendedWaitUntil:
-    visible: 'You.re in\.'
-    timeout: 30000
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Ada
+      HOME: 'You.re in\.'
 - tapOn:
     id: sign-out
 - extendedWaitUntil:

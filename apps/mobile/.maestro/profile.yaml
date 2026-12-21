@@ -1,0 +1,134 @@
+# Profile and settings (V3 p. 27): who sees each line, the preview, switches, notifications, Where I look
+# with a home country, and everything kept after the app restarts (English, LTR).
+appId: com.heloyu.app
+name: Profile, visibility and settings (English)
+tags: [profile, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Lina
+      HOME: 'You.re in\.'
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- assertVisible: 'Tap the eye to choose who sees each line\.'
+# The optional photo: its sheet explains it stays private; nothing to remove yet.
+- tapOn:
+    id: profile-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- assertVisible: 'Optional and private.*'
+- assertNotVisible:
+    id: photo-remove
+- pressKey: back
+# Age starts Hidden; show it to matches.
+- assertVisible: 'Who sees Age: Hidden'
+- tapOn: 'Who sees Age: Hidden'
+- extendedWaitUntil:
+    visible:
+      id: visibility-sheet-matches
+    timeout: 10000
+- tapOn:
+    id: visibility-sheet-matches
+- extendedWaitUntil:
+    visible: 'Who sees Age: Matches'
+    timeout: 10000
+# What a match sees: the age now, and nothing that is Close.
+- tapOn:
+    id: profile-preview-open
+- extendedWaitUntil:
+    visible:
+      id: preview-age
+    timeout: 10000
+- pressKey: back
+# Switches and notifications.
+- scrollUntilVisible:
+    element:
+      id: setting-pause-switch
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: setting-pause-switch
+- scrollUntilVisible:
+    element:
+      id: setting-larger-switch
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: setting-larger-switch
+- scrollUntilVisible:
+    element:
+      id: notifications-toggle
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: notifications-toggle
+- scrollUntilVisible:
+    element:
+      id: notify-reading_nudges
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: notify-reading_nudges
+- assertVisible: '5 of 5 on'
+# Where I look: Country asks where home is.
+- scrollUntilVisible:
+    element:
+      id: row-scope
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: row-scope
+- tapOn:
+    id: scope-sheet-country
+- extendedWaitUntil:
+    visible:
+      id: country-sheet
+    timeout: 20000
+- tapOn:
+    id: country-search
+- inputText: Irel
+- tapOn:
+    id: country-IE
+- extendedWaitUntil:
+    visible:
+      id: row-scope
+      text: '.*Country.*'
+    timeout: 10000
+# Everything is kept after a restart.
+- runFlow:
+    file: subflows/reopen-app.yaml
+    env:
+      STATUS: 'You.re in\.'
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible: 'Who sees Age: Matches'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: row-scope
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: row-scope
+    text: '.*Country.*'
+- assertVisible: '5 of 5 on'

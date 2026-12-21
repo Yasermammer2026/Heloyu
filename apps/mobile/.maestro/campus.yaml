@@ -1,0 +1,72 @@
+# Campus Connect (V3 p. 8): an invite link before sign-up and the "Student?" entry lead, after onboarding, to the
+# university e-mail step. The address is recognised as typed, a code from the test Mailpit confirms it, and the
+# person lands home. Uses the fictional Kestrel University seeded by the test reset.
+appId: com.heloyu.app
+name: Campus Connect with an invite (English)
+tags: [campus, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- openLink: heloyu://invite/kestrel-week
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'Hello, you\.'
+- tapOn:
+    id: welcome-student
+- extendedWaitUntil:
+    visible: 'You’ll add your uni email after a few quick questions\.'
+    timeout: 20000
+- pressKey: back
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Sam
+      HOME: 'Kestrel invited you · optional'
+- assertVisible: 'Your Kestrel email'
+- runScript: scripts/new-uni-email.js
+- tapOn:
+    id: campus-email
+- inputText: ${output.uniEmail}
+- extendedWaitUntil:
+    visible: 'Kestrel University, Dublin'
+    timeout: 15000
+- hideKeyboard
+- tapOn:
+    id: campus-send
+- extendedWaitUntil:
+    visible: 'Check your uni email'
+    timeout: 20000
+- retry:
+    maxRetries: 3 # the e-mail is sent just after the API answers
+    commands:
+      - waitForAnimationToEnd
+      - runScript:
+          file: scripts/mailpit-code.js
+          env:
+            EMAIL: ${output.uniEmail}
+- tapOn:
+    id: campus-code
+- inputText: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: campus-confirm
+- extendedWaitUntil:
+    visible: 'Campus is open'
+    timeout: 20000
+- assertVisible: '.*It shows where you study, nothing more\..*'
+- tapOn:
+    id: campus-done
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000

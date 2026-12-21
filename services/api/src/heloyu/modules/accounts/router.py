@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from heloyu.core.auth import AnyAccount, revoke_all_sessions
+from heloyu.core.auth import AnyAccount, RestrictableAccount, revoke_all_sessions
 from heloyu.core.config import Settings, get_settings
 from heloyu.core.errors import ErrorResponse, forbidden
 from heloyu.infrastructure.cache import get_redis
@@ -22,6 +22,7 @@ from heloyu.modules.accounts.schemas import (
     LegalDocumentOut,
 )
 from heloyu.modules.audit.service import record
+from heloyu.modules.safety import service as safety
 
 router = APIRouter(
     tags=["account"], responses={code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 422)}
@@ -31,7 +32,11 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 @router.get("/v1/me")
-async def me(principal: AnyAccount) -> AccountOut:
+async def me(principal: RestrictableAccount, session: Session) -> AccountOut:
+    """Restricted accounts can read this too, so the app can explain the restriction."""
+    if principal.user.status == AccountStatus.RESTRICTED:
+        await safety.expire_if_due(session, principal.user)  # a restriction past its end is lifted now
+        await session.commit()
     return accounts.account_out(principal.user, principal.claims.email)
 
 

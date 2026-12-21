@@ -1,0 +1,187 @@
+# Phase 3 acceptance journey (English), one account end to end: an invite link, sign-up and e-mail code,
+# onboarding (V3 pp. 4-7), university verification (p. 8), who sees a profile line (p. 27), reporting and
+# blocking through the p. 19 sheet (development-only fictional people), a copy of the data, and deleting the
+# account. The staff side of the same report is covered by the admin tests (apps/admin/e2e/staff.spec.ts).
+appId: com.heloyu.app
+name: Phase 3 journey, invite to deletion (English)
+tags: [journey]
+---
+- runFlow: subflows/open-app.yaml
+# Invite and sign-up.
+- openLink: heloyu://invite/kestrel-week
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'Hello, you\.'
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+# Onboarding, then the university e-mail the invite pointed to.
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Noor
+      HOME: 'Kestrel invited you · optional'
+- assertVisible: 'Your Kestrel email'
+- runScript: scripts/new-uni-email.js
+- tapOn:
+    id: campus-email
+- inputText: ${output.uniEmail}
+- extendedWaitUntil:
+    visible: 'Kestrel University, Dublin'
+    timeout: 15000
+- hideKeyboard
+- tapOn:
+    id: campus-send
+- extendedWaitUntil:
+    visible: 'Check your uni email'
+    timeout: 20000
+- retry:
+    maxRetries: 3 # the e-mail is sent just after the API answers
+    commands:
+      - waitForAnimationToEnd
+      - runScript:
+          file: scripts/mailpit-code.js
+          env:
+            EMAIL: ${output.uniEmail}
+- tapOn:
+    id: campus-code
+- inputText: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: campus-confirm
+- extendedWaitUntil:
+    visible: 'Campus is open'
+    timeout: 20000
+- tapOn:
+    id: campus-done
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000
+# Profile: show Age to matches, and see it in the match preview.
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- tapOn: 'Who sees Age: Hidden'
+- extendedWaitUntil:
+    visible:
+      id: visibility-sheet-matches
+    timeout: 10000
+- tapOn:
+    id: visibility-sheet-matches
+- extendedWaitUntil:
+    visible: 'Who sees Age: Matches'
+    timeout: 10000
+- tapOn:
+    id: profile-preview-open
+- extendedWaitUntil:
+    visible:
+      id: preview-age
+    timeout: 10000
+- pressKey: back
+- pressKey: back
+# Report Maya, block Omar.
+- extendedWaitUntil:
+    visible:
+      id: open-safety-demo
+    timeout: 20000
+- tapOn:
+    id: open-safety-demo
+- tapOn:
+    id: demo-create
+- extendedWaitUntil:
+    visible:
+      id: demo-more-Maya
+    timeout: 20000
+- tapOn:
+    id: demo-more-Maya
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 10000
+- tapOn:
+    id: person-report
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    visible:
+      id: report-sheet
+    timeout: 10000
+- tapOn:
+    id: report-threats
+- scrollUntilVisible:
+    element:
+      id: report-send
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible:
+      id: report-sent
+    timeout: 20000
+- tapOn:
+    id: report-done
+- tapOn:
+    id: demo-more-Omar
+- extendedWaitUntil:
+    visible:
+      id: person-confirm
+    timeout: 10000
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: demo-more-Omar
+    timeout: 20000
+- pressKey: back
+# A copy of the data, then deletion.
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 20000
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: row-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: row-export
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 20000
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    visible:
+      id: export-download
+    timeout: 60000
+- pressKey: back
+- tapOn:
+    id: row-delete
+- extendedWaitUntil:
+    visible: 'Your account will be deleted after 14 days.*'
+    timeout: 10000
+- tapOn: 'Delete my account'
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 30000

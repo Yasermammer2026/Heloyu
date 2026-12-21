@@ -9,6 +9,8 @@ from heloyu.core.errors import AppError
 from heloyu.integrations.auth_provider import GoTrueClient
 from heloyu.modules.auth.service import AuthService, enabled_providers
 
+PROD_KEY = "x" * 48  # production refuses the development Campus key
+
 
 def test_generated_auth_keys_have_one_signing_key_and_a_verify_only_service_key() -> None:
     settings = cli.auth_key_settings()
@@ -32,7 +34,9 @@ def test_cli_prints_env_lines_and_rejects_unknown_commands(capsys: pytest.Captur
 
 
 def service(environment: str, providers: list[str]) -> AuthService:
-    settings = Settings(_env_file=None, environment=environment, auth_oauth_providers=providers)
+    settings = Settings(
+        _env_file=None, environment=environment, auth_oauth_providers=providers, campus_hash_key=PROD_KEY
+    )
     return AuthService(None, None, GoTrueClient(settings), settings, "1.2.3.4", lambda m: None)  # type: ignore[arg-type]
 
 
@@ -61,7 +65,10 @@ def test_oauth_provider_allow_list(
 
 def test_enabled_providers_lists_only_what_the_app_may_offer() -> None:
     production = Settings(
-        _env_file=None, environment="production", auth_oauth_providers="google,keycloak,github"
+        _env_file=None,
+        environment="production",
+        auth_oauth_providers="google,keycloak,github",
+        campus_hash_key=PROD_KEY,
     )
     assert enabled_providers(production) == ["google"]
     test_env = Settings(_env_file=None, environment="test", auth_oauth_providers="keycloak,apple")
@@ -72,3 +79,16 @@ def test_comma_separated_settings() -> None:
     settings = Settings(_env_file=None, auth_oauth_providers="google, apple,", cors_origins="http://a")
     assert settings.auth_oauth_providers == ["google", "apple"]
     assert not settings.is_production
+
+
+def test_production_refuses_a_missing_or_weak_campus_hash_key() -> None:
+    with pytest.raises(ValueError, match="CAMPUS_HASH_KEY"):
+        Settings(_env_file=None, environment="production")
+    with pytest.raises(ValueError, match="CAMPUS_HASH_KEY"):
+        Settings(_env_file=None, environment="production", campus_hash_key="too-short")
+
+
+def test_development_and_test_may_use_the_built_in_campus_key() -> None:
+    for environment in ("development", "test"):
+        settings = Settings(_env_file=None, environment=environment)
+        assert settings.campus_hash_key.get_secret_value()

@@ -16,6 +16,12 @@ REPORT = Path(__file__).resolve().parents[2] / "coverage" / "coverage.xml"
 CRITICAL: dict[str, tuple[str, ...]] = {
     "authentication": ("core/auth.py", "modules/auth/", "integrations/auth_provider/"),
     "accounts and eligibility": ("modules/accounts/",),
+    "profiles, visibility, settings and consent": ("modules/profiles/", "modules/media/"),
+    "waiting lists and contact consent": ("modules/languages/service.py", "modules/languages/router.py"),
+    "campus membership and invites": ("modules/universities/service.py", "modules/universities/router.py"),
+    "safety: blocks, reports, cases, restrictions, appeals": ("modules/safety/",),
+    "privacy: consents, export, deletion, retention": ("modules/privacy/",),
+    "staff: sign-in with TOTP, RBAC and administration": ("modules/staff/", "modules/admin/"),
 }
 
 

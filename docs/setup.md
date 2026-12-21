@@ -18,8 +18,9 @@ Work in the Linux filesystem (`~/projects/heloyu`), not under `/mnt/c`: file wat
 ```bash
 cd ~/projects/heloyu
 make setup      # .env from .env.example, pnpm install, uv sync
-make up         # Postgres, Redis, API, worker, beat, S3, Mailpit (waits until healthy)
-make migrate    # Alembic (no revisions yet)
+make up         # Postgres, Redis, Auth, API, worker, beat, S3, Mailpit (waits until healthy); rerun after
+                # changing Python dependencies: it rebuilds the API image, which source reloads don't
+make migrate    # Alembic: apply new revisions to the dev database
 curl localhost:8000/health/ready   # use your API_PORT if you changed it
 ```
 

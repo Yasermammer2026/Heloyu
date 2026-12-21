@@ -9,9 +9,11 @@ import os
 from collections.abc import Mapping
 from urllib.parse import SplitResult, urlsplit
 
-LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "postgres-test", "redis-test"})
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "postgres-test", "redis-test", "s3-test"})
+TEST_SERVICES = frozenset({"postgres-test", "redis-test", "s3-test"})
 DEV_POSTGRES_PORT = 5432
 DEV_REDIS_PORT = 6379
+DEV_S3_PORT = 8333
 REDIS_FLUSH_OPT_IN = "HELOYU_ALLOW_TEST_REDIS_FLUSH"
 
 
@@ -48,7 +50,7 @@ def _common(
         raise UnsafeTargetError(f"{kind}: {test_port_var} equals the development port {dev_port}")
     # Inside the test compose network the container port is the default, so the service name is enough.
     port = parts.port
-    on_test_service = host in {"postgres-test", "redis-test"}
+    on_test_service = host in TEST_SERVICES
     if not on_test_service and port != test_port:
         raise UnsafeTargetError(
             f"{kind}: port {port} is not the configured test port {test_port_var}={test_port}"
@@ -81,3 +83,13 @@ def guard_redis(url: str, env: Mapping[str, str] | None = None) -> None:
         raise UnsafeTargetError(f"Redis: unexpected scheme {parts.scheme!r}")
     if env.get(REDIS_FLUSH_OPT_IN) != "1":
         raise UnsafeTargetError(f"Redis: set {REDIS_FLUSH_OPT_IN}=1 to allow FLUSHDB on the test instance")
+
+
+def guard_s3(endpoint_url: str, bucket: str, env: Mapping[str, str] | None = None) -> None:
+    """Allow writing and deleting objects only in a `*-test` bucket on the local test S3 port."""
+    env = os.environ if env is None else env
+    parts = _common("S3", endpoint_url, env, "TEST_S3_PORT", "S3_PORT", DEV_S3_PORT)
+    if parts.scheme not in {"http", "https"}:
+        raise UnsafeTargetError(f"S3: unexpected scheme {parts.scheme!r}")
+    if not bucket.endswith("-test"):
+        raise UnsafeTargetError(f"S3: bucket {bucket!r} does not end with '-test'")

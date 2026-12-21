@@ -2,7 +2,15 @@ import { color, elevation, radius, space } from '@heloyu/design-tokens';
 import { X } from './icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './icon-button';
@@ -17,11 +25,15 @@ export type SheetProps = {
   testID?: string;
 };
 
-/** Bottom sheet for short choices (e.g. who sees a line, block/report). Back and backdrop close it. */
+/** Bottom sheet for choices (e.g. who sees a line, block/report, a country). Back and backdrop close it.
+ * It never grows past the status bar: long content scrolls under the fixed header, and the sheet rises
+ * above the keyboard (Android apps are edge-to-edge, so the window doesn't resize for it). */
 export function Sheet({ visible, onClose, title, children, testID }: SheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  const { height } = useWindowDimensions();
+  const maxHeight = height - insets.top - space.xl;
   return (
     <Modal
       transparent
@@ -31,7 +43,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
       animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
       testID={testID ? `${testID}-modal` : undefined}>
-      <View style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" style={styles.root}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('ui.close')}
@@ -42,7 +54,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
         <View
           accessibilityViewIsModal
           testID={testID}
-          style={[styles.panel, { paddingBottom: insets.bottom + space.lg }]}>
+          style={[styles.panel, { maxHeight, paddingBottom: insets.bottom + space.lg }]}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text variant="headline" style={styles.title}>
@@ -50,9 +62,15 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             </Text>
             <IconButton icon={X} accessibilityLabel={t('ui.close')} onPress={onClose} />
           </View>
-          {children}
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            testID={testID ? `${testID}-body` : undefined}>
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -76,4 +94,6 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.border },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { flex: 1 },
+  body: { flexShrink: 1 },
+  bodyContent: { gap: space.md },
 });

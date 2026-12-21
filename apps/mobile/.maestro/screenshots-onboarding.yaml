@@ -1,0 +1,152 @@
+# Evidence screenshots of onboarding (V3 pp. 4-7) in English and Arabic (not part of the regular suite).
+# Run: make test-mobile-e2e FLOWS=screenshots-onboarding
+appId: com.heloyu.app
+name: Onboarding screenshots (EN and AR)
+tags: [screenshots]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'I want to speak…'
+    timeout: 30000
+- tapOn:
+    id: language-card-ar
+- takeScreenshot: onboarding-languages-en
+- tapOn:
+    id: language-card-arz
+- scrollUntilVisible:
+    element:
+      id: waitlist-consent
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: onboarding-languages-waitlist-en
+- scrollUntilVisible:
+    element:
+      id: onboarding-progress
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: language-card-ar
+- scrollUntilVisible:
+    element:
+      id: languages-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: languages-next
+- extendedWaitUntil:
+    visible:
+      id: you-input
+    timeout: 20000
+- tapOn:
+    id: you-input
+- inputText: Lina
+- tapOn:
+    id: you-send
+- tapOn:
+    id: you-input
+- inputText: Dublin
+- tapOn:
+    id: you-send
+- hideKeyboard
+- takeScreenshot: onboarding-you-en
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: you-skip
+- tapOn:
+    id: you-done
+- extendedWaitUntil:
+    visible: 'Your rhythm'
+    timeout: 20000
+- tapOn: 'Food'
+- tapOn: 'Philosophy'
+- takeScreenshot: onboarding-rhythm-en
+- scrollUntilVisible:
+    element:
+      id: rhythm-next
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: onboarding-rhythm-en-bottom
+- tapOn:
+    id: rhythm-next
+- extendedWaitUntil:
+    visible: 'Invisible until you’re matched'
+    timeout: 20000
+- takeScreenshot: onboarding-promise-en
+# Arabic: a fresh account with the interface in Arabic.
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'تحقّق من بريدك'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'أريد أن أتحدث…'
+    timeout: 30000
+- tapOn:
+    id: language-card-en
+- takeScreenshot: onboarding-languages-ar
+- scrollUntilVisible:
+    element:
+      id: languages-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: languages-next
+- extendedWaitUntil:
+    visible:
+      id: you-input
+    timeout: 20000
+- tapOn:
+    id: you-input
+- inputText: Layla
+- tapOn:
+    id: you-send
+- hideKeyboard
+- takeScreenshot: onboarding-you-ar
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: you-skip
+- tapOn:
+    id: you-done
+- extendedWaitUntil:
+    visible:
+      id: onboarding-rhythm
+    timeout: 20000
+- takeScreenshot: onboarding-rhythm-ar
+- scrollUntilVisible:
+    element:
+      id: rhythm-next
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: onboarding-rhythm-ar-bottom
+- tapOn:
+    id: rhythm-next
+- extendedWaitUntil:
+    visible:
+      id: onboarding-promise
+    timeout: 20000
+- takeScreenshot: onboarding-promise-ar

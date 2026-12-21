@@ -74,6 +74,34 @@ class ProviderSession:
         )
 
 
+def _svg_data_uri(svg: str) -> str:
+    """GoTrue returns the QR code as SVG markup; a data URI can go straight into an <img> (no inline SVG)."""
+    if not svg or svg.startswith("data:"):
+        return svg
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+@dataclass(frozen=True)
+class Factor:
+    id: str
+    factor_type: str
+    status: str  # unverified | verified
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> "Factor":
+        return cls(
+            id=str(data["id"]), factor_type=str(data.get("factor_type")), status=str(data.get("status"))
+        )
+
+
+@dataclass(frozen=True)
+class TotpEnrolment:
+    factor_id: str
+    secret: str
+    uri: str
+    qr_code: str  # an SVG data URI from GoTrue
+
+
 @dataclass(frozen=True)
 class GeneratedLink:
     user: ProviderUser
@@ -228,6 +256,42 @@ class GoTrueClient:
 
     async def update_password(self, access_token: str, password: str) -> None:
         await self._request("PUT", "/user", json={"password": password}, bearer=access_token)
+
+    # --- TOTP (staff; docs/decisions/0007-staff-administration.md) -------------------------------------
+    async def factors(self, access_token: str) -> list[Factor]:
+        """The signed-in user's factors (GET /user lists them)."""
+        result = await self._request("GET", "/user", bearer=access_token)
+        return [Factor.from_json(data) for data in result.get("factors") or []]
+
+    async def enroll_totp(self, access_token: str, friendly_name: str, issuer: str) -> TotpEnrolment:
+        body = {"factor_type": "totp", "friendly_name": friendly_name, "issuer": issuer}
+        result = await self._request("POST", "/factors", json=body, bearer=access_token)
+        totp = result.get("totp") or {}
+        return TotpEnrolment(
+            factor_id=str(result["id"]),
+            secret=str(totp.get("secret", "")),
+            uri=str(totp.get("uri", "")),
+            qr_code=_svg_data_uri(str(totp.get("qr_code", ""))),
+        )
+
+    async def unenroll(self, access_token: str, factor_id: str) -> None:
+        await self._request("DELETE", f"/factors/{factor_id}", bearer=access_token)
+
+    async def verify_totp(self, access_token: str, factor_id: str, code: str) -> ProviderSession:
+        """Challenge then verify; the new session is aal2."""
+        challenge = await self._request("POST", f"/factors/{factor_id}/challenge", bearer=access_token)
+        body = {"challenge_id": str(challenge["id"]), "code": code}
+        result = await self._request("POST", f"/factors/{factor_id}/verify", json=body, bearer=access_token)
+        return ProviderSession.from_json(result)
+
+    async def admin_delete_factors(self, user_id: str) -> int:
+        """Removes every factor of a user (an administrator resetting a lost authenticator)."""
+        result = await self._request("GET", f"/admin/users/{user_id}/factors", admin=True)
+        removed = 0
+        for data in result or []:
+            await self._request("DELETE", f"/admin/users/{user_id}/factors/{data['id']}", admin=True)
+            removed += 1
+        return removed
 
     async def jwks(self) -> dict[str, Any]:
         result: dict[str, Any] = await self._request("GET", "/.well-known/jwks.json")

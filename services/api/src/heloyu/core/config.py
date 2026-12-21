@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -9,6 +9,9 @@ def _split_csv(value: object) -> object:
     if isinstance(value, str):
         return [item.strip() for item in value.split(",") if item.strip()]
     return value
+
+
+DEV_CAMPUS_HASH_KEY = "development-and-test-only-campus-hash-key"
 
 
 class Settings(BaseSettings):
@@ -61,11 +64,39 @@ class Settings(BaseSettings):
     verification_ttl_seconds: int = 24 * 3600
     verification_max_attempts: int = 5
     deletion_grace_days: int = 14
+    export_ttl_hours: int = 24  # how long a finished data export is kept
+    export_link_minutes: int = 15  # each download link works once, for this long
+    safety_record_retention_days: int = 365  # closed cases, their reports and history, after closure
+    audit_retention_days: int = 365
+
+    # --- Campus Connect (ACC-07). The membership period is a development proposal. ---
+    campus_code_ttl_seconds: int = 600
+    campus_membership_days: int = 365  # then the person verifies their university e-mail again
+    # Keyed hash of institutional addresses (one address, one account) and of codes. Production must set
+    # its own secret: without the key, a leaked hash can't be matched to an address by guessing.
+    campus_hash_key: SecretStr = SecretStr(DEV_CAMPUS_HASH_KEY)
+
+    # --- Private media storage (S3 API: SeaweedFS locally). Never exposed to the apps. ---
+    s3_endpoint_url: str = "http://localhost:8333"
+    s3_access_key: SecretStr = SecretStr("")
+    s3_secret_key: SecretStr = SecretStr("")
+    s3_bucket: str = "heloyu-local"
+    s3_region: str = "us-east-1"
+    photo_max_bytes: int = 5 * 1024 * 1024
 
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
         return _split_csv(value)
+
+    @model_validator(mode="after")
+    def _production_secrets(self) -> "Settings":
+        key = self.campus_hash_key.get_secret_value()
+        if self.environment == "production" and (key == DEV_CAMPUS_HASH_KEY or len(key) < 32):
+            raise ValueError(
+                "CAMPUS_HASH_KEY must be set to a secret of at least 32 characters in production"
+            )
+        return self
 
     @property
     def is_production(self) -> bool:

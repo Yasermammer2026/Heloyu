@@ -1,0 +1,111 @@
+# Evidence screenshots of profile and settings (V3 p. 27) in English and Arabic (not part of the regular suite).
+# Run: make test-mobile-e2e FLOWS=screenshots-profile
+appId: com.heloyu.app
+name: Profile screenshots (EN and AR)
+tags: [screenshots]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: ar
+      NAME: Lina
+      HOME: 'You.re in\.'
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- takeScreenshot: profile-top-en
+- tapOn: 'Who sees Age: Hidden'
+- extendedWaitUntil:
+    visible:
+      id: visibility-sheet-matches
+    timeout: 10000
+- takeScreenshot: profile-visibility-sheet-en
+- pressKey: back
+- tapOn:
+    id: profile-preview-open
+- extendedWaitUntil:
+    visible:
+      id: preview-sheet
+    timeout: 10000
+- takeScreenshot: profile-preview-en
+- pressKey: back
+- scrollUntilVisible:
+    element:
+      id: notifications-toggle
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: notifications-toggle
+- takeScreenshot: profile-settings-en
+- scrollUntilVisible:
+    element:
+      id: row-delete
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: profile-settings-bottom-en
+# Arabic: a fresh account with the interface in Arabic.
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'تحقّق من بريدك'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: en
+      NAME: Layla # Maestro types ASCII only
+      HOME: 'أنت معنا\.'
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- takeScreenshot: profile-top-ar
+- tapOn:
+    id: visibility-age
+- extendedWaitUntil:
+    visible:
+      id: visibility-sheet-matches
+    timeout: 10000
+- takeScreenshot: profile-visibility-sheet-ar
+- pressKey: back
+- scrollUntilVisible:
+    element:
+      id: notifications-toggle
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: notifications-toggle
+- takeScreenshot: profile-settings-ar
+- scrollUntilVisible:
+    element:
+      id: row-delete
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: profile-settings-bottom-ar

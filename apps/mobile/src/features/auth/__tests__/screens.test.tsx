@@ -95,8 +95,10 @@ async function fillSignUp(
 }
 
 /** Renders the welcome screen and lets the sign-in options request settle. */
-async function renderWelcome() {
-  await render(<WelcomeScreen />, { wrapper });
+async function renderWelcome(onStudent?: () => void) {
+  await render(<WelcomeScreen onStudent={onStudent} />, { wrapper });
+  // Let the sign-in options load inside act, so no update lands after the test.
+  await waitFor(() => expect(mocked.authOptions).toHaveBeenCalled());
   await act(async () => {});
 }
 
@@ -121,6 +123,13 @@ describe('welcome (V3 p. 3)', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/sign-up', params: { student: '1' } });
     await fireEvent.press(screen.getByTestId('welcome-sign-in'));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/sign-in');
+  });
+
+  test('choosing the student entry is remembered for Campus after onboarding', async () => {
+    const onStudent = jest.fn();
+    await renderWelcome(onStudent);
+    await fireEvent.press(screen.getByTestId('welcome-student'));
+    expect(onStudent).toHaveBeenCalledTimes(1);
   });
 
   test('the language button switches to Arabic', async () => {
@@ -253,7 +262,7 @@ describe('sign-up', () => {
   test('students see a note about adding their uni email next', async () => {
     mockParams.current = { student: '1' };
     await render(<SignUpScreen />, { wrapper });
-    expect(screen.getByText('You can add your uni email right after this.')).toBeOnTheScreen();
+    expect(screen.getByText('You’ll add your uni email after a few quick questions.')).toBeOnTheScreen();
   });
 
   test('in Arabic the labels are translated and Arabic digits are accepted', async () => {
@@ -514,6 +523,8 @@ describe('signed in', () => {
     await render(<SignedInScreen />, { wrapper });
     expect(screen.getByText('You’re in.')).toBeOnTheScreen();
     expect(screen.getByTestId('signed-in-email')).toHaveTextContent(/ada@example\.com/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/profile');
     await fireEvent.press(screen.getByTestId('sign-out-everywhere'));
     await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
     expect(mocked.signOut).toHaveBeenCalledWith(true);

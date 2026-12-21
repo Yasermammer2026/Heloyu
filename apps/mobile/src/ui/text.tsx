@@ -4,6 +4,7 @@ import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'r
 
 import { alignForDirection, isRTL } from './direction';
 import { detectDirection, isolate, splitScriptRuns, type Script } from './script';
+import { useTextScale } from './text-scale';
 import { fontFamily, lineHeight } from './theme';
 
 export type TextTone = 'default' | 'muted' | 'inverse' | 'danger' | 'you' | 'partner' | 'onAi';
@@ -58,6 +59,7 @@ export function Text({
   ...rest
 }: TextProps) {
   const spec = typography.scale[variant];
+  const scale = useTextScale((state) => state.scale);
   const resolvedWeight = weight ?? spec.weight;
   const text = plainText(children);
   const runs = text ? splitScriptRuns(text) : [];
@@ -66,8 +68,8 @@ export function Text({
 
   const base: TextStyle = {
     fontFamily: fontFamily(resolvedWeight, primary),
-    fontSize: spec.size,
-    lineHeight: lineHeight(variant, anyArabic ? 'arabic' : 'latin'),
+    fontSize: spec.size * scale,
+    lineHeight: lineHeight(variant, anyArabic ? 'arabic' : 'latin') * scale,
     letterSpacing: anyArabic ? 0 : spec.letterSpacing,
     color: colorOverride ?? toneColor[tone],
     textAlign: align === 'center' ? 'center' : align === 'end' ? 'right' : 'left',

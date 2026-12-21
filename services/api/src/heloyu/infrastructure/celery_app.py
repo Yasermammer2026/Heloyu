@@ -8,7 +8,7 @@ celery_app = Celery(
     "heloyu",
     broker=str(settings.celery_broker_url),
     backend=str(settings.celery_result_backend),
-    include=["heloyu.modules.health.tasks"],
+    include=["heloyu.modules.health.tasks", "heloyu.modules.privacy.tasks"],
 )
 celery_app.conf.update(
     task_serializer="json",
@@ -22,5 +22,6 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     beat_schedule={
         "system-heartbeat": {"task": "system.heartbeat", "schedule": 300.0},
+        "privacy-sweep": {"task": "privacy.sweep", "schedule": 3600.0},
     },
 )

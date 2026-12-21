@@ -43,11 +43,13 @@ tags: [design-system, i18n, rtl]
     id: showcase-spark
     checked: true
 
-# Visibility pill cycles Matches → Close (the States control is the next test ID below the visibility cards).
+# Visibility pill cycles Matches → Close. Scroll to the pill itself and centre it: scrolling to a later element
+# could leave the pill above the screen, depending on how far the last swipe went.
 - scrollUntilVisible:
     element:
-      id: showcase-state
+      id: showcase-visibility
     direction: DOWN
+    centerElement: true
     timeout: 300000
 - waitForAnimationToEnd
 - tapOn:

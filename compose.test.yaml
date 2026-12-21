@@ -56,6 +56,10 @@ services:
       AUTH_OAUTH_PROVIDERS: keycloak
       SMTP_HOST: mailpit-test
       SMTP_PORT: '1025'
+      S3_ENDPOINT_URL: http://s3-test:8333
+      S3_ACCESS_KEY: heloyu-test
+      S3_SECRET_KEY: heloyu-test-only
+      S3_BUCKET: heloyu-test
     volumes:
       # Current source without rebuilding; dependencies come from the image.
       - ./services/api/src:/app/src:ro
@@ -68,6 +72,8 @@ services:
       redis-test:
         condition: service_healthy
       auth-test:
+        condition: service_healthy
+      s3-test:
         condition: service_healthy
 
   auth-db-init-test:
@@ -143,6 +149,27 @@ services:
       test: [CMD, /mailpit, readyz]
       interval: 2s
       timeout: 3s
+      retries: 30
+
+  # Private object storage for photos (S3 API). Data lives in memory only, so every run starts empty.
+  # Throwaway test-only credentials, like the database's.
+  s3-test:
+    image: chrislusf/seaweedfs:4.58
+    entrypoint: [/bin/sh, -c]
+    command:
+      - |
+        mkdir -p /etc/seaweedfs
+        printf '{"identities":[{"name":"heloyu-test","credentials":[{"accessKey":"heloyu-test","secretKey":"heloyu-test-only"}],"actions":["Admin","Read","List","Tagging","Write"]}]}' > /etc/seaweedfs/s3.json
+        exec weed server -dir=/data -ip=s3-test -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    tmpfs:
+      - /data
+    ports:
+      - 127.0.0.1:${TEST_S3_PORT:-18333}:8333
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null']
+      interval: 2s
+      timeout: 3s
+      start_period: 10s
       retries: 30
 
   # Test-only mock OAuth provider (infrastructure/test/mock-oauth/server.py, standard library only).

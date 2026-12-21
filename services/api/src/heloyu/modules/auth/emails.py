@@ -5,7 +5,9 @@ from typing import Literal
 
 from heloyu.infrastructure.email import OutgoingEmail
 
-Kind = Literal["verify", "account_exists", "recovery"]
+Kind = Literal[
+    "verify", "account_exists", "recovery", "campus", "staff_invite", "staff_recovery", "language_open"
+]
 
 _COPY: dict[str, dict[Kind, dict[str, str]]] = {
     "en": {
@@ -25,6 +27,37 @@ _COPY: dict[str, dict[Kind, dict[str, str]]] = {
             "subject": "Reset your Heloyu password: {code}",
             "lead": "Enter this code in the app to choose a new password:",
             "tail": "The code works for 1 hour. If you didn't ask for this, ignore this email.",
+        },
+        "staff_invite": {
+            "subject": "Your Heloyu staff account: {code}",
+            "lead": (
+                "You have a Heloyu staff account. Open the admin, choose “Set password” and enter this code:"
+            ),
+            "tail": (
+                "The code works for 1 hour. You'll also set up an authenticator app when you first sign in."
+            ),
+        },
+        "staff_recovery": {
+            "subject": "Reset your Heloyu staff password: {code}",
+            "lead": "Enter this code in the Heloyu admin to choose a new password:",
+            "tail": "The code works for 1 hour. If you didn't ask for this, tell an administrator.",
+        },
+        "language_open": {
+            "subject": "{name} is open on Heloyu",
+            "lead": (
+                "You asked us to tell you when {name} opens. It's open now: open Heloyu to find a partner."
+            ),
+            "tail": (
+                "You're getting this because you joined the waiting list. We won't write about it again."
+            ),
+        },
+        "campus": {
+            "subject": "Your Heloyu university code: {code}",
+            "lead": "Enter this code in Heloyu to confirm your university email:",
+            "tail": (
+                "The code works for 10 minutes. Heloyu doesn't keep this address. "
+                "If you didn't ask for this, ignore this email."
+            ),
         },
     },
     "ar": {
@@ -46,15 +79,37 @@ _COPY: dict[str, dict[Kind, dict[str, str]]] = {
             "lead": "أدخل هذا الرمز في التطبيق لاختيار كلمة مرور جديدة:",
             "tail": "الرمز صالح لمدة ساعة واحدة. إن لم تطلب ذلك، تجاهل هذه الرسالة.",
         },
+        "staff_invite": {
+            "subject": "حسابك كموظف في هيلويو: {code}",
+            "lead": "لديك حساب موظف في هيلويو. افتح لوحة الإدارة واختر «تعيين كلمة المرور» وأدخل هذا الرمز:",
+            "tail": "الرمز صالح لمدة ساعة واحدة. ستُعِدّ أيضًا تطبيق مصادقة عند تسجيل دخولك الأول.",
+        },
+        "staff_recovery": {
+            "subject": "إعادة تعيين كلمة مرور الموظف في هيلويو: {code}",
+            "lead": "أدخل هذا الرمز في لوحة إدارة هيلويو لاختيار كلمة مرور جديدة:",
+            "tail": "الرمز صالح لمدة ساعة واحدة. إن لم تطلب ذلك، أخبر أحد المسؤولين.",
+        },
+        "language_open": {
+            "subject": "أصبحت {name} متاحة في هيلويو",
+            "lead": "طلبت أن نخبرك حين تُفتح {name}. إنها متاحة الآن: افتح هيلويو لتجد شريكًا.",
+            "tail": "تصلك هذه الرسالة لأنك انضممت إلى قائمة الانتظار. لن نراسلك بشأنها مجددًا.",
+        },
+        "campus": {
+            "subject": "رمز جامعتك في هيلويو: {code}",
+            "lead": "أدخل هذا الرمز في هيلويو لتأكيد بريدك الجامعي:",
+            "tail": (
+                "الرمز صالح لمدة ١٠ دقائق. لا يحتفظ هيلويو بهذا العنوان. إن لم تطلب ذلك، تجاهل هذه الرسالة."  # noqa: RUF001
+            ),
+        },
     },
 }
 
 
-def render(kind: Kind, to: str, language: str, code: str | None = None) -> OutgoingEmail:
+def render(kind: Kind, to: str, language: str, code: str | None = None, name: str = "") -> OutgoingEmail:
     language = language if language in _COPY else "en"
-    copy = _COPY[language][kind]
+    copy = {key: value.format(code=code or "", name=name) for key, value in _COPY[language][kind].items()}
     direction = "rtl" if language == "ar" else "ltr"
-    subject = copy["subject"].format(code=code or "")
+    subject = copy["subject"]
     code_html = (
         f'<p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:24px 0" dir="ltr">'
         f"{html.escape(code)}</p>"

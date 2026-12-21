@@ -1,0 +1,20 @@
+# Kills the app and opens it again on the test Metro, keeping its data (the stored session), then waits
+# for STATUS (a regex): the way a person comes back after the system ended the app.
+appId: com.heloyu.app
+---
+- stopApp
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'DEVELOPMENT SERVERS|This is the developer menu.*|Open DevTools|${STATUS}'
+    timeout: 120000 # a cold start can take a while on the emulator
+- runFlow:
+    when:
+      visible: 'DEVELOPMENT SERVERS'
+    commands:
+      - openLink: heloyu://expo-development-client/?url=${METRO_URL}&disableFab=1&disableOnboarding=1
+- runFlow:
+    file: settle.yaml
+    env:
+      STATUS: ${STATUS}

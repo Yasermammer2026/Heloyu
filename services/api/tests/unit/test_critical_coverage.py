@@ -11,6 +11,13 @@ REPORT = """<?xml version="1.0" ?>
 <line number="1" hits="0"/><line number="2" hits="1" branch="true" condition-coverage="50% (1/2)"/>
 </lines></class>
 <class filename="modules/accounts/models.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/languages/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/profiles/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/universities/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/safety/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/privacy/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/staff/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/admin/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/health/router.py"><lines><line number="1" hits="0"/></lines></class>
 </classes></package></packages></coverage>
 """

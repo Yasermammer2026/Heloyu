@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 import jwt
 from redis.asyncio import Redis
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.auth import keep_new_session, revoke_all_sessions, revoke_session
@@ -44,6 +45,7 @@ from heloyu.modules.auth.schemas import (
     SignInIn,
     VerifyIn,
 )
+from heloyu.modules.staff.models import StaffMember
 
 logger = logging.getLogger("heloyu.auth")
 
@@ -117,7 +119,11 @@ class AuthService:
             raise forbidden("verification_device_mismatch", "Use the device where you asked for the code.")
         return pending
 
-    async def _count_failure(self, purpose: Purpose, email: str, pending: dict[str, Any]) -> AppError:
+    async def _count_failure(
+        self, purpose: Purpose, email: str, pending: dict[str, Any], cause: AuthProviderError
+    ) -> AppError:
+        # GoTrue's reason only (never the address or the code), so a refused code can be diagnosed.
+        logger.info("Code refused by provider (%s): %s %s", purpose, cause.status, cause.code)
         pending["attempts"] = int(pending.get("attempts", 0)) + 1
         key = _pending_key(purpose, email)
         if pending["attempts"] >= self.settings.verification_max_attempts:
@@ -143,14 +149,17 @@ class AuthService:
         user = await accounts.find_by_subject(self.session, subject)
         if user is not None:
             return user, False
+        if await self.session.scalar(select(StaffMember.id).where(StaffMember.auth_subject == subject)):
+            # Staff accounts are for the admin only; they never become product accounts (ADR 0007).
+            raise unauthorized("invalid_credentials", "Email or password is incorrect.")
         user = User(auth_subject=subject, status=AccountStatus.PENDING_ELIGIBILITY, language=language)
         self.session.add(user)
         await self.session.flush()
         return user, True
 
     def _refuse_status(self, user: User) -> None:
-        if user.status == AccountStatus.RESTRICTED:
-            raise forbidden("account_restricted", "This account is restricted.")
+        # A restricted person may sign in: every product route still refuses them (core.auth), but they can
+        # see why, appeal and contact support (SAF-03).
         if user.status == AccountStatus.DELETED:
             raise unauthorized("invalid_credentials", "Email or password is incorrect.")
 
@@ -205,7 +214,7 @@ class AuthService:
         except AuthProviderUnavailableError as error:
             raise _unavailable(error) from error
         except AuthProviderError as error:
-            raise await self._count_failure("signup", email, pending) from error
+            raise await self._count_failure("signup", email, pending, error) from error
         await self.redis.delete(_pending_key("signup", email))
         subject = uuid.UUID(provider_session.user.id)
         user = await accounts.find_by_subject(self.session, subject)
@@ -339,7 +348,7 @@ class AuthService:
         except AuthProviderUnavailableError as error:
             raise _unavailable(error) from error
         except AuthProviderError as error:
-            raise await self._count_failure("recovery", email, pending) from error
+            raise await self._count_failure("recovery", email, pending, error) from error
         await self.redis.delete(_pending_key("recovery", email))
         try:
             await self.provider.update_password(recovery.access_token, data.new_password)

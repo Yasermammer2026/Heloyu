@@ -22,9 +22,10 @@ TEST_AUTH_PORT := $(or $(TEST_AUTH_PORT),$(call env-file,TEST_AUTH_PORT),19999)
 TEST_MAILPIT_PORT := $(or $(TEST_MAILPIT_PORT),$(call env-file,TEST_MAILPIT_PORT),18025)
 TEST_SMTP_PORT := $(or $(TEST_SMTP_PORT),$(call env-file,TEST_SMTP_PORT),11025)
 TEST_OAUTH_MOCK_PORT := $(or $(TEST_OAUTH_MOCK_PORT),$(call env-file,TEST_OAUTH_MOCK_PORT),18080)
+TEST_S3_PORT := $(or $(TEST_S3_PORT),$(call env-file,TEST_S3_PORT),18333)
 export API_PORT POSTGRES_PORT REDIS_PORT
 export TEST_POSTGRES_PORT TEST_REDIS_PORT TEST_API_PORT TEST_METRO_PORT TEST_ADMIN_PORT TEST_ADMIN_DOWN_PORT
-export TEST_AUTH_PORT TEST_MAILPIT_PORT TEST_SMTP_PORT TEST_OAUTH_MOCK_PORT
+export TEST_AUTH_PORT TEST_MAILPIT_PORT TEST_SMTP_PORT TEST_OAUTH_MOCK_PORT TEST_S3_PORT
 
 TEST_COMPOSE := $(COMPOSE) -f compose.test.yaml -p heloyu-test
 WITH_TEST_ENV := scripts/with-test-env.sh
@@ -40,6 +41,10 @@ TEST_ENV := ENVIRONMENT=test \
 	AUTH_OAUTH_PROVIDERS=keycloak \
 	SMTP_HOST=127.0.0.1 \
 	SMTP_PORT=$(TEST_SMTP_PORT) \
+	S3_ENDPOINT_URL=http://127.0.0.1:$(TEST_S3_PORT) \
+	S3_ACCESS_KEY=heloyu-test \
+	S3_SECRET_KEY=heloyu-test-only \
+	S3_BUCKET=heloyu-test \
 	TEST_MAILPIT_URL=http://127.0.0.1:$(TEST_MAILPIT_PORT) \
 	TEST_OAUTH_MOCK_URL=http://127.0.0.1:$(TEST_OAUTH_MOCK_PORT)
 TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
@@ -194,7 +199,8 @@ test-admin: admin-build ## Admin dashboard end-to-end tests (Playwright) against
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
 
 _admin-e2e: test-db-reset
-	env TEST_API_URL=$(TEST_API_URL) NEXT_TELEMETRY_DISABLED=1 pnpm --filter @heloyu/admin test:e2e
+	@# The test environment lets the staff tests create staff and fictional reports (test stack only, guarded).
+	env $(TEST_ENV) TEST_API_URL=$(TEST_API_URL) NEXT_TELEMETRY_DISABLED=1 pnpm --filter @heloyu/admin test:e2e
 
 # One test stack for both suites. They run one after the other (each after a guarded test-db-reset), because
 # future flows change state. Nothing overlaps the Metro bundle or the device run (that starved the emulator).

@@ -6,8 +6,23 @@ import { setRTLLayout } from '@/test-support/rtl';
 
 import { FSI, PDI } from '../script';
 import { BidiText, Text } from '../text';
+import { LARGER_TEXT_SCALE, useTextScale } from '../text-scale';
 
 describe('Text', () => {
+  test('"Larger text" scales every size and line height, and turns back off', async () => {
+    useTextScale.getState().setLarger(true);
+    try {
+      await render(<Text>Bigger, please.</Text>);
+      expect(screen.getByText('Bigger, please.')).toHaveStyle({
+        fontSize: 16 * LARGER_TEXT_SCALE,
+        lineHeight: 22 * LARGER_TEXT_SCALE,
+      });
+    } finally {
+      useTextScale.getState().setLarger(false);
+    }
+    expect(useTextScale.getState().scale).toBe(1);
+  });
+
   test('Latin text uses Figtree at the body size by default', async () => {
     await render(<Text>Light to talk and read.</Text>);
     expect(screen.getByText('Light to talk and read.')).toHaveStyle({

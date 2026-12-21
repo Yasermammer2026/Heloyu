@@ -65,6 +65,10 @@ def unauthorized(code: str = "unauthenticated", message: str = "Sign in again.")
     return AppError(status.HTTP_401_UNAUTHORIZED, code, message, headers={"WWW-Authenticate": "Bearer"})
 
 
+def conflict(code: str, message: str) -> AppError:
+    return AppError(status.HTTP_409_CONFLICT, code, message)
+
+
 def invalid(fields: dict[str, list[str]], message: str = "Some fields need attention.") -> AppError:
     return AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "validation_failed", message, fields=fields)
 

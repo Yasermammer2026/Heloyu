@@ -28,7 +28,7 @@ describe('Chip', () => {
     );
     expect(screen.getByRole('checkbox', { name: 'Music' })).toHaveStyle({
       backgroundColor: palette.white,
-      borderColor: color.border,
+      borderColor: color.controlBorder,
     });
     expect(screen.getByRole('checkbox', { name: 'Food' })).toHaveStyle({
       backgroundColor: palette.tangerine,

@@ -15,7 +15,7 @@ export const authEn = {
   },
   signUp: {
     title: 'Create your account',
-    studentNote: 'You can add your uni email right after this.',
+    studentNote: 'You’ll add your uni email after a few quick questions.',
     email: 'Email',
     password: 'Password',
     passwordHelp: 'At least 10 characters.',
@@ -66,6 +66,7 @@ export const authEn = {
   home: {
     title: 'You’re in.',
     lead: 'Next: tell us about your languages.',
+    profile: 'Profile and settings',
     signOut: 'Sign out',
     signOutEverywhere: 'Sign out on all devices',
   },
@@ -99,6 +100,8 @@ export const authEn = {
     date_in_future: 'That date is in the future.',
     date_implausible: 'Check the year.',
     under_minimum_age: 'You must be 18 or older.',
+    too_long: 'That’s a little long. Shorten it.',
+    hidden_characters: 'Remove hidden or special characters.',
     terms_required: 'You need to agree to continue.',
     code_format: 'Enter the 6 digits.',
     check: 'Check this.',
@@ -121,7 +124,7 @@ export const authAr: Shape<typeof authEn> = {
   },
   signUp: {
     title: 'أنشئ حسابك',
-    studentNote: 'يمكنك إضافة بريد جامعتك بعد هذه الخطوة مباشرة.',
+    studentNote: 'ستضيف بريدك الجامعي بعد بضعة أسئلة سريعة.',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     passwordHelp: '١٠ أحرف على الأقل.',
@@ -172,6 +175,7 @@ export const authAr: Shape<typeof authEn> = {
   home: {
     title: 'أنت معنا.',
     lead: 'التالي: أخبرنا عن لغاتك.',
+    profile: 'الملف الشخصي والإعدادات',
     signOut: 'تسجيل الخروج',
     signOutEverywhere: 'تسجيل الخروج من كل الأجهزة',
   },
@@ -205,6 +209,8 @@ export const authAr: Shape<typeof authEn> = {
     date_in_future: 'هذا التاريخ في المستقبل.',
     date_implausible: 'تحقّق من السنة.',
     under_minimum_age: 'يجب أن يكون عمرك ١٨ عامًا أو أكثر.',
+    too_long: 'هذا طويل قليلًا. اختصره.',
+    hidden_characters: 'أزل الأحرف المخفية أو الخاصة.',
     terms_required: 'عليك الموافقة للمتابعة.',
     code_format: 'أدخل الأرقام الستة.',
     check: 'تحقّق من هذا.',

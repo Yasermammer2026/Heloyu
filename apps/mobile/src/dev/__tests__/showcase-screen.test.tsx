@@ -43,7 +43,7 @@ test('controls respond: chips, mode bubbles, switches, segmented, scope, checkbo
   expect(screen.getByRole('checkbox', { name: 'I’m 18 or older' })).not.toBeChecked();
   await fireEvent.press(screen.getByTestId('showcase-busy'));
   expect(screen.getByRole('button', { name: 'Saving' })).toBeBusy();
-});
+}, 20_000); // renders the whole design-system screen; slow when the backend suite runs alongside (make check)
 
 test('the name field validates after blur', async () => {
   await render(<ShowcaseScreen />);

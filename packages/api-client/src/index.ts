@@ -61,6 +61,188 @@ export const legalDocumentSchema = z.object({
 });
 export type LegalDocument = z.infer<typeof legalDocumentSchema>;
 
+export const levelSchema = z.enum(['unknown', 'beginner', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2']);
+export type Level = z.infer<typeof levelSchema>;
+export const matchingStatusSchema = z.enum(['open', 'waitlist', 'closed']);
+export type MatchingStatus = z.infer<typeof matchingStatusSchema>;
+export const waitlistFormatSchema = z.enum(['partner', 'circle']);
+export type WaitlistFormat = z.infer<typeof waitlistFormatSchema>;
+export const scopeSchema = z.enum(['campus', 'country', 'world']);
+export type Scope = z.infer<typeof scopeSchema>;
+
+/** A catalogue language or dialect (LAN-01). Interface, matching and AI availability are separate (LAN-02). */
+export const catalogueLanguageSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  native_name: z.string(),
+  script: z.string(),
+  direction: z.enum(['ltr', 'rtl']),
+  parent_code: z.string().nullable(),
+  matching_status: matchingStatusSchema,
+  ui_localized: z.boolean(),
+  ai_supported: z.boolean(),
+  level_scale: z.string(),
+});
+export type CatalogueLanguage = z.infer<typeof catalogueLanguageSchema>;
+export const languagePageSchema = z.object({
+  items: z.array(catalogueLanguageSchema),
+  next_offset: z.number().int().nullable(),
+});
+export type LanguagePage = z.infer<typeof languagePageSchema>;
+export const languageDetailSchema = catalogueLanguageSchema.extend({
+  dialects: z.array(catalogueLanguageSchema),
+});
+export type LanguageDetail = z.infer<typeof languageDetailSchema>;
+export const waitlistSchema = z.object({
+  language: catalogueLanguageSchema,
+  offered_language: catalogueLanguageSchema.nullable(),
+  format: waitlistFormatSchema,
+  level: levelSchema,
+  scope: scopeSchema,
+  joined_at: z.string(),
+});
+export type Waitlist = z.infer<typeof waitlistSchema>;
+export const waitlistsSchema = z.array(waitlistSchema);
+
+export const modeSchema = z.enum(['text', 'voice', 'video']);
+export type Mode = z.infer<typeof modeSchema>;
+export const timeSchema = z.enum(['mornings', 'afternoons', 'evenings', 'weekends']);
+export type FreeTime = z.infer<typeof timeSchema>;
+export const comfortSchema = z.enum(['anyone', 'women', 'men']);
+export type Comfort = z.infer<typeof comfortSchema>;
+export const genderSchema = z.enum(['woman', 'man', 'another']);
+export type Gender = z.infer<typeof genderSchema>;
+export const frequencySchema = z.enum(['weekly', 'few_times_a_week', 'daily']);
+export type Frequency = z.infer<typeof frequencySchema>;
+export const onboardingStepSchema = z.enum(['languages', 'you', 'rhythm', 'promise']);
+export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
+
+export const profileSchema = z.object({
+  display_name: z.string().nullable(),
+  home_region: z.string().nullable(),
+  home_country: z.string().nullable(),
+  days: z.string().nullable(),
+  reason: z.string().nullable(),
+  three_words: z.string().nullable(),
+  gender: genderSchema.nullable(),
+});
+export type Profile = z.infer<typeof profileSchema>;
+export const preferencesSchema = z.object({
+  interests: z.array(z.string()),
+  modes: z.array(modeSchema),
+  formats: z.array(waitlistFormatSchema),
+  usually_free: z.array(timeSchema),
+  comfortable_with: comfortSchema,
+  scope: scopeSchema,
+  timezone: z.string(),
+  frequency: frequencySchema.nullable(),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+export const onboardingSchema = z.object({
+  step: onboardingStepSchema,
+  languages: z.object({
+    targets: z.array(
+      z.object({ language: catalogueLanguageSchema, level: levelSchema, active: z.boolean() }),
+    ),
+    spoken: z.array(catalogueLanguageSchema),
+  }),
+  profile: profileSchema,
+  preferences: preferencesSchema.nullable(),
+  spark: z.boolean(),
+});
+export type Onboarding = z.infer<typeof onboardingSchema>;
+export const namedSchema = z.object({ code: z.string(), name: z.string() });
+export type Named = z.infer<typeof namedSchema>;
+export const namedListSchema = z.array(namedSchema);
+
+// --- Campus Connect (3.5) ---
+export const universitySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  short_name: z.string(),
+  city: z.string().nullable(),
+  country: z.string(), // the institution's verified country (ISO 3166-1 alpha-2)
+});
+export type University = z.infer<typeof universitySchema>;
+export const inviteSchema = z.object({ university: universitySchema, valid: z.boolean() });
+export type Invite = z.infer<typeof inviteSchema>;
+export const attributionSchema = z.object({ university: universitySchema, attributed_at: z.string() });
+export const campusCodeSchema = z.object({ university: universitySchema, expires_in: z.number().int() });
+export const membershipSchema = z.object({
+  university: universitySchema,
+  status: z.enum(['active', 'expired']),
+  verified_at: z.string(),
+  expires_at: z.string(),
+});
+export type Membership = z.infer<typeof membershipSchema>;
+export const campusSchema = z.object({
+  membership: membershipSchema.nullable(),
+  invite: attributionSchema.nullable(),
+});
+export type Campus = z.infer<typeof campusSchema>;
+
+// --- Profile, visibility and settings (3.6) ---
+export const visibilityTierSchema = z.enum(['hidden', 'matches', 'close']);
+export type VisibilityTier = z.infer<typeof visibilityTierSchema>;
+export const lineFieldSchema = z.enum(['home_region', 'days', 'reason', 'age', 'three_words', 'university']);
+export type LineField = z.infer<typeof lineFieldSchema>;
+export const profileLineSchema = z.object({
+  field: lineFieldSchema,
+  value: z.string().nullable(),
+  visibility: visibilityTierSchema,
+});
+export type ProfileLine = z.infer<typeof profileLineSchema>;
+export const photoSchema = z.object({
+  width: z.number().int(),
+  height: z.number().int(),
+  updated_at: z.string(),
+});
+export type Photo = z.infer<typeof photoSchema>;
+export const myProfileSchema = z.object({
+  display_name: z.string().nullable(),
+  active_language: catalogueLanguageSchema.nullable(),
+  photo: photoSchema.nullable(),
+  lines: z.array(profileLineSchema),
+});
+export type MyProfile = z.infer<typeof myProfileSchema>;
+export const previewSchema = z.object({
+  viewer: z.enum(['match', 'close']),
+  display_name: z.string().nullable(),
+  lines: z.array(profileLineSchema),
+});
+export type Preview = z.infer<typeof previewSchema>;
+export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
+export type QuietHours = z.infer<typeof quietHoursSchema>;
+export const notificationsSchema = z.object({
+  partner_messages: z.boolean(),
+  circle_replies: z.boolean(),
+  gathering_reminders: z.boolean(),
+  reading_nudges: z.boolean(),
+  new_introductions: z.boolean(),
+});
+export type Notifications = z.infer<typeof notificationsSchema>;
+export const settingsSchema = z.object({
+  matching_paused: z.boolean(),
+  spark: z.boolean(),
+  quiet_hours: quietHoursSchema,
+  larger_text: z.boolean(),
+  notifications: notificationsSchema,
+  frequency: frequencySchema.nullable(),
+  scope: scopeSchema.nullable(),
+  home_country: z.string().nullable(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+export interface SettingsBody {
+  matching_paused?: boolean;
+  spark?: boolean;
+  quiet_hours?: QuietHours;
+  larger_text?: boolean;
+  notifications?: Notifications;
+  frequency?: Frequency;
+  scope?: Scope;
+  home_country?: string;
+}
+
 export const errorSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -112,6 +294,105 @@ export interface EligibilityBody {
   privacy_version: string;
 }
 
+// --- safety (3.7) ---------------------------------------------------------------------------------
+export const reportCategorySchema = z.enum([
+  'harassment',
+  'unwanted_sexual',
+  'hate',
+  'threats',
+  'scam',
+  'spam',
+  'impersonation',
+  'abusive_content',
+  'misuse_of_learning',
+  'underage',
+  'other',
+]);
+export type ReportCategory = z.infer<typeof reportCategorySchema>;
+export const REPORT_CATEGORIES = reportCategorySchema.options;
+export const blockedPersonSchema = z.object({
+  user_id: z.string(),
+  display_name: z.string().nullable(),
+  blocked_at: z.string(),
+});
+export type BlockedPerson = z.infer<typeof blockedPersonSchema>;
+export const myReportSchema = z.object({
+  id: z.string(),
+  category: reportCategorySchema,
+  created_at: z.string(),
+  status: z.enum(['received', 'reviewing', 'closed']),
+});
+export type MyReport = z.infer<typeof myReportSchema>;
+export type ReportBody = {
+  user_id: string;
+  category: ReportCategory;
+  details?: string;
+  also_block?: boolean;
+};
+export const appealSchema = z.object({
+  status: z.enum(['submitted', 'upheld', 'overturned']),
+  created_at: z.string(),
+  decided_at: z.string().nullable(),
+  decision_note: z.string().nullable(),
+});
+export const restrictionSchema = z.object({
+  restriction: z
+    .object({
+      reason: reportCategorySchema,
+      message: z.string().nullable(),
+      starts_at: z.string(),
+      ends_at: z.string().nullable(),
+      appeal: appealSchema.nullable(),
+    })
+    .nullable(),
+});
+export type MyRestriction = z.infer<typeof restrictionSchema>;
+export const supportTopicSchema = z.enum(['account', 'safety', 'privacy', 'technical', 'other']);
+export type SupportTopic = z.infer<typeof supportTopicSchema>;
+export const SUPPORT_TOPICS = supportTopicSchema.options;
+export const supportRequestSchema = z.object({
+  id: z.string(),
+  topic: supportTopicSchema,
+  status: z.enum(['open', 'answered', 'closed']),
+  created_at: z.string(),
+});
+export type SupportRequest = z.infer<typeof supportRequestSchema>;
+export const fictionalPersonSchema = z.object({ user_id: z.string(), display_name: z.string() });
+export type FictionalPerson = z.infer<typeof fictionalPersonSchema>;
+
+// --- privacy (3.7) --------------------------------------------------------------------------------
+export const consentKindSchema = z.enum([
+  'terms',
+  'privacy',
+  'community_rules',
+  'adult_attestation',
+  'waitlist_contact',
+  'ai_assist',
+]);
+export type ConsentKind = z.infer<typeof consentKindSchema>;
+export const consentSchema = z.object({
+  kind: consentKindSchema,
+  version: z.string().nullable(),
+  source: z.string(),
+  granted_at: z.string(),
+  revoked_at: z.string().nullable(),
+  optional: z.boolean(),
+});
+export type Consent = z.infer<typeof consentSchema>;
+export const exportSchema = z.object({
+  status: z.enum(['none', 'pending', 'ready', 'failed', 'expired']),
+  requested_at: z.string().nullable(),
+  ready_at: z.string().nullable(),
+  expires_at: z.string().nullable(),
+});
+export type DataExport = z.infer<typeof exportSchema>;
+export const exportLinkSchema = z.object({ path: z.string(), expires_at: z.string() });
+export const deletionSchema = z.object({
+  scheduled_for: z.string().nullable(),
+  requested_at: z.string().nullable(),
+});
+export type Deletion = z.infer<typeof deletionSchema>;
+
 /** Every path the client calls, with its success status and response schema. Checked in contract.test.ts. */
 export const endpoints = {
   health: { method: 'get', path: '/health', status: 200, response: healthSchema },
@@ -134,7 +415,126 @@ export const endpoints = {
   updateMe: { method: 'patch', path: '/v1/me', status: 200, response: accountSchema },
   confirmEligibility: { method: 'post', path: '/v1/me/eligibility', status: 200, response: accountSchema },
   legal: { method: 'get', path: '/v1/legal/{kind}', status: 200, response: legalDocumentSchema },
+  languages: { method: 'get', path: '/v1/languages', status: 200, response: languagePageSchema },
+  language: { method: 'get', path: '/v1/languages/{code}', status: 200, response: languageDetailSchema },
+  waitlists: { method: 'get', path: '/v1/me/waitlists', status: 200, response: waitlistsSchema },
+  joinWaitlist: {
+    method: 'put',
+    path: '/v1/me/waitlists/{code}/{format}',
+    status: 200,
+    response: waitlistSchema,
+  },
+  leaveWaitlist: { method: 'delete', path: '/v1/me/waitlists/{code}/{format}', status: 204, response: null },
+  onboarding: { method: 'get', path: '/v1/me/onboarding', status: 200, response: onboardingSchema },
+  putLanguages: { method: 'put', path: '/v1/me/languages', status: 200, response: onboardingSchema },
+  putProfile: { method: 'put', path: '/v1/me/profile', status: 200, response: onboardingSchema },
+  putPreferences: { method: 'put', path: '/v1/me/preferences', status: 200, response: onboardingSchema },
+  completeOnboarding: {
+    method: 'post',
+    path: '/v1/me/onboarding/complete',
+    status: 200,
+    response: accountSchema,
+  },
+  interests: { method: 'get', path: '/v1/interests', status: 200, response: namedListSchema },
+  countries: { method: 'get', path: '/v1/countries', status: 200, response: namedListSchema },
+  matchUniversity: { method: 'get', path: '/v1/universities/match', status: 200, response: universitySchema },
+  invite: { method: 'get', path: '/v1/invites/{slug}', status: 200, response: inviteSchema },
+  attributeInvite: { method: 'put', path: '/v1/me/invite', status: 200, response: attributionSchema },
+  campus: { method: 'get', path: '/v1/me/campus', status: 200, response: campusSchema },
+  sendCampusCode: { method: 'post', path: '/v1/me/campus/code', status: 202, response: campusCodeSchema },
+  verifyCampusCode: { method: 'post', path: '/v1/me/campus/verify', status: 200, response: campusSchema },
+  leaveCampus: { method: 'delete', path: '/v1/me/campus', status: 204, response: null },
+  myProfile: { method: 'get', path: '/v1/me/profile', status: 200, response: myProfileSchema },
+  setVisibility: { method: 'put', path: '/v1/me/visibility/{field}', status: 200, response: myProfileSchema },
+  previewProfile: { method: 'get', path: '/v1/me/profile/preview', status: 200, response: previewSchema },
+  settings: { method: 'get', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  updateSettings: { method: 'patch', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
+  photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
+  deletePhoto: { method: 'delete', path: '/v1/me/photo', status: 204, response: null },
+  block: { method: 'post', path: '/v1/blocks', status: 204, response: null },
+  unblock: { method: 'delete', path: '/v1/blocks/{user_id}', status: 204, response: null },
+  blocks: { method: 'get', path: '/v1/me/blocks', status: 200, response: z.array(blockedPersonSchema) },
+  report: { method: 'post', path: '/v1/reports', status: 201, response: myReportSchema },
+  reports: { method: 'get', path: '/v1/me/reports', status: 200, response: z.array(myReportSchema) },
+  restriction: { method: 'get', path: '/v1/me/restriction', status: 200, response: restrictionSchema },
+  appeal: { method: 'post', path: '/v1/me/appeal', status: 201, response: restrictionSchema },
+  askSupport: { method: 'post', path: '/v1/support', status: 201, response: supportRequestSchema },
+  supportRequests: {
+    method: 'get',
+    path: '/v1/me/support',
+    status: 200,
+    response: z.array(supportRequestSchema),
+  },
+  fictionalPeople: {
+    method: 'post',
+    path: '/v1/dev/fictional-people',
+    status: 201,
+    response: z.array(fictionalPersonSchema),
+  },
+  consents: { method: 'get', path: '/v1/me/consents', status: 200, response: z.array(consentSchema) },
+  revokeConsent: {
+    method: 'post',
+    path: '/v1/me/consents/{kind}/revoke',
+    status: 200,
+    response: z.array(consentSchema),
+  },
+  requestExport: { method: 'post', path: '/v1/me/export', status: 202, response: exportSchema },
+  exportStatus: { method: 'get', path: '/v1/me/export', status: 200, response: exportSchema },
+  exportLink: { method: 'post', path: '/v1/me/export/link', status: 200, response: exportLinkSchema },
+  deletion: { method: 'get', path: '/v1/me/deletion', status: 200, response: deletionSchema },
+  requestDeletion: { method: 'post', path: '/v1/me/deletion', status: 202, response: deletionSchema },
+  cancelDeletion: { method: 'delete', path: '/v1/me/deletion', status: 204, response: null },
 } as const;
+
+export interface LanguageSearch {
+  q?: string;
+  locale?: AppLanguage;
+  limit?: number;
+  offset?: number;
+}
+
+export interface WaitlistBody {
+  level: Level;
+  scope?: Scope;
+  /** A language the person can help with in return. */
+  offered_language?: string | null;
+  /** Permission to be told when the language opens; joining requires it. */
+  contact_consent: true;
+}
+
+export interface LanguagesBody {
+  targets: { code: string; level: Level }[];
+  active: string;
+  spoken: string[];
+}
+
+export interface ProfileBody {
+  display_name: string;
+  home_region?: string | null;
+  days?: string | null;
+  reason?: string | null;
+  three_words?: string | null;
+}
+
+export interface PreferencesBody {
+  interests?: string[];
+  modes: Mode[];
+  formats: WaitlistFormat[];
+  usually_free?: FreeTime[];
+  comfortable_with?: Comfort;
+  gender?: Gender | null;
+  scope?: Scope;
+  home_country?: string | null;
+  timezone: string;
+  frequency?: Frequency | null;
+}
+
+export interface CompleteOnboardingBody {
+  adult_attestation: true;
+  community_rules_version: string;
+  spark: boolean;
+}
 
 // --- Errors -----------------------------------------------------------------------------------------------
 export class ApiError extends Error {
@@ -182,13 +582,18 @@ export interface ApiClientOptions {
   tokens?: TokenSource;
 }
 
-type Method = 'get' | 'post' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 interface CallOptions {
   body?: unknown;
+  /** Multipart upload; fetch sets the boundary. */
+  form?: FormData;
   query?: Record<string, string>;
   auth?: boolean;
+  timeoutMs?: number;
 }
+
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 export function createApiClient({
   baseUrl,
@@ -200,15 +605,15 @@ export function createApiClient({
 
   async function send(method: Method, path: string, options: CallOptions, token: string | null) {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (options.body !== undefined && !options.form) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     const query = options.query ? `?${new URLSearchParams(options.query).toString()}` : '';
     try {
       return await fetchImpl(`${root}${path}${query}`, {
         method: method.toUpperCase(),
         headers,
-        body: options.body === undefined ? null : JSON.stringify(options.body),
-        signal: AbortSignal.timeout(timeoutMs),
+        body: options.form ?? (options.body === undefined ? null : JSON.stringify(options.body)),
+        signal: AbortSignal.timeout(options.timeoutMs ?? timeoutMs),
       });
     } catch (error) {
       const timedOut =
@@ -237,12 +642,8 @@ export function createApiClient({
     );
   }
 
-  async function call<T>(
-    method: Method,
-    path: string,
-    schema: z.ZodType<T> | null,
-    options: CallOptions = {},
-  ): Promise<T> {
+  /** Sends with the token, refreshing an expired one once; throws ApiError for any failure. */
+  async function authorised(method: Method, path: string, options: CallOptions): Promise<Response> {
     let token = options.auth && tokens ? await tokens.accessToken() : null;
     if (options.auth && !token) throw new ApiError(401, 'unauthenticated', 'Sign in to continue.');
     let response = await send(method, path, options, token);
@@ -254,6 +655,16 @@ export function createApiClient({
       response = await send(method, path, options, token);
     }
     if (!response.ok) throw await toError(response, method, path);
+    return response;
+  }
+
+  async function call<T>(
+    method: Method,
+    path: string,
+    schema: z.ZodType<T> | null,
+    options: CallOptions = {},
+  ): Promise<T> {
+    const response = await authorised(method, path, options);
     if (schema === null) return undefined as T;
     const parsed = schema.safeParse(await response.json());
     if (!parsed.success)
@@ -262,6 +673,8 @@ export function createApiClient({
   }
 
   const e = endpoints;
+  const waitlistPath = (code: string, format: WaitlistFormat) =>
+    e.joinWaitlist.path.replace('{code}', encodeURIComponent(code)).replace('{format}', format);
   return {
     getHealth: () => call('get', e.health.path, healthSchema),
     authOptions: () => call('get', e.authOptions.path, authOptionsSchema),
@@ -292,6 +705,89 @@ export function createApiClient({
       call('post', e.confirmEligibility.path, accountSchema, { body, auth: true }),
     legal: (kind: LegalKind, locale: AppLanguage) =>
       call('get', e.legal.path.replace('{kind}', kind), legalDocumentSchema, { query: { locale } }),
+    searchLanguages: ({ q = '', locale = 'en', limit = 50, offset = 0 }: LanguageSearch = {}) =>
+      call('get', e.languages.path, languagePageSchema, {
+        query: { q, locale, limit: String(limit), offset: String(offset) },
+      }),
+    language: (code: string, locale: AppLanguage = 'en') =>
+      call('get', e.language.path.replace('{code}', encodeURIComponent(code)), languageDetailSchema, {
+        query: { locale },
+      }),
+    waitlists: () => call('get', e.waitlists.path, waitlistsSchema, { auth: true }),
+    joinWaitlist: (code: string, format: WaitlistFormat, body: WaitlistBody) =>
+      call('put', waitlistPath(code, format), waitlistSchema, { body, auth: true }),
+    leaveWaitlist: (code: string, format: WaitlistFormat) =>
+      call<undefined>('delete', waitlistPath(code, format), null, { auth: true }),
+    onboarding: () => call('get', e.onboarding.path, onboardingSchema, { auth: true }),
+    putLanguages: (body: LanguagesBody) =>
+      call('put', e.putLanguages.path, onboardingSchema, { body, auth: true }),
+    putProfile: (body: ProfileBody) => call('put', e.putProfile.path, onboardingSchema, { body, auth: true }),
+    putPreferences: (body: PreferencesBody) =>
+      call('put', e.putPreferences.path, onboardingSchema, { body, auth: true }),
+    completeOnboarding: (body: CompleteOnboardingBody) =>
+      call('post', e.completeOnboarding.path, accountSchema, { body, auth: true }),
+    interests: (locale: AppLanguage = 'en') =>
+      call('get', e.interests.path, namedListSchema, { query: { locale } }),
+    countries: (locale: AppLanguage = 'en') =>
+      call('get', e.countries.path, namedListSchema, { query: { locale } }),
+    matchUniversity: (email: string) =>
+      call('get', e.matchUniversity.path, universitySchema, { query: { email } }),
+    invite: (slug: string) =>
+      call('get', e.invite.path.replace('{slug}', encodeURIComponent(slug)), inviteSchema),
+    attributeInvite: (slug: string) =>
+      call('put', e.attributeInvite.path, attributionSchema, { body: { slug }, auth: true }),
+    campus: () => call('get', e.campus.path, campusSchema, { auth: true }),
+    sendCampusCode: (email: string) =>
+      call('post', e.sendCampusCode.path, campusCodeSchema, { body: { email }, auth: true }),
+    verifyCampusCode: (code: string) =>
+      call('post', e.verifyCampusCode.path, campusSchema, { body: { code }, auth: true }),
+    leaveCampus: () => call<undefined>('delete', e.leaveCampus.path, null, { auth: true }),
+    myProfile: () => call('get', e.myProfile.path, myProfileSchema, { auth: true }),
+    setVisibility: (field: LineField, visibility: VisibilityTier) =>
+      call('put', e.setVisibility.path.replace('{field}', field), myProfileSchema, {
+        body: { visibility },
+        auth: true,
+      }),
+    previewProfile: (viewer: 'match' | 'close') =>
+      call('get', e.previewProfile.path, previewSchema, { query: { as: viewer }, auth: true }),
+    settings: () => call('get', e.settings.path, settingsSchema, { auth: true }),
+    updateSettings: (body: SettingsBody) =>
+      call('patch', e.updateSettings.path, settingsSchema, { body, auth: true }),
+    /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */
+    uploadPhoto: (form: FormData) =>
+      call('put', e.uploadPhoto.path, photoSchema, { form, auth: true, timeoutMs: UPLOAD_TIMEOUT_MS }),
+    /** The person's own photo bytes (WebP), fetched with their token. */
+    photo: async (): Promise<ArrayBuffer> =>
+      (await authorised('get', e.photo.path, { auth: true })).arrayBuffer(),
+    deletePhoto: () => call<undefined>('delete', e.deletePhoto.path, null, { auth: true }),
+    block: (userId: string) =>
+      call<undefined>('post', e.block.path, null, { body: { user_id: userId }, auth: true }),
+    unblock: (userId: string) =>
+      call<undefined>('delete', e.unblock.path.replace('{user_id}', encodeURIComponent(userId)), null, {
+        auth: true,
+      }),
+    blocks: () => call('get', e.blocks.path, e.blocks.response, { auth: true }),
+    report: (body: ReportBody) => call('post', e.report.path, myReportSchema, { body, auth: true }),
+    reports: () => call('get', e.reports.path, e.reports.response, { auth: true }),
+    restriction: () => call('get', e.restriction.path, restrictionSchema, { auth: true }),
+    appeal: (message: string) =>
+      call('post', e.appeal.path, restrictionSchema, { body: { message }, auth: true }),
+    askSupport: (body: { topic: SupportTopic; message: string }) =>
+      call('post', e.askSupport.path, supportRequestSchema, { body, auth: true }),
+    supportRequests: () => call('get', e.supportRequests.path, e.supportRequests.response, { auth: true }),
+    /** Development and test builds only; the server refuses it in production. */
+    fictionalPeople: () => call('post', e.fictionalPeople.path, e.fictionalPeople.response, { auth: true }),
+    consents: () => call('get', e.consents.path, e.consents.response, { auth: true }),
+    revokeConsent: (kind: ConsentKind) =>
+      call('post', e.revokeConsent.path.replace('{kind}', kind), e.revokeConsent.response, { auth: true }),
+    requestExport: () => call('post', e.requestExport.path, exportSchema, { auth: true }),
+    exportStatus: () => call('get', e.exportStatus.path, exportSchema, { auth: true }),
+    /** A one-time download path (open `${baseUrl}${path}` in a browser before it expires). */
+    exportLink: () => call('post', e.exportLink.path, exportLinkSchema, { auth: true }),
+    deletion: () => call('get', e.deletion.path, deletionSchema, { auth: true }),
+    requestDeletion: () =>
+      call('post', e.requestDeletion.path, deletionSchema, { body: { confirm: true }, auth: true }),
+    cancelDeletion: () => call<undefined>('delete', e.cancelDeletion.path, null, { auth: true }),
   };
 }
 

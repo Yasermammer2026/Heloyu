@@ -1,3 +1,5 @@
+import { configure } from '@testing-library/react-native';
+
 // expo-sqlite's key-value store needs the native module, which Jest doesn't have.
 jest.mock('expo-sqlite/kv-store', () => {
   const values = new Map<string, string>();
@@ -34,3 +36,7 @@ jest.mock(
 afterEach(() => {
   jest.restoreAllMocks();
 });
+
+// `make check` runs every suite in parallel, so a cold first render can take longer than RNTL's 1 s
+// default. Waiting longer changes no assertion; it only stops load from failing correct tests.
+configure({ asyncUtilTimeout: 5000 });

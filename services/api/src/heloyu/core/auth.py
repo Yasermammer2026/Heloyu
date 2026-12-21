@@ -191,17 +191,23 @@ async def authenticated_claims(
     return claims, token
 
 
-async def _principal(
+async def restrictable_account(
     authenticated: Annotated[tuple[TokenClaims, str], Depends(authenticated_claims)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Principal:
+    """Signed in, any status but deleted, restricted included. Only for the few routes a restricted person
+    keeps: their account, sign-out, the restriction itself, its appeal and support."""
     claims, token = authenticated
     user = await session.scalar(select(User).where(User.auth_subject == claims.subject))
     if user is None or user.status == AccountStatus.DELETED:
         raise unauthorized("account_not_found", "Sign in again.")
-    if user.status == AccountStatus.RESTRICTED:
-        raise forbidden("account_restricted", "This account is restricted.")
     return Principal(user=user, claims=claims, access_token=token)
+
+
+async def _principal(principal: Annotated[Principal, Depends(restrictable_account)]) -> Principal:
+    if principal.user.status == AccountStatus.RESTRICTED:
+        raise forbidden("account_restricted", "This account is restricted.")
+    return principal
 
 
 async def any_account(principal: Annotated[Principal, Depends(_principal)]) -> Principal:
@@ -227,6 +233,7 @@ async def active_account(principal: Annotated[Principal, Depends(_principal)]) -
     return principal
 
 
+RestrictableAccount = Annotated[Principal, Depends(restrictable_account)]
 AnyAccount = Annotated[Principal, Depends(any_account)]
 EligibleAccount = Annotated[Principal, Depends(eligible_account)]
 ActiveAccount = Annotated[Principal, Depends(active_account)]

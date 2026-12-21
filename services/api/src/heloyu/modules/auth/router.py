@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Request, R
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from heloyu.core.auth import AnyAccount, client_ip
+from heloyu.core.auth import RestrictableAccount, client_ip
 from heloyu.core.config import Settings, get_settings
 from heloyu.core.errors import ErrorResponse
 from heloyu.infrastructure.cache import get_redis
@@ -79,7 +79,7 @@ async def refresh(data: RefreshIn, service: Service) -> SessionOut:
 
 
 @router.post("/sign-out", status_code=status.HTTP_204_NO_CONTENT)
-async def sign_out(data: SignOutIn, principal: AnyAccount, service: Service) -> Response:
+async def sign_out(data: SignOutIn, principal: RestrictableAccount, service: Service) -> Response:
     await service.sign_out(
         principal.user, principal.access_token, principal.claims.session_id, data.everywhere
     )

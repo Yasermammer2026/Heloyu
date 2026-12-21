@@ -7,13 +7,17 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20",
     "asyncpg>=0.32",
+    "babel>=2.17",
+    "boto3>=1.40",
     "celery[redis]>=5.7",
     "email-validator>=2.2",
     "fastapi>=0.168",
     "httpx>=0.29",
+    "pillow>=12",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
     "pyjwt[crypto]>=2.10",
+    "python-multipart>=0.0.20",
     "redis>=8.2",
     "sqlalchemy[asyncio]>=2.1",
     "uvicorn[standard]>=0.58",
@@ -30,6 +34,7 @@ dev = [
     "pytest-asyncio>=1.5",
     "pytest-cov>=7.1.0",
     "ruff>=0.17",
+    "types-boto3[s3]>=1.40",
 ]
 
 [tool.ruff]

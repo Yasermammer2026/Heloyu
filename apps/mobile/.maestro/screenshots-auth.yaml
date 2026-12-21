@@ -30,9 +30,12 @@ tags: [screenshots]
     file: subflows/enter-code.yaml
     env:
       EMAIL: ${output.email}
-- extendedWaitUntil:
-    visible: 'أنت معنا\.'
-    timeout: 30000
+- runFlow:
+    file: subflows/onboard-minimal.yaml
+    env:
+      TARGET: en
+      NAME: Layla
+      HOME: 'أنت معنا\.'
 - takeScreenshot: auth-signed-in-ar
 - tapOn:
     id: sign-out

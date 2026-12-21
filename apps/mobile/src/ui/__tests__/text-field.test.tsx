@@ -89,7 +89,7 @@ test('focus and blur change the outline and reach the caller', async () => {
   expect(screen.getByTestId('name-field')).toHaveStyle({ borderColor: color.focus, borderWidth: 2 });
   await fireEvent(input, 'blur');
   expect(onBlur).toHaveBeenCalled();
-  expect(screen.getByTestId('name-field')).toHaveStyle({ borderColor: color.border });
+  expect(screen.getByTestId('name-field')).toHaveStyle({ borderColor: color.controlBorder });
 });
 
 test('read-only fields are marked disabled; multiline fields are taller', async () => {
@@ -97,4 +97,10 @@ test('read-only fields are marked disabled; multiline fields are taller', async 
   const input = screen.getByTestId('name');
   expect(input).toBeDisabled();
   expect(screen.getByTestId('name-field')).toHaveStyle({ minHeight: 96, opacity: 0.5 });
+});
+
+test('a hidden label is still the field’s accessible name', async () => {
+  await render(<TextField label="Search languages" hideLabel placeholder="Any language, any script" />);
+  expect(screen.queryByText('Search languages')).toBeNull();
+  expect(screen.getByLabelText('Search languages')).toBeOnTheScreen();
 });

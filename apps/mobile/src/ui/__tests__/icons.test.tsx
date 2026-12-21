@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { BubbleOption } from '../bubble-option';
 import { CIRCLE_GROUP_RING_RADIUS, CIRCLE_GROUP_RINGS, CircleGroup } from '../circle-group-icon';
+import { PARTNER_RING_RADIUS, PARTNER_RINGS, PartnerRings } from '../partner-icon';
 
 describe('CircleGroup icon (V3 p. 6, mode "Circle")', () => {
   test('five rings on a pentagon, the first at the top, evenly spaced', () => {
@@ -63,5 +64,26 @@ describe('CircleGroup icon (V3 p. 6, mode "Circle")', () => {
     expect(option).toBeChecked();
     await fireEvent.press(option);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PartnerRings icon (V3 p. 6, mode "Partner")', () => {
+  test('two rings that overlap, symmetric about the centre, inside the grid with their stroke', () => {
+    const [left, right] = PARTNER_RINGS;
+    const gap = right.cx - left.cx;
+    expect(gap).toBeLessThan(2 * PARTNER_RING_RADIUS); // they overlap
+    expect(gap).toBeGreaterThan(PARTNER_RING_RADIUS); // but stay two distinct people
+    expect(left.cx + right.cx).toBeCloseTo(24); // mirror-symmetric: no flipping in Arabic
+    const extent = PARTNER_RING_RADIUS + 1;
+    expect(left.cx - extent).toBeGreaterThanOrEqual(0.5);
+    expect(right.cx + extent).toBeLessThanOrEqual(23.5);
+  });
+
+  test('takes the lucide icon props and defaults', async () => {
+    await render(<PartnerRings size={28} color={color.partner} testID="partner-icon" />);
+    const icon = screen.getByTestId('partner-icon');
+    expect(icon).toHaveProp('width', 28);
+    expect(icon).toHaveProp('stroke', color.partner);
+    expect(icon).toHaveProp('strokeWidth', 2);
   });
 });

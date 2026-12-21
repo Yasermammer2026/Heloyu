@@ -1,0 +1,139 @@
+# Onboarding (V3 pp. 4-7) in English: a waiting-list language with contact permission, resuming after
+# the app is killed mid-way, topics and Country scope, Spark, then entering Heloyu and staying there.
+appId: com.heloyu.app
+name: Onboarding with resume, waiting list and Country (English)
+tags: [onboarding, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- runScript: scripts/new-email.js
+- runFlow:
+    file: subflows/sign-up-email.yaml
+    env:
+      EMAIL: ${output.email}
+      TITLE: 'Check your email'
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible: 'I want to speak…'
+    timeout: 30000
+# p. 4: a language still gathering speakers explains itself and asks before keeping in touch.
+- tapOn:
+    id: language-card-arz
+- scrollUntilVisible:
+    element:
+      id: waitlist-consent
+    direction: DOWN
+    timeout: 20000
+- assertVisible: 'Not many people speak Egyptian Arabic.*'
+- tapOn:
+    id: waitlist-consent
+- tapOn:
+    id: level-unknown
+- scrollUntilVisible:
+    element:
+      id: languages-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: languages-next
+- extendedWaitUntil:
+    visible: 'What should people call you\?'
+    timeout: 20000
+# Killed on step 2: the saved languages survive and the flow resumes on the same step.
+- runFlow:
+    file: subflows/reopen-app.yaml
+    env:
+      STATUS: 'What should people call you\?'
+- assertVisible: '.*Egyptian Arabic.*'
+# p. 5: one question at a time; an answer can be changed by tapping it.
+- tapOn:
+    id: you-input
+- inputText: Lina
+- tapOn:
+    id: you-send
+- tapOn:
+    id: you-input
+- inputText: Dublin
+- tapOn:
+    id: you-send
+- tapOn:
+    id: you-name-answer
+- tapOn:
+    id: you-input
+- eraseText: 10
+- inputText: Lena
+- tapOn:
+    id: you-send
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: you-skip
+- assertVisible: '.*Lena.*'
+- assertVisible: '.*Dublin.*'
+- tapOn:
+    id: you-done
+# p. 6: topics, then Country, which asks where home is.
+- extendedWaitUntil:
+    visible: 'Your rhythm'
+    timeout: 20000
+- tapOn: 'Food'
+- tapOn: 'Books'
+- scrollUntilVisible:
+    element:
+      id: rhythm-scope
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Country'
+- extendedWaitUntil:
+    visible:
+      id: country-sheet
+    timeout: 20000
+- tapOn:
+    id: country-search
+- inputText: Irel
+- tapOn:
+    id: country-IE
+- extendedWaitUntil:
+    visible: '.*Ireland.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: rhythm-next
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: rhythm-next
+# p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
+- extendedWaitUntil:
+    visible: 'Invisible until you’re matched'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: promise-enter
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: promise-enter
+- assertVisible: 'Heloyu is for adults.*'
+- tapOn:
+    id: promise-spark
+- tapOn:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
+- extendedWaitUntil:
+    visible: 'You.re in\.'
+    timeout: 30000
+# Onboarded accounts open on home afterwards, never back in onboarding.
+- runFlow:
+    file: subflows/reopen-app.yaml
+    env:
+      STATUS: 'You.re in\.'
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: 'Hello, you\.'
+    timeout: 20000

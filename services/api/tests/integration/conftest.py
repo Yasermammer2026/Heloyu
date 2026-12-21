@@ -18,7 +18,7 @@ from heloyu.core.auth import jwks_cache
 from heloyu.core.config import Settings, get_settings
 from heloyu.infrastructure import cache, db
 from heloyu.integrations.auth_provider import gotrue
-from tests.support.safety import UnsafeTargetError, guard_postgres
+from tests.support.safety import UnsafeTargetError, guard_postgres, guard_s3
 
 if TYPE_CHECKING:
     from httpx import AsyncClient
@@ -48,6 +48,7 @@ def test_settings() -> Settings:
     settings = get_settings()
     try:
         guard_postgres(str(settings.database_url))  # not destructive here: proves we target the test DB
+        guard_s3(settings.s3_endpoint_url, settings.s3_bucket)  # tests upload and delete photos
     except UnsafeTargetError as error:
         pytest.fail(f"Refusing to run integration tests: {error}", pytrace=False)
     try:

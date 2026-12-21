@@ -1,6 +1,6 @@
 import { useNetInfo } from '@react-native-community/netinfo';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Text as RNText } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AccessibilityInfo, Dimensions, Text as RNText, StyleSheet } from 'react-native';
 
 import { switchToArabic } from '@/test-support/rtl';
 
@@ -146,6 +146,28 @@ describe('Screen', () => {
     expect(screen.getByText('state')).toBeOnTheScreen();
     expect(screen.queryByTestId('offline-banner')).toBeNull();
   });
+
+  test('a header band is pinned by default, or scrolls away with the content', async () => {
+    await render(
+      <Screen header={<RNText>band</RNText>} headerColor="#FF6B3D" testID="s">
+        <RNText>body</RNText>
+      </Screen>,
+    );
+    expect(screen.getByText('band')).toBeOnTheScreen();
+    expect(screen.queryByTestId('screen-status-bar')).toBeNull();
+    const pinned = screen.getByTestId('s-scroll');
+    expect(within(pinned).queryByText('band')).toBeNull();
+
+    await render(
+      <Screen header={<RNText>band</RNText>} headerColor="#FF6B3D" scrollHeader testID="s">
+        <RNText>body</RNText>
+      </Screen>,
+    );
+    expect(screen.getByTestId('screen-status-bar')).toHaveStyle({ backgroundColor: '#FF6B3D' });
+    const scrolling = screen.getByTestId('s-scroll');
+    expect(within(scrolling).getByText('band')).toBeOnTheScreen();
+    expect(within(scrolling).getByText('body')).toBeOnTheScreen();
+  });
 });
 
 describe('Sheet', () => {
@@ -179,6 +201,23 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
     await fireEvent(screen.getByTestId('sheet-modal', { includeHiddenElements: true }), 'requestClose');
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  // Regression: a sheet listing every country grew past the status bar, hiding its title and search.
+  test('never grows past the screen; long content scrolls inside it', async () => {
+    await render(
+      <Sheet visible onClose={jest.fn()} title="Where’s home?" testID="sheet">
+        {Array.from({ length: 200 }, (_, index) => (
+          <RNText key={index}>{`row ${index}`}</RNText>
+        ))}
+      </Sheet>,
+    );
+    const panel = screen.getByTestId('sheet');
+    const { height } = Dimensions.get('window');
+    const style = StyleSheet.flatten(panel.props.style) as { maxHeight?: number };
+    expect(style.maxHeight).toBeLessThan(height);
+    expect(within(screen.getByTestId('sheet-body')).getByText('row 199')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Where’s home?' })).toBeOnTheScreen();
   });
 });
 

@@ -1,0 +1,387 @@
+import { mockStore, session } from '@/test-support/auth';
+import { mockRouter } from '@/test-support/router';
+
+import { ApiError, type Campus, type MyProfile, type Settings } from '@heloyu/api-client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+
+import { resetSessionForTests, startSession } from '@/features/auth/session';
+import { api } from '@/lib/api';
+import { setLanguage } from '@/providers/i18n';
+import { switchToArabic } from '@/test-support/rtl';
+import { LARGER_TEXT_SCALE, useTextScale } from '@/ui';
+
+import * as ImagePicker from 'expo-image-picker';
+
+import { ProfileScreen } from '..';
+
+jest.mock('@/lib/api', () => ({
+  api: {
+    myProfile: jest.fn(),
+    settings: jest.fn(),
+    setVisibility: jest.fn(),
+    updateSettings: jest.fn(),
+    previewProfile: jest.fn(),
+    campus: jest.fn(),
+    countries: jest.fn(),
+    updateMe: jest.fn(),
+    legal: jest.fn(),
+    uploadPhoto: jest.fn(),
+    photo: jest.fn(),
+    deletePhoto: jest.fn(),
+    blocks: jest.fn(),
+    requestDeletion: jest.fn(),
+  },
+}));
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock('@/providers/i18n', () => ({
+  ...jest.requireActual<object>('@/providers/i18n'),
+  setLanguage: jest.fn(async () => undefined),
+}));
+
+const mocked = jest.mocked(api);
+
+const ARABIC = {
+  code: 'ar',
+  name: 'Arabic',
+  native_name: 'عربي',
+  script: 'Arab',
+  direction: 'rtl' as const,
+  parent_code: null,
+  matching_status: 'open' as const,
+  ui_localized: true,
+  ai_supported: true,
+  level_scale: 'cefr',
+};
+const PROFILE: MyProfile = {
+  display_name: 'Lina',
+  active_language: ARABIC,
+  photo: null,
+  lines: [
+    { field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' },
+    { field: 'days', value: 'Nurse, night shifts', visibility: 'close' },
+    { field: 'reason', value: 'My grandmother’s songs', visibility: 'matches' },
+    { field: 'age', value: '29', visibility: 'hidden' },
+    { field: 'three_words', value: null, visibility: 'matches' },
+    { field: 'university', value: 'Kestrel', visibility: 'matches' },
+  ],
+};
+const SETTINGS: Settings = {
+  matching_paused: false,
+  spark: false,
+  quiet_hours: { enabled: true, start: '22:00', end: '08:00' },
+  larger_text: false,
+  notifications: {
+    partner_messages: true,
+    circle_replies: true,
+    gathering_reminders: true,
+    reading_nudges: false,
+    new_introductions: true,
+  },
+  frequency: null,
+  scope: 'world',
+  home_country: null,
+};
+const NO_CAMPUS: Campus = { membership: null, invite: null };
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+const show = (ui: ReactElement) => render(ui, { wrapper });
+
+beforeEach(async () => {
+  resetSessionForTests();
+  mockStore.clear();
+  for (const fn of Object.values(mocked)) fn.mockReset();
+  await startSession(session());
+  useTextScale.getState().setLarger(false);
+  mocked.myProfile.mockResolvedValue(PROFILE);
+  mocked.settings.mockResolvedValue(SETTINGS);
+  mocked.campus.mockResolvedValue(NO_CAMPUS);
+  mocked.countries.mockResolvedValue([
+    { code: 'IE', name: 'Ireland' },
+    { code: 'EG', name: 'Egypt' },
+  ]);
+  mocked.setVisibility.mockImplementation(async (field, visibility) => ({
+    ...PROFILE,
+    lines: PROFILE.lines.map((line) => (line.field === field ? { ...line, visibility } : line)),
+  }));
+  mocked.updateSettings.mockImplementation(async (body) => ({ ...SETTINGS, ...body }) as Settings);
+});
+
+describe('profile lines (V3 p. 27)', () => {
+  test('shows each line with who sees it, the language in "Why", and the university badge', async () => {
+    await show(<ProfileScreen />);
+    expect(await screen.findByTestId('profile-name')).toHaveTextContent('Lina');
+    expect(screen.getByTestId('profile-line-home_region')).toHaveTextContent(/Galway, Ireland/);
+    expect(screen.getByTestId('profile-line-reason')).toHaveTextContent(/Why Arabic/);
+    expect(screen.getByTestId('profile-line-three_words')).toHaveTextContent(/Not added/);
+    expect(screen.getByRole('button', { name: 'Who sees Age: Hidden' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Who sees Work: Close' })).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-university')).toHaveTextContent('Kestrel');
+    expect(screen.queryByText(/gender/i)).toBeNull();
+  });
+
+  test('the eye opens a radio choice; picking saves it and the pill changes', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Who sees Age: Hidden' }));
+    const sheet = within(screen.getByTestId('visibility-sheet-body'));
+    expect(sheet.getByRole('radio', { name: /^Hidden/ })).toBeChecked();
+    expect(sheet.getByRole('radio', { name: /^Matches/ })).not.toBeChecked();
+    await fireEvent.press(sheet.getByRole('radio', { name: /^Close, Only people you choose/ }));
+    await waitFor(() => expect(mocked.setVisibility).toHaveBeenCalledWith('age', 'close'));
+    expect(await screen.findByRole('button', { name: 'Who sees Age: Close' })).toBeOnTheScreen();
+  });
+
+  test('the university badge has its own visibility choice', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-university'));
+    await fireEvent.press(
+      within(screen.getByTestId('visibility-sheet-body')).getByRole('radio', { name: /^Hidden/ }),
+    );
+    await waitFor(() => expect(mocked.setVisibility).toHaveBeenCalledWith('university', 'hidden'));
+  });
+
+  test('a failed visibility save puts the pill back', async () => {
+    mocked.setVisibility.mockRejectedValue(new ApiError(0, 'network_error', 'x'));
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Who sees Home: Matches' }));
+    await fireEvent.press(
+      within(screen.getByTestId('visibility-sheet-body')).getByRole('radio', { name: /^Hidden/ }),
+    );
+    await waitFor(() => expect(mocked.setVisibility).toHaveBeenCalled());
+    expect(await screen.findByRole('button', { name: 'Who sees Home: Matches' })).toBeOnTheScreen();
+  });
+
+  test('the preview shows exactly what a match or someone close sees', async () => {
+    mocked.previewProfile.mockImplementation(async (viewer) => ({
+      viewer,
+      display_name: 'Lina',
+      lines:
+        viewer === 'match' ? [{ field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' }] : [],
+    }));
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-preview-open'));
+    expect(await screen.findByTestId('preview-home_region')).toHaveTextContent(/Galway, Ireland/);
+    expect(screen.queryByTestId('preview-age')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Someone close' }));
+    expect(await screen.findByTestId('preview-nothing')).toHaveTextContent(/Only your name/);
+    expect(mocked.previewProfile).toHaveBeenCalledWith('close');
+  });
+});
+
+describe('settings (V3 p. 27)', () => {
+  test('switches save only what changed', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Pause matching' }));
+    await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ matching_paused: true }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Spark AI' }));
+    await waitFor(() => expect(mocked.updateSettings).toHaveBeenLastCalledWith({ spark: true }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Quiet hours' }));
+    await waitFor(() =>
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({
+        quiet_hours: { enabled: false, start: '22:00', end: '08:00' },
+      }),
+    );
+    expect(screen.getByTestId('setting-quiet')).toHaveTextContent(/22:00 – 08:00/);
+  });
+
+  test('larger text applies at once, across the app', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Larger text' }));
+    expect(useTextScale.getState().scale).toBe(LARGER_TEXT_SCALE);
+    await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ larger_text: true }));
+  });
+
+  test('notifications open to five switches and save the whole set', async () => {
+    await show(<ProfileScreen />);
+    const toggle = await screen.findByTestId('notifications-toggle');
+    expect(toggle).toHaveTextContent(/4 of 5 on/);
+    expect(screen.queryByRole('switch', { name: 'Reading nudges' })).toBeNull();
+    await fireEvent.press(toggle);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Reading nudges' }));
+    await waitFor(() =>
+      expect(mocked.updateSettings).toHaveBeenCalledWith({
+        notifications: { ...SETTINGS.notifications, reading_nudges: true },
+      }),
+    );
+  });
+
+  test('Campus cannot be chosen without a university; Country asks where home is first', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('row-scope'));
+    const sheet = within(screen.getByTestId('scope-sheet-body'));
+    expect(sheet.getByRole('radio', { name: /^Campus/ })).toBeDisabled();
+    expect(sheet.getByRole('radio', { name: /^World/ })).toBeChecked();
+    await fireEvent.press(sheet.getByRole('radio', { name: /^Country/ }));
+    await fireEvent.press(await screen.findByTestId('country-EG'));
+    await waitFor(() =>
+      expect(mocked.updateSettings).toHaveBeenCalledWith({ scope: 'country', home_country: 'EG' }),
+    );
+  });
+
+  test('a refused change is explained and the old value comes back', async () => {
+    mocked.campus.mockResolvedValue({
+      membership: {
+        university: { id: 'u', name: 'Kestrel University', short_name: 'Kestrel', city: null, country: 'IE' },
+        status: 'active',
+        verified_at: '2026-12-20T10:00:00Z',
+        expires_at: '2027-12-20T10:00:00Z',
+      },
+      invite: null,
+    });
+    mocked.updateSettings.mockRejectedValue(new ApiError(409, 'campus_needs_membership', 'x'));
+    await show(<ProfileScreen />);
+    // The Campus state loads after the profile: wait for it, not just for the row.
+    await waitFor(() => expect(screen.getByTestId('row-university')).toHaveTextContent(/Kestrel/));
+    await fireEvent.press(screen.getByTestId('row-scope'));
+    await fireEvent.press(
+      within(screen.getByTestId('scope-sheet-body')).getByRole('radio', { name: /^Campus/ }),
+    );
+    expect(await screen.findByTestId('profile-problem')).toHaveTextContent(
+      'Campus needs a verified university email first.',
+    );
+    expect(screen.getByTestId('row-scope')).toHaveTextContent(/World/);
+  });
+
+  test('how often is chosen in a sheet; university leads to Campus', async () => {
+    await show(<ProfileScreen />);
+    expect(await screen.findByTestId('row-frequency')).toHaveTextContent(/Not set/);
+    await fireEvent.press(screen.getByTestId('row-frequency'));
+    await fireEvent.press(
+      within(screen.getByTestId('frequency-sheet-body')).getByRole('radio', { name: 'Every day' }),
+    );
+    await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ frequency: 'daily' }));
+    await fireEvent.press(screen.getByTestId('row-university'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/campus');
+  });
+
+  test('app language saves the choice to the account, then switches', async () => {
+    mocked.updateMe.mockResolvedValue(session().account);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('row-language'));
+    await waitFor(() => expect(setLanguage).toHaveBeenCalledWith('ar'));
+    expect(mocked.updateMe).toHaveBeenCalledWith({ language: 'ar' });
+  });
+
+  test('rules and privacy open the documents', async () => {
+    mocked.legal.mockResolvedValue({
+      kind: 'community_rules',
+      version: 'draft-2026-12',
+      locale: 'en',
+      title: 'Community rules',
+      body: 'Be kind.',
+      published_at: '2026-12-01T00:00:00Z',
+    } as never);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('row-rules'));
+    await fireEvent.press(screen.getByTestId('rules-community_rules'));
+    await waitFor(() => expect(mocked.legal).toHaveBeenCalledWith('community_rules', 'en'));
+  });
+});
+
+describe('photo (optional, private)', () => {
+  const PHOTO = { width: 1080, height: 1080, updated_at: '2026-12-20T10:00:00Z' };
+  const picker = jest.mocked(ImagePicker.launchImageLibraryAsync);
+  const picked = (uri: string) =>
+    ({ canceled: false, assets: [{ uri, mimeType: 'image/jpeg', fileName: 'me.jpg' }] }) as never;
+
+  test('a picked photo is uploaded and then shown, fetched privately', async () => {
+    picker.mockResolvedValueOnce(picked('file:///me.jpg'));
+    mocked.uploadPhoto.mockResolvedValueOnce(PHOTO);
+    mocked.photo.mockResolvedValue(new Uint8Array([82, 73, 70, 70]).buffer);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Your photo. Change or remove it' }));
+    expect(screen.queryByTestId('photo-remove')).toBeNull(); // nothing to remove yet
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
+    await waitFor(() => expect(mocked.uploadPhoto).toHaveBeenCalledTimes(1));
+    const form = mocked.uploadPhoto.mock.calls[0]?.[0];
+    expect(form).toBeInstanceOf(FormData);
+    expect(picker).toHaveBeenCalledWith(expect.objectContaining({ mediaTypes: ['images'], aspect: [1, 1] }));
+    await waitFor(() => expect(mocked.photo).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId('photo-sheet')).toBeNull());
+  });
+
+  test('cancelling the picker uploads nothing', async () => {
+    picker.mockResolvedValueOnce({ canceled: true, assets: null } as never);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-photo'));
+    await fireEvent.press(screen.getByTestId('photo-choose'));
+    await waitFor(() => expect(picker).toHaveBeenCalled());
+    expect(mocked.uploadPhoto).not.toHaveBeenCalled();
+  });
+
+  test('a refused photo is explained and the sheet stays open', async () => {
+    picker.mockResolvedValueOnce(picked('file:///huge.jpg'));
+    mocked.uploadPhoto.mockRejectedValueOnce(new ApiError(413, 'too_large', 'x'));
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-photo'));
+    await fireEvent.press(screen.getByTestId('photo-choose'));
+    expect(await screen.findByTestId('photo-error')).toHaveTextContent('Choose a photo under 5 MB.');
+    expect(screen.getByTestId('photo-sheet')).toBeOnTheScreen();
+  });
+
+  test('an existing photo can be removed', async () => {
+    mocked.myProfile.mockResolvedValue({ ...PROFILE, photo: PHOTO });
+    mocked.photo.mockResolvedValue(new Uint8Array([1]).buffer);
+    mocked.deletePhoto.mockResolvedValueOnce(undefined);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-photo'));
+    expect(screen.getByRole('button', { name: 'Choose another photo' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove photo' }));
+    await waitFor(() => expect(mocked.deletePhoto).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('photo-sheet')).toBeNull());
+  });
+});
+
+describe('states and Arabic', () => {
+  test('a load failure offers a retry', async () => {
+    mocked.myProfile.mockRejectedValueOnce(new ApiError(0, 'network_error', 'x'));
+    await show(<ProfileScreen />);
+    expect(await screen.findByText('Your profile didn’t load.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('profile-name')).toHaveTextContent('Lina');
+  });
+
+  test('Arabic shows the Arabic copy', async () => {
+    await switchToArabic();
+    await show(<ProfileScreen />);
+    expect(await screen.findByText('اضغط على العين لتختار من يرى كل سطر.')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-line-reason')).toHaveTextContent(/لماذا/);
+    expect(screen.getByRole('switch', { name: 'إيقاف التطابق مؤقتًا' })).toBeOnTheScreen();
+  });
+});
+
+describe('privacy and safety rows (V3 p. 27)', () => {
+  test('Blocked, consents, data, support and Delete account open their sheets', async () => {
+    mocked.blocks.mockResolvedValue([]);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('row-blocked'));
+    expect(await screen.findByTestId('blocked-empty')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('row-delete'));
+    expect(screen.getByText(/deleted after 14 days/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep my account' }));
+    expect(mocked.requestDeletion).not.toHaveBeenCalled();
+  });
+
+  test('a refused deletion request is shown on the profile', async () => {
+    mocked.requestDeletion.mockRejectedValue(new ApiError(409, 'cannot_delete_now', 'x'));
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('row-delete'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(await screen.findByTestId('profile-problem')).toHaveTextContent('That didn’t work. Try again.');
+  });
+
+  test('Arabic: the rows are translated', async () => {
+    await switchToArabic();
+    await show(<ProfileScreen />);
+    expect(await screen.findByTestId('row-delete')).toHaveTextContent(/حذف الحساب/);
+  });
+});

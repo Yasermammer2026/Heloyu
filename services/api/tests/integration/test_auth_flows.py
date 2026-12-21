@@ -6,7 +6,6 @@ throttled; revoked sessions stop working at once; refresh rotation and reuse det
 sign-in (mock provider) works with PKCE and safe linking; no password is ever stored by Heloyu.
 """
 
-import secrets
 import time
 import uuid
 from datetime import date, timedelta
@@ -21,66 +20,21 @@ from heloyu.core.config import get_settings
 from heloyu.integrations.auth_provider import get_auth_provider
 from heloyu.modules.accounts.models import ConsentRecord, User
 from heloyu.modules.audit.models import AuditEvent
+from tests.support.accounts import (
+    LEGAL,
+    PASSWORD,
+    adult_dob,
+    bearer,
+    binding,
+    new_email,
+    register_and_verify,
+    registration,
+    sign_in,
+)
 from tests.support.mailpit import messages_to, wait_for_mail
 from tests.support.oauth import browser_sign_in
 
 pytestmark = pytest.mark.integration
-
-PASSWORD = "a long test password 1"
-LEGAL = "draft-2026-12"
-
-
-def new_email(tag: str = "user") -> str:
-    return f"{tag}-{uuid.uuid4().hex[:12]}@example.com"
-
-
-def binding() -> str:
-    return secrets.token_urlsafe(32)
-
-
-def adult_dob(years: int = 30) -> str:
-    return date(date.today().year - years, 1, 15).isoformat()
-
-
-def registration(email: str, device: str, **overrides: Any) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "email": email,
-        "password": PASSWORD,
-        "date_of_birth": adult_dob(),
-        "terms_version": LEGAL,
-        "privacy_version": LEGAL,
-        "accept_terms": True,
-        "language": "en",
-        "device_binding": device,
-    }
-    body.update(overrides)
-    return body
-
-
-async def register_and_verify(api: AsyncClient, email: str | None = None, **overrides: Any) -> dict[str, Any]:
-    email = email or new_email()
-    device = binding()
-    response = await api.post("/v1/auth/register", json=registration(email, device, **overrides))
-    assert response.status_code == 202, response.text
-    code = (await wait_for_mail(email))[0].code
-    verified = await api.post(
-        "/v1/auth/verify", json={"email": email, "code": code, "device_binding": device}
-    )
-    assert verified.status_code == 200, verified.text
-    session: dict[str, Any] = verified.json()
-    session["email"] = email
-    return session
-
-
-def bearer(session: dict[str, Any]) -> dict[str, str]:
-    return {"Authorization": f"Bearer {session['access_token']}"}
-
-
-async def sign_in(api: AsyncClient, email: str, password: str = PASSWORD) -> dict[str, Any]:
-    response = await api.post("/v1/auth/sign-in", json={"email": email, "password": password})
-    assert response.status_code == 200, response.text
-    result: dict[str, Any] = response.json()
-    return result
 
 
 # --- registration ---------------------------------------------------------------------------------
@@ -118,9 +72,10 @@ async def test_adult_registers_verifies_and_gets_an_onboarding_session(
         .scalars()
         .all()
     )
-    assert not [
-        c for c in columns if "password" in c or ("hash" in c and c != "content_hash" and c != "ip_hash")
-    ]
+    # Hashes that are not passwords: legal text digests, pseudonymous IPs, keyed university-address hashes,
+    # and the SHA-256 of one-time export download links.
+    allowed = {"content_hash", "ip_hash", "email_hash", "link_hash"}
+    assert not [c for c in columns if "password" in c or ("hash" in c and c not in allowed)]
 
 
 async def test_arabic_registration_sends_arabic_email(api: AsyncClient) -> None:
@@ -530,11 +485,18 @@ async def test_restricted_account_loses_access_immediately(api: AsyncClient, eng
         await connection.execute(
             text("UPDATE users SET status = 'restricted' WHERE id = :id"), {"id": user_id}
         )
+    product = await api.get("/v1/me/onboarding", headers=bearer(session))  # the very next request
+    assert (product.status_code, product.json()["error"]["code"]) == (403, "account_restricted")
+    # Signing in still works, into a limited mode: the account itself, its restriction, appeal and support
+    # (Phase 3.7, SAF-03); every product route stays refused.
     me = await api.get("/v1/me", headers=bearer(session))
-    assert me.status_code == 403
-    assert me.json()["error"]["code"] == "account_restricted"
+    assert (me.status_code, me.json()["status"]) == (200, "restricted")
     signed_in = await api.post("/v1/auth/sign-in", json={"email": session["email"], "password": PASSWORD})
-    assert signed_in.status_code == 403
+    assert (signed_in.status_code, signed_in.json()["account"]["status"]) == (200, "restricted")
+    again = await api.get(
+        "/v1/me/onboarding", headers={"Authorization": f"Bearer {signed_in.json()['access_token']}"}
+    )
+    assert again.status_code == 403
 
 
 async def test_auth_provider_outage_is_a_clear_503(api: AsyncClient, free_port: int) -> None:

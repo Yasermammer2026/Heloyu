@@ -1,5 +1,11 @@
 /** A stand-in for expo-router in screen tests: records navigation, renders redirects as text. */
-export const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+export const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 export const mockParams: { current: Record<string, string> } = { current: {} };
 export const mockSegments: { current: string[] } = { current: [] };
 
@@ -18,6 +24,8 @@ beforeEach(() => {
   mockRouter.push.mockReset();
   mockRouter.replace.mockReset();
   mockRouter.back.mockReset();
+  mockRouter.dismissTo.mockReset();
+  mockRouter.canGoBack.mockReset().mockReturnValue(true);
   mockParams.current = {};
   mockSegments.current = [];
 });

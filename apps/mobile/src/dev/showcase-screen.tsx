@@ -10,7 +10,7 @@ import {
   Flag,
   Globe,
   GraduationCap,
-  InfinityIcon as Partner,
+  PartnerRings as Partner,
   Languages,
   MessagesSquare,
   Mic,

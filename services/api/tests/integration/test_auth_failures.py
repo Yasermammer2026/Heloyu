@@ -205,14 +205,15 @@ async def test_refresh_refuses_sessions_without_a_usable_account(scripted: Any, 
     provider.script["refresh"] = lambda *_: fake_session(str(uuid.uuid4()))
     unknown = await client.post("/v1/auth/refresh", json={"refresh_token": "r" * 20})
     assert unknown.json()["error"]["code"] == "session_revoked"
-    for status, code in (
-        (AccountStatus.RESTRICTED, "account_restricted"),
-        (AccountStatus.DELETED, "invalid_credentials"),
-    ):
-        user = await make_user(engine, status)
-        provider.script["refresh"] = lambda *_, s=user.auth_subject: fake_session(str(s))
-        response = await client.post("/v1/auth/refresh", json={"refresh_token": "r" * 20})
-        assert response.json()["error"]["code"] == code
+    deleted = await make_user(engine, AccountStatus.DELETED)
+    provider.script["refresh"] = lambda *_: fake_session(str(deleted.auth_subject))
+    response = await client.post("/v1/auth/refresh", json={"refresh_token": "r" * 20})
+    assert response.json()["error"]["code"] == "invalid_credentials"
+    # A restricted account keeps its session, in the limited mode (product routes refuse it; Phase 3.7).
+    restricted = await make_user(engine, AccountStatus.RESTRICTED)
+    provider.script["refresh"] = lambda *_: fake_session(str(restricted.auth_subject))
+    response = await client.post("/v1/auth/refresh", json={"refresh_token": "r" * 20})
+    assert (response.status_code, response.json()["account"]["status"]) == (200, "restricted")
 
 
 async def test_sign_in_creates_an_account_for_a_provider_user_without_one(scripted: Any) -> None:

@@ -1,5 +1,6 @@
 import { createApiClient } from '@heloyu/api-client';
 import { isSupportedLanguage, type Language } from '@heloyu/localization';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
@@ -20,6 +21,12 @@ export default async function AdminHome({ params }: PageProps<'/[lang]'>) {
       <Suspense fallback={<p data-testid="api-status">{t('apiStatus.checking')}</p>}>
         <ApiStatus lang={lang} />
       </Suspense>
+      <Link
+        href={`/${lang}/sign-in`}
+        data-testid="staff-sign-in"
+        style={{ color: 'var(--hy-color-interactive)' }}>
+        {lang === 'ar' ? 'دخول الموظفين' : 'Staff sign-in'}
+      </Link>
     </main>
   );
 }

@@ -6,8 +6,8 @@
 #   FLOWS="foundation design-system"  run only these top-level flows (default: every flow)
 #   TAGS=i18n                          run only flows with these Maestro tags
 #   E2E_CLEAN=1                        rebuild the test bundle from scratch (Metro --clear)
-#   BEFORE_FLOWS="<command>"           run a command (e.g. the admin suite) first; the test database is reset
-#                                      after it. Nothing overlaps the Metro bundle build or the device run: on a
+#   BEFORE_FLOWS="<command>"           run a command (e.g. the admin suite) first. The test database is always reset
+#                                      (migrated and seeded) before the flows. Nothing overlaps the Metro bundle build or the device run: on a
 #                                      memory-constrained host that overlap starved the emulator (ANR).
 #   PREFLIGHT_DONE=1                   skip the device preflight (the Makefile already ran it)
 #
@@ -41,9 +41,12 @@ tag_args=()
 if [[ -n ${BEFORE_FLOWS:-} ]]; then
   phase "running: $BEFORE_FLOWS"
   bash -c "$BEFORE_FLOWS"
-  phase "done; resetting the test database before the flows"
-  make --no-print-directory test-db-reset
+  phase "done"
 fi
+# Always start the flows from a freshly migrated and seeded test database (guarded reset): a test stack left
+# running from an earlier tree may hold an older schema.
+phase "resetting the test database before the flows"
+make --no-print-directory test-db-reset
 
 # Never reuse a server on the test Metro port: it may be serving another configuration.
 if owner=$(ss -Hltnp "sport = :$TEST_METRO_PORT" 2>/dev/null) && [[ -n $owner ]]; then

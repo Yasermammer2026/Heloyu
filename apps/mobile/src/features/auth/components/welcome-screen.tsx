@@ -28,7 +28,12 @@ function GoogleMark({ color: tint }: IconProps) {
 }
 
 /** V3 p. 3: the first screen. Sign-in options come from the API, so unconfigured ones never show. */
-export function WelcomeScreen() {
+export type WelcomeScreenProps = {
+  /** "Student? Use your uni email": remembered so Campus (V3 p. 8) is offered after onboarding. */
+  onStudent?: () => void;
+};
+
+export function WelcomeScreen({ onStudent }: WelcomeScreenProps = {}) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const language = useAppLanguage();
@@ -118,7 +123,10 @@ export function WelcomeScreen() {
           variant="sun"
           fullWidth
           size="lg"
-          onPress={() => router.push({ pathname: '/sign-up', params: { student: '1' } })}
+          onPress={() => {
+            onStudent?.();
+            router.push({ pathname: '/sign-up', params: { student: '1' } });
+          }}
           testID="welcome-student"
         />
         <View style={styles.footer}>
