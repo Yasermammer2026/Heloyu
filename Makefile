@@ -170,7 +170,8 @@ _integration: test-db-reset
 test-contract: ## Live connectivity/contract check of the shared API client against the test API
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _contract
 
-_contract:
+# Resets (and so migrates) the test database first: on a fresh stack, as in CI, there would be no schema.
+_contract: test-db-reset
 	HELOYU_API_URL=$(TEST_API_URL) HELOYU_MAILPIT_URL=http://127.0.0.1:$(TEST_MAILPIT_PORT) pnpm --filter @heloyu/api-client test:live
 
 test-mobile: ## Mobile component tests (Jest + React Native Testing Library)

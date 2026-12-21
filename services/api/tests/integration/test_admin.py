@@ -291,8 +291,11 @@ async def test_opening_a_language_tells_its_waiting_list_once_and_only_with_cons
             "/admin/v1/languages/nl", json={"matching_status": "open"}, headers=operations.headers
         )
         assert opened.status_code == 200, opened.text
-        mails = await wait_for_mail(keeps["email"], count=2)  # the verification code, then the notice
-        assert mails[0].subject == "Dutch is open on Heloyu"
+        mails = await wait_for_mail(keeps["email"], count=2)  # the verification code and the notice
+        # Both arrive within moments, so Mailpit's order is not guaranteed: check the set, not the order.
+        subjects = sorted(mail.subject for mail in mails)
+        assert subjects[0] == "Dutch is open on Heloyu"
+        assert subjects[1].startswith("Your Heloyu code: ")
         # Withdrawn contact consent: only the verification code, no notice.
         assert len(await messages_to(withdrew["email"])) == 1
         # Closing and opening again doesn't write again.
