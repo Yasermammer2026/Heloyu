@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
 import { Button, TextField } from '@/ui';
+import { MailArt } from '@/ui/illustrations';
 
 import { errorMessage } from '../errors';
 import { deviceBinding } from '../secure';
@@ -37,6 +38,7 @@ export function ForgotScreen() {
     <AuthFrame
       title={t('auth.forgot.title')}
       lead={t('auth.forgot.lead')}
+      art={<MailArt width={132} />}
       error={forgot.isError ? errorMessage(forgot.error, t) : null}
       testID="forgot-screen"
       footer={

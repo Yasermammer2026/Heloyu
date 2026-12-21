@@ -50,6 +50,14 @@ export const palette = {
    * paper, sand, lilac mist). Tangerine itself stays the brand colour for fills that carry ink text.
    */
   tangerineStrong: '#DC5D38',
+  /**
+   * Quiet tints of the brand colours (UI refinement 2026-12, not V3 colours): soft backgrounds for icon
+   * marks, status chips and hub cards, so a screen can carry one accent without flooding it. Each holds
+   * ink and its own brand colour's strong text at AA (tested below).
+   */
+  tangerineTint: '#FFE5DA',
+  tealTint: '#DCEDEA',
+  sunTint: '#FFF0C2',
 } as const;
 
 export type PaletteName = keyof typeof palette;
@@ -78,6 +86,13 @@ export const color = {
   controlBorder: palette.taupe,
   focus: palette.deepTeal,
   overlay: 'rgba(21, 22, 26, 0.48)',
+  /** Tinted surfaces: one per brand role (refinement 2026-12). */
+  youSurface: palette.tangerineTint,
+  partnerSurface: palette.tealTint,
+  highlightSurface: palette.sunTint,
+  /** Disabled buttons keep their shape on sand with readable stone text, instead of fading to 40 %. */
+  disabledSurface: palette.sand,
+  disabledText: palette.stone,
 } as const;
 
 export type ColorName = keyof typeof color;
@@ -138,7 +153,8 @@ export const typography = {
     display: { size: 36, lineHeight: 40, weight: 800, letterSpacing: -0.5 },
     title: { size: 28, lineHeight: 34, weight: 800, letterSpacing: -0.3 },
     headline: { size: 22, lineHeight: 28, weight: 800, letterSpacing: 0 },
-    body: { size: 16, lineHeight: 22, weight: 400, letterSpacing: 0 },
+    // 1.5 for reading text (refinement 2026-12; was 22): calmer paragraphs, matches WCAG 1.4.12 guidance.
+    body: { size: 16, lineHeight: 24, weight: 400, letterSpacing: 0 },
     bodyStrong: { size: 16, lineHeight: 22, weight: 700, letterSpacing: 0 },
     label: { size: 15, lineHeight: 20, weight: 700, letterSpacing: 0 },
     note: { size: 14, lineHeight: 20, weight: 500, letterSpacing: 0 },
@@ -192,6 +208,8 @@ export const size = {
 /** V3 is mostly flat; elevation is for floating layers only. */
 export const elevation = {
   none: { shadowColor: palette.ink, shadowOpacity: 0, shadowRadius: 0, shadowOffsetY: 0, elevation: 0 },
+  /** Soft, warm lift for hub cards on paper (refinement 2026-12). */
+  card: { shadowColor: palette.ink, shadowOpacity: 0.06, shadowRadius: 12, shadowOffsetY: 4, elevation: 1 },
   raised: { shadowColor: palette.ink, shadowOpacity: 0.08, shadowRadius: 8, shadowOffsetY: 2, elevation: 2 },
   overlay: {
     shadowColor: palette.ink,
@@ -210,6 +228,20 @@ export const motion = {
     enter: [0, 0, 0, 1],
     exit: [0.3, 0, 1, 1],
   },
+  /**
+   * Springs for things a person moves (press, switch, segmented thumb, sheets): settle quickly, no
+   * bounce worth noticing. Reanimated `withSpring` config (damping, stiffness, mass).
+   */
+  spring: {
+    snappy: { damping: 26, stiffness: 420, mass: 0.7 },
+    gentle: { damping: 22, stiffness: 220, mass: 1 },
+  },
+  /** Press feedback: buttons and chips shrink this much while held. */
+  pressScale: 0.97,
+  /** Ambient drift of decorative bubbles (welcome): small, slow, and off under reduce motion. */
+  drift: { distance: 5, duration: 4200 },
+  /** Stagger between items arriving together (bubbles, list sections). */
+  stagger: 70,
 } as const;
 
 export const tokens = { palette, color, tone, typography, space, radius, size, elevation, motion } as const;
@@ -278,6 +310,18 @@ export const contrastPairs: readonly ContrastPair[] = [
   { name: 'brick on paper', foreground: palette.brick, background: palette.paper, use: 'text' },
   { name: 'dusk on lilac mist', foreground: palette.dusk, background: palette.lilacMist, use: 'text' },
   { name: 'deep teal on paper', foreground: palette.deepTeal, background: palette.paper, use: 'text' },
+  // Tints (refinement 2026-12): ink text, the matching strong colour, and muted text on each.
+  ...(['tangerineTint', 'tealTint', 'sunTint'] as const).flatMap((tint) => [
+    { name: `ink on ${tint}`, foreground: palette.ink, background: palette[tint], use: 'text' as const },
+    { name: `stone on ${tint}`, foreground: palette.stone, background: palette[tint], use: 'text' as const },
+  ]),
+  { name: 'deep teal on teal tint', foreground: palette.deepTeal, background: palette.tealTint, use: 'text' },
+  {
+    name: 'disabled text on disabled surface',
+    foreground: color.disabledText,
+    background: color.disabledSurface,
+    use: 'text',
+  },
   ...Object.entries(tone).map(([name, t]) => ({
     name: `${name} tone`,
     foreground: t.foreground,

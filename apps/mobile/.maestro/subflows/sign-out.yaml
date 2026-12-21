@@ -1,0 +1,19 @@
+# Signs out from settings (UI refinement 2026-12: sign-out moved from the home screen into the
+# settings list on the profile screen). BUTTON: sign-out (this device) or sign-out-everywhere.
+appId: com.heloyu.app
+---
+# The header's settings button is on screen at any size (the profile card can sit below the fold on short
+# screens); it opens the same profile and settings page.
+- tapOn:
+    id: home-settings
+- extendedWaitUntil:
+    visible:
+      id: profile-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: ${BUTTON}
+    direction: DOWN
+    timeout: 120000 # the settings list is three screens long on small phones with large text
+- tapOn:
+    id: ${BUTTON}

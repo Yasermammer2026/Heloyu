@@ -1,4 +1,4 @@
-import { color, motion, size } from '@heloyu/design-tokens';
+import { color, elevation, motion, size } from '@heloyu/design-tokens';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, type PressableProps } from 'react-native';
 
@@ -25,11 +25,13 @@ export function Toggle({ value, onValueChange, disabled = false, ...rest }: Togg
   const [position] = useState(() => new Animated.Value(value ? 1 : 0));
 
   useEffect(() => {
-    Animated.timing(position, {
-      toValue: value ? 1 : 0,
-      duration: reducedMotion ? motion.duration.instant : motion.duration.base,
-      useNativeDriver: true,
-    }).start();
+    const toValue = value ? 1 : 0;
+    if (reducedMotion) {
+      position.setValue(toValue);
+      return;
+    }
+    // A spring, so the thumb settles like something moved by a finger.
+    Animated.spring(position, { toValue, useNativeDriver: true, ...motion.spring.snappy }).start();
   }, [value, reducedMotion, position]);
 
   const translateX = position.interpolate({
@@ -68,6 +70,11 @@ const styles = StyleSheet.create({
     height: THUMB,
     borderRadius: THUMB / 2,
     backgroundColor: color.surface,
+    shadowColor: elevation.raised.shadowColor,
+    shadowOpacity: elevation.raised.shadowOpacity,
+    shadowRadius: elevation.raised.shadowRadius / 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: elevation.raised.elevation,
   },
   disabled: { opacity: 0.4 },
 });

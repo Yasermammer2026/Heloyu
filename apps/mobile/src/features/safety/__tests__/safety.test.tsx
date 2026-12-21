@@ -181,6 +181,10 @@ describe('blocked people', () => {
     mocked.blocks.mockResolvedValueOnce([]);
     const { unmount } = await show(<BlockedSheet visible onClose={jest.fn()} />);
     expect(await screen.findByTestId('blocked-empty')).toHaveTextContent('You haven’t blocked anyone.');
+    expect(screen.getByTestId('blocked-empty-art', { includeHiddenElements: true })).toHaveProp(
+      'accessibilityElementsHidden',
+      true,
+    );
     await unmount();
     mocked.blocks.mockResolvedValue([
       { user_id: 'x', display_name: 'Omar', blocked_at: '2026-12-20T09:00:00Z' },

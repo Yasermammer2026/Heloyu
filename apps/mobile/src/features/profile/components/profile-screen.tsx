@@ -10,12 +10,13 @@ import type {
   VisibilityTier,
 } from '@heloyu/api-client';
 import { color, radius, space, tone as tones, type ToneName } from '@heloyu/design-tokens';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { LegalSheet, useAppLanguage } from '@/features/auth/public';
+import { LegalSheet, endSession, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
 import { CountrySheet, useCountries } from '@/features/onboarding';
 import {
@@ -56,6 +57,7 @@ import {
   Languages,
   LifeBuoy,
   Lock,
+  LogOut,
   MessageCircle,
   Pause,
   Shield,
@@ -125,6 +127,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const setVisibility = useSetVisibility();
   const update = useUpdateSettings();
   const setLarger = useTextScale((state) => state.setLarger);
+  const signOut = useMutation({ mutationFn: (everywhere: boolean) => endSession(api.signOut, everywhere) });
 
   const [editing, setEditing] = useState<LineField | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -426,6 +429,26 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           tone="danger"
           onPress={() => setPrivacy('delete')}
           testID="row-delete"
+        />
+      </ListGroup>
+
+      {/* Moved here from the old signed-in placeholder (UI refinement 2026-12): same actions, same ids. */}
+      <ListGroup>
+        <ListRow
+          icon={LogOut}
+          title={t('auth.home.signOut')}
+          onPress={() => {
+            if (!signOut.isPending) signOut.mutate(false);
+          }}
+          testID="sign-out"
+        />
+        <ListRow
+          icon={LogOut}
+          title={t('auth.home.signOutEverywhere')}
+          onPress={() => {
+            if (!signOut.isPending) signOut.mutate(true);
+          }}
+          testID="sign-out-everywhere"
         />
       </ListGroup>
 

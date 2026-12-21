@@ -1,15 +1,19 @@
-import { space } from '@heloyu/design-tokens';
+import { color, radius, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { IconButton, Screen, Text } from '@/ui';
+import { BidiText, IconButton, Screen, Text, useKeyboardVisible } from '@/ui';
 import { ChevronLeft } from '@/ui/icons';
 
 export type AuthFrameProps = {
   title: string;
   lead?: string;
+  /** An address the lead refers to (e.g. where a code went), on its own line so it never breaks a sentence. */
+  address?: string;
+  /** An illustration above the title; it steps aside on short screens and while the keyboard is open. */
+  art?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   /** Show the back button (default). */
@@ -19,12 +23,30 @@ export type AuthFrameProps = {
   testID?: string;
 };
 
+/** Below this height (dp) a pinned footer plus the keyboard would leave room for barely one field. */
+const SHORT_WINDOW = 720;
+
 /** The frame shared by the sign-up, code, sign-in and password screens. */
-export function AuthFrame({ title, lead, children, footer, back = true, error, testID }: AuthFrameProps) {
+export function AuthFrame({
+  title,
+  lead,
+  address,
+  art,
+  children,
+  footer,
+  back = true,
+  error,
+  testID,
+}: AuthFrameProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const keyboard = useKeyboardVisible();
+  const { height } = useWindowDimensions();
+  // On short screens with the keyboard open, the main action moves into the form (after the fields)
+  // instead of staying pinned above the keyboard, so the field being typed in stays visible.
+  const inlineFooter = keyboard && height < SHORT_WINDOW;
   return (
-    <Screen footer={footer} testID={testID}>
+    <Screen footer={inlineFooter ? undefined : footer} testID={testID}>
       {back ? (
         <View style={styles.header}>
           <IconButton
@@ -36,10 +58,17 @@ export function AuthFrame({ title, lead, children, footer, back = true, error, t
           />
         </View>
       ) : null}
+      {/* Decoration only: short screens need the room for the form and its errors. */}
+      {art && !keyboard && height >= SHORT_WINDOW ? <View style={styles.art}>{art}</View> : null}
       <Text variant="title" accessibilityRole="header">
         {title}
       </Text>
       {lead ? <Text tone="muted">{lead}</Text> : null}
+      {address ? (
+        <View style={styles.address} testID={testID ? `${testID}-address` : undefined}>
+          <BidiText variant="bodyStrong" text={address} />
+        </View>
+      ) : null}
       {error ? (
         <Text
           tone="danger"
@@ -51,6 +80,11 @@ export function AuthFrame({ title, lead, children, footer, back = true, error, t
         </Text>
       ) : null}
       <View style={styles.body}>{children}</View>
+      {inlineFooter && footer ? (
+        <View style={styles.inlineFooter} testID="auth-inline-footer">
+          {footer}
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -58,4 +92,14 @@ export function AuthFrame({ title, lead, children, footer, back = true, error, t
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', marginStart: -space.sm },
   body: { gap: space.md },
+  art: { alignItems: 'flex-start', marginBottom: space.xs },
+  address: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    backgroundColor: color.surfaceMuted,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  inlineFooter: { paddingTop: space.sm },
 });

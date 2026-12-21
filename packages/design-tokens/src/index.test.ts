@@ -135,4 +135,35 @@ test('motion durations are short and ordered; elevation grows', () => {
   for (const curve of Object.values(motion.easing)) assert.equal(curve.length, 4);
   assert.ok(elevation.none.elevation < elevation.raised.elevation);
   assert.ok(elevation.raised.elevation < elevation.overlay.elevation);
+  assert.ok(
+    elevation.card.shadowOpacity < elevation.raised.shadowOpacity,
+    'cards lift less than raised layers',
+  );
+});
+
+test('motion refinements: springs settle, press feedback is subtle, drift is small and slow', () => {
+  for (const spring of Object.values(motion.spring)) {
+    // Damping ratio ζ = c / (2√(km)); ≥ 0.6 keeps overshoot barely visible.
+    const ratio = spring.damping / (2 * Math.sqrt(spring.stiffness * spring.mass));
+    assert.ok(ratio >= 0.6, `damping ratio ${ratio.toFixed(2)}`);
+  }
+  assert.ok(motion.pressScale >= 0.95 && motion.pressScale < 1);
+  assert.ok(motion.drift.distance <= 8 && motion.drift.duration >= 3000);
+  assert.ok(motion.stagger <= motion.duration.base);
+});
+
+test('tints keep the brand colours as the identity: lighter than the brand, readable with ink', () => {
+  for (const [tint, brand] of [
+    [palette.tangerineTint, palette.tangerine],
+    [palette.tealTint, palette.deepTeal],
+    [palette.sunTint, palette.sun],
+  ] as const) {
+    assert.ok(relativeLuminance(tint) > relativeLuminance(brand));
+    assert.ok(contrastRatio(palette.ink, tint) >= contrastMinimum.text);
+  }
+  assert.equal(color.disabledSurface, palette.sand);
+});
+
+test('reading text has a 1.5 line height', () => {
+  assert.equal(typography.scale.body.lineHeight / typography.scale.body.size, 1.5);
 });

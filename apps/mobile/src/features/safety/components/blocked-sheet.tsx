@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, ScreenState, Sheet, Text } from '@/ui';
+import { SafetyArt } from '@/ui/illustrations';
 
 import { useBlocks, useUnblock } from '../data';
 import { safetyError } from '../errors';
@@ -22,9 +23,12 @@ export function BlockedSheet({ visible, onClose }: { visible: boolean; onClose: 
     body = <ScreenState kind="loading" />;
   } else if (blocks.data.length === 0) {
     body = (
-      <Text variant="body" tone="muted" testID="blocked-empty">
-        {t('safety.blocked.empty')}
-      </Text>
+      <View style={styles.empty}>
+        <SafetyArt width={144} testID="blocked-empty-art" />
+        <Text variant="body" tone="muted" testID="blocked-empty">
+          {t('safety.blocked.empty')}
+        </Text>
+      </View>
     );
   } else {
     body = blocks.data.map((person) => {
@@ -67,4 +71,5 @@ const styles = StyleSheet.create({
   body: { gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   name: { flex: 1 },
+  empty: { gap: space.sm, alignItems: 'center' },
 });

@@ -1,3 +1,3 @@
-import { SignedInScreen } from '@/features/auth';
+import { HomeScreen } from '@/features/home';
 
-export default SignedInScreen;
+export default HomeScreen;

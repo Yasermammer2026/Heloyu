@@ -1,9 +1,10 @@
 import { color, size, space, tone as tones } from '@heloyu/design-tokens';
 import { ChevronRight, type IconComponent } from './icons';
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { mirrorStyle } from './direction';
 import { Text } from './text';
+import { AnimatedPressable, usePressFeedback } from './use-press-feedback';
 
 export type ButtonVariant = 'primary' | 'you' | 'sun' | 'secondary' | 'ghost' | 'danger';
 
@@ -38,18 +39,35 @@ export function Button({
   fullWidth = false,
   disabled = false,
   accessibilityState,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ButtonProps) {
-  const palette = variants[variant];
   const inactive = disabled || loading;
   const ghost = variant === 'ghost';
+  // Disabled keeps its shape on sand with readable text (refinement 2026-12), instead of fading to 40 %.
+  const palette =
+    disabled && !ghost
+      ? { background: color.disabledSurface, foreground: color.disabledText, border: color.disabledSurface }
+      : disabled
+        ? { background: 'transparent', foreground: color.disabledText }
+        : variants[variant];
+  const press = usePressFeedback(!inactive);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ ...accessibilityState, disabled: inactive, busy: loading }}
       disabled={inactive}
-      style={({ pressed }) => [
+      onPressIn={(event) => {
+        press.onPressIn();
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        press.onPressOut();
+        onPressOut?.(event);
+      }}
+      style={[
         styles.base,
         {
           minHeight: buttonSize === 'lg' ? size.controlLarge : size.control,
@@ -58,8 +76,7 @@ export function Button({
           paddingHorizontal: ghost ? space.sm : buttonSize === 'lg' ? space.lg + space.xs : space.lg,
         },
         fullWidth && styles.fullWidth,
-        pressed && !inactive && styles.pressed,
-        disabled && styles.disabled,
+        press.style,
       ]}
       {...rest}>
       {loading ? (
@@ -80,7 +97,7 @@ export function Button({
           <ChevronRight color={palette.foreground} size={size.icon} strokeWidth={2.5} />
         </View>
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -96,7 +113,5 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   fullWidth: { alignSelf: 'stretch' },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  disabled: { opacity: 0.4 },
   underline: { textDecorationLine: 'underline' },
 });

@@ -1,8 +1,9 @@
-import { color, elevation, radius, space } from '@heloyu/design-tokens';
+import { color, elevation, motion, palette, radius, space } from '@heloyu/design-tokens';
 import { X } from './icons';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -34,13 +35,27 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
   const reducedMotion = useReducedMotion();
   const { height } = useWindowDimensions();
   const maxHeight = height - insets.top - space.xl;
+  // The backdrop fades (the Modal) while the panel springs up from below on its own.
+  const [rise] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!visible) {
+      rise.setValue(1);
+      return;
+    }
+    if (reducedMotion) {
+      rise.setValue(0);
+      return;
+    }
+    Animated.spring(rise, { toValue: 0, useNativeDriver: true, ...motion.spring.gentle }).start();
+  }, [visible, reducedMotion, rise]);
+  const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.6] });
   return (
     <Modal
       transparent
       statusBarTranslucent
       navigationBarTranslucent
       visible={visible}
-      animationType={reducedMotion ? 'none' : 'slide'}
+      animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={onClose}
       testID={testID ? `${testID}-modal` : undefined}>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>
@@ -51,10 +66,13 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
           style={styles.backdrop}
           testID={testID ? `${testID}-backdrop` : undefined}
         />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           testID={testID}
-          style={[styles.panel, { maxHeight, paddingBottom: insets.bottom + space.lg }]}>
+          style={[
+            styles.panel,
+            { maxHeight, paddingBottom: insets.bottom + space.lg, transform: [{ translateY }] },
+          ]}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text variant="headline" style={styles.title}>
@@ -69,7 +87,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             testID={testID ? `${testID}-body` : undefined}>
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -91,7 +109,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -elevation.overlay.shadowOffsetY },
     elevation: elevation.overlay.elevation,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.border },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: palette.pebble },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { flex: 1 },
   body: { flexShrink: 1 },

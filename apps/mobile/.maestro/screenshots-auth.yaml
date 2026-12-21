@@ -35,10 +35,12 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla
-      HOME: 'أنت معنا\.'
+      HOME: 'التعارف يبدأ قريبًا'
 - takeScreenshot: auth-signed-in-ar
-- tapOn:
-    id: sign-out
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      BUTTON: sign-out
 - extendedWaitUntil:
     visible: 'مرحبًا، أنت\.'
     timeout: 20000

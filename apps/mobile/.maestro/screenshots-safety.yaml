@@ -26,7 +26,7 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only
-      HOME: 'أنت معنا\.'
+      HOME: 'التعارف يبدأ قريبًا'
 - tapOn:
     id: open-safety-demo
 - tapOn:

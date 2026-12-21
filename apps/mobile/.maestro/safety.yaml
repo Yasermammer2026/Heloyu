@@ -22,7 +22,7 @@ tags: [safety]
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'You.re in\.'
+      HOME: 'Introductions open soon'
 # Fictional people, then the p. 19 sheet: Report Maya (and block her too).
 - tapOn:
     id: open-safety-demo
@@ -159,5 +159,5 @@ tags: [safety]
 - tapOn:
     id: deletion-cancel
 - extendedWaitUntil:
-    visible: 'You.re in\.'
+    visible: 'Introductions open soon'
     timeout: 30000

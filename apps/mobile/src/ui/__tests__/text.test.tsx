@@ -1,4 +1,4 @@
-import { color, palette } from '@heloyu/design-tokens';
+import { color, palette, typography } from '@heloyu/design-tokens';
 import { render, screen } from '@testing-library/react-native';
 import { Text as RNText } from 'react-native';
 
@@ -8,6 +8,10 @@ import { FSI, PDI } from '../script';
 import { BidiText, Text } from '../text';
 import { LARGER_TEXT_SCALE, useTextScale } from '../text-scale';
 
+// Body reading text: 16 dp on a 1.5 line (24); Arabic lines are taller by the token's scale (30).
+const BODY_LINE = typography.scale.body.lineHeight;
+const ARABIC_BODY_LINE = Math.round(BODY_LINE * typography.arabicLineHeightScale);
+
 describe('Text', () => {
   test('"Larger text" scales every size and line height, and turns back off', async () => {
     useTextScale.getState().setLarger(true);
@@ -15,7 +19,7 @@ describe('Text', () => {
       await render(<Text>Bigger, please.</Text>);
       expect(screen.getByText('Bigger, please.')).toHaveStyle({
         fontSize: 16 * LARGER_TEXT_SCALE,
-        lineHeight: 22 * LARGER_TEXT_SCALE,
+        lineHeight: BODY_LINE * LARGER_TEXT_SCALE,
       });
     } finally {
       useTextScale.getState().setLarger(false);
@@ -28,7 +32,7 @@ describe('Text', () => {
     expect(screen.getByText('Light to talk and read.')).toHaveStyle({
       fontFamily: 'Figtree_400Regular',
       fontSize: 16,
-      lineHeight: 22,
+      lineHeight: BODY_LINE,
       color: color.text,
       textAlign: 'left',
     });
@@ -45,7 +49,10 @@ describe('Text', () => {
 
   test('mixed text renders one span per script with its own family', async () => {
     await render(<Text testID="mixed">{'Lina: مرحبا'}</Text>);
-    expect(screen.getByTestId('mixed')).toHaveStyle({ fontFamily: 'Figtree_400Regular', lineHeight: 28 });
+    expect(screen.getByTestId('mixed')).toHaveStyle({
+      fontFamily: 'Figtree_400Regular',
+      lineHeight: ARABIC_BODY_LINE,
+    });
     expect(screen.getByText('Lina: ')).toHaveStyle({ fontFamily: 'Figtree_400Regular' });
     expect(screen.getByText('مرحبا')).toHaveStyle({ fontFamily: 'IBMPlexSansArabic_400Regular' });
   });

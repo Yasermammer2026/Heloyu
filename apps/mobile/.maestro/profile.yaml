@@ -20,7 +20,7 @@ tags: [profile, smoke]
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'You.re in\.'
+      HOME: 'Introductions open soon'
 - tapOn:
     id: open-profile
 - extendedWaitUntil:
@@ -117,7 +117,7 @@ tags: [profile, smoke]
 - runFlow:
     file: subflows/reopen-app.yaml
     env:
-      STATUS: 'You.re in\.'
+      STATUS: 'Introductions open soon'
 - tapOn:
     id: open-profile
 - extendedWaitUntil:

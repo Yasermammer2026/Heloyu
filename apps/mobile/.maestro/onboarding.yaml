@@ -125,15 +125,17 @@ tags: [onboarding, smoke]
 - tapOn:
     id: promise-enter
 - extendedWaitUntil:
-    visible: 'You.re in\.'
+    visible: 'Introductions open soon'
     timeout: 30000
 # Onboarded accounts open on home afterwards, never back in onboarding.
 - runFlow:
     file: subflows/reopen-app.yaml
     env:
-      STATUS: 'You.re in\.'
-- tapOn:
-    id: sign-out
+      STATUS: 'Introductions open soon'
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      BUTTON: sign-out
 - extendedWaitUntil:
     visible: 'Hello, you\.'
     timeout: 20000

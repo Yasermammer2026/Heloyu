@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { endSession, updateAccount } from '@/features/auth/public';
 import { api } from '@/lib/api';
 import { Button, Screen, ScreenState, Text } from '@/ui';
+import { FarewellArt } from '@/ui/illustrations';
 import { LogOut } from '@/ui/icons';
 
 import { useDeletion } from '../data';
@@ -47,6 +48,7 @@ export function DeletionScreen() {
       headerColor={tones.you.background}
       testID="deletion-screen">
       <View style={styles.body}>
+        <FarewellArt width={176} testID="deletion-art" />
         {body}
         {problem ? (
           <Text tone="danger" accessibilityRole="alert" testID="deletion-error">

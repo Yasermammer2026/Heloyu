@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { OfflineBanner } from './offline-banner';
+import { OfflineBanner, useIsOffline } from './offline-banner';
 
 export type ScreenProps = {
   children: ReactNode;
@@ -37,6 +37,9 @@ export function Screen({
   testID,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  // The banner's slot exists only while offline: an empty padded slot showed as a stripe under coloured
+  // headers (UI audit 2026-12).
+  const offline = useIsOffline();
   const band = header ? (
     <View
       style={[
@@ -79,8 +82,8 @@ export function Screen({
       {/* Android apps are edge-to-edge, so the window no longer resizes for the keyboard: pad on both
           platforms (Expo keyboard-handling guide), or pinned footers stay under the keyboard. */}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        {offlineBanner ? (
-          <View style={styles.banner}>
+        {offlineBanner && offline ? (
+          <View style={styles.banner} testID="screen-offline-slot">
             <OfflineBanner />
           </View>
         ) : null}

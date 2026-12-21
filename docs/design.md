@@ -4,6 +4,8 @@
 
 `Doc/archive/Language Exchange Platform_v1_final (superseded, Belong).pdf` is the earlier 48-page "Belong" direction. It's kept for reference only and is **superseded** by V3; where they differ, V3 wins.
 
+**Proposed refinement (awaiting approval):** [design/refined-v3.md](design/refined-v3.md) records the UI refinement of every implemented screen ([ADR 0008](decisions/0008-visual-refinement.md), audit in [design/ui-audit.md](design/ui-audit.md)). It adds tints, motion and illustrations on top of V3. It does not change V3, which remains the official reference.
+
 ## Taken from V3 so far
 
 Only what the foundation needs. Screens and components come in the UI phases.

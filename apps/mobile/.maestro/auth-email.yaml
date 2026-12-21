@@ -19,9 +19,11 @@ tags: [auth, smoke]
     env:
       TARGET: ar
       NAME: Ada
-      HOME: 'You.re in\.'
-- tapOn:
-    id: sign-out
+      HOME: 'Introductions open soon'
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      BUTTON: sign-out
 - extendedWaitUntil:
     visible: 'Hello, you\.'
     timeout: 20000
@@ -42,10 +44,12 @@ tags: [auth, smoke]
       EMAIL: ${output.email}
       PASSWORD: correct horse battery
 - extendedWaitUntil:
-    visible: 'You.re in\.'
+    visible: 'Introductions open soon'
     timeout: 30000
-- tapOn:
-    id: sign-out-everywhere
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      BUTTON: sign-out-everywhere
 - extendedWaitUntil:
     visible: 'Hello, you\.'
     timeout: 20000

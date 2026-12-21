@@ -19,9 +19,17 @@
   border-radius: var(--hy-radius-sm);
   font-weight: 600;
 }
+.hy-nav a:hover {
+  background: rgb(255 247 236 / 0.08);
+}
+/* A work tool, not a poster: the current page is marked quietly (refinement 2026-12). */
 .hy-nav a[aria-current='page'] {
-  background: var(--hy-color-you);
-  color: var(--hy-color-text);
+  background: rgb(255 247 236 / 0.12);
+  color: var(--hy-color-text-inverse);
+  box-shadow: inset 3px 0 0 var(--hy-color-you);
+}
+[dir='rtl'] .hy-nav a[aria-current='page'] {
+  box-shadow: inset -3px 0 0 var(--hy-color-you);
 }
 .hy-nav a:focus-visible,
 .hy-button:focus-visible,
@@ -33,6 +41,11 @@
   font-weight: 800;
   font-size: 1.25rem;
   margin-block-end: var(--hy-space-md);
+  padding-inline: var(--hy-space-md);
+}
+/* Latin only: ::first-letter would split an Arabic word's joined letters. */
+html[dir='ltr'] .hy-brand::first-letter {
+  color: var(--hy-color-you);
 }
 .hy-who {
   margin-block-start: auto;
@@ -69,6 +82,7 @@
   padding: var(--hy-space-lg);
   display: grid;
   gap: var(--hy-space-md);
+  box-shadow: 0 4px 12px rgb(21 22 26 / 0.05);
 }
 .hy-grid {
   display: grid;
@@ -79,9 +93,17 @@
   display: grid;
   gap: var(--hy-space-xs);
 }
+.hy-stat {
+  color: var(--hy-color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .hy-stat strong {
   font-size: 2rem;
   font-weight: 800;
+  color: var(--hy-color-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 .hy-table {
   width: 100%;
@@ -97,10 +119,22 @@
   border-block-end: 1px solid var(--hy-color-border);
   vertical-align: top;
 }
+.hy-table {
+  border: 1px solid var(--hy-color-border);
+  font-variant-numeric: tabular-nums;
+}
 .hy-table th {
   font-size: 0.875rem;
   color: var(--hy-color-text-muted);
   font-weight: 600;
+  background: var(--hy-color-background);
+}
+.hy-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.hy-table tbody tr:hover,
+.hy-table tbody tr:focus-within {
+  background: var(--hy-color-background);
 }
 .hy-form {
   display: grid;
@@ -118,6 +152,9 @@
   gap: var(--hy-space-xs);
   font-weight: 600;
   font-size: 0.875rem;
+}
+.hy-input:hover {
+  border-color: var(--hy-color-text-muted);
 }
 .hy-input {
   font: inherit;
@@ -139,6 +176,16 @@
   color: var(--hy-color-text-inverse);
   cursor: pointer;
   min-height: 2.75rem;
+}
+.hy-button:hover {
+  filter: brightness(1.15);
+}
+.hy-button:disabled {
+  background: var(--hy-color-disabled-surface);
+  border-color: var(--hy-color-disabled-surface);
+  color: var(--hy-color-disabled-text);
+  cursor: not-allowed;
+  filter: none;
 }
 .hy-button.secondary {
   background: transparent;
@@ -162,9 +209,11 @@
 }
 .hy-notice.error {
   border-inline-start: 4px solid var(--hy-color-danger);
+  background: var(--hy-color-you-surface);
 }
 .hy-notice.ok {
   border-inline-start: 4px solid var(--hy-color-partner);
+  background: var(--hy-color-partner-surface);
 }
 .hy-pill {
   display: inline-block;
@@ -206,9 +255,27 @@
   gap: var(--hy-space-md);
   flex-wrap: wrap;
 }
-.hy-links a {
+.hy-links a,
+.hy-table a {
   color: var(--hy-color-interactive);
   font-weight: 600;
+}
+.hy-nav a,
+.hy-button,
+.hy-input,
+.hy-table tr {
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    filter 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hy-nav a,
+  .hy-button,
+  .hy-input,
+  .hy-table tr {
+    transition: none;
+  }
 }
 @media (max-width: 48rem) {
   .hy-shell {

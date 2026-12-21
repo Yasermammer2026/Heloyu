@@ -46,10 +46,12 @@ tags: [auth, i18n, rtl]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only; Arabic names are covered by the component and API tests
-      HOME: 'أنت معنا\.'
-- assertVisible: 'تسجيل الخروج'
-- tapOn:
-    id: sign-out
+      HOME: 'التعارف يبدأ قريبًا'
+- assertVisible: 'الملف الشخصي والإعدادات'
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      BUTTON: sign-out
 - extendedWaitUntil:
     visible: 'مرحبًا، أنت\.'
     timeout: 20000

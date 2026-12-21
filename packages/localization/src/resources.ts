@@ -1,5 +1,6 @@
 import { authAr, authEn } from './auth.ts';
 import { campusAr, campusEn } from './campus.ts';
+import { homeAr, homeEn } from './home.ts';
 import { profileAr, profileEn } from './profile.ts';
 import { safetyAr, safetyEn } from './safety.ts';
 import { onboardingAr, onboardingEn } from './onboarding.ts';
@@ -20,6 +21,7 @@ export const en = {
     auth: authEn,
     onboarding: onboardingEn,
     campus: campusEn,
+    home: homeEn,
     profile: profileEn,
     safety: safetyEn,
     ui: {
@@ -153,6 +155,7 @@ export const ar: Shape<typeof en> = {
     auth: authAr,
     onboarding: onboardingAr,
     campus: campusAr,
+    home: homeAr,
     profile: profileAr,
     safety: safetyAr,
     switchLanguage: 'English',

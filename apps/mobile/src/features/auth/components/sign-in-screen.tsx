@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
 import { Button, TextField } from '@/ui';
+import { ConversationArt } from '@/ui/illustrations';
 
 import { errorMessage } from '../errors';
 import { startSession } from '../session';
@@ -44,6 +45,7 @@ export function SignInScreen() {
   return (
     <AuthFrame
       title={t('auth.signIn.title')}
+      art={<ConversationArt width={150} testID="sign-in-art" />}
       error={signIn.isError ? errorMessage(signIn.error, t) : null}
       testID="sign-in-screen"
       footer={

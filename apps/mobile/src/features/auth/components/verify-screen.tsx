@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
-import { Button, Text, TextField } from '@/ui';
+import { Button, CodeField, Text } from '@/ui';
+import { MailArt } from '@/ui/illustrations';
 
 import { errorMessage } from '../errors';
 import { usePendingRegistration } from '../pending';
@@ -67,7 +68,9 @@ export function VerifyScreen() {
   return (
     <AuthFrame
       title={t('auth.verify.title')}
-      lead={t('auth.verify.sentTo', { email: `\u2068${email}\u2069` })}
+      lead={t('auth.verify.sentTo')}
+      address={email}
+      art={<MailArt width={132} />}
       error={error}
       testID="verify-screen"
       footer={
@@ -80,14 +83,11 @@ export function VerifyScreen() {
           testID="verify-submit"
         />
       }>
-      <TextField
+      <CodeField
         label={t('auth.verify.code')}
         value={code}
         onChangeText={(text) => setCode(text.replace(/[^\d\u0660-\u0669\u06F0-\u06F9]/g, ''))}
         error={problem}
-        keyboardType="number-pad"
-        maxLength={6}
-        showCount={false}
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         autoFocus

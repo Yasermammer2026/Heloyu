@@ -33,7 +33,7 @@ export const authEn = {
   },
   verify: {
     title: 'Check your email',
-    sentTo: 'We sent a 6-digit code to {{email}}.',
+    sentTo: 'We sent a 6-digit code to',
     code: 'Code',
     submit: 'Confirm',
     resend: 'Send a new code',
@@ -142,7 +142,7 @@ export const authAr: Shape<typeof authEn> = {
   },
   verify: {
     title: 'تحقّق من بريدك',
-    sentTo: 'أرسلنا رمزًا من ٦ أرقام إلى {{email}}.',
+    sentTo: 'أرسلنا رمزًا من ٦ أرقام إلى',
     code: 'الرمز',
     submit: 'تأكيد',
     resend: 'أرسل رمزًا جديدًا',

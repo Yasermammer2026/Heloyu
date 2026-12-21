@@ -15,7 +15,6 @@ import {
   EligibilityScreen,
   ForgotScreen,
   ResetScreen,
-  SignedInScreen,
   SignInScreen,
   SignUpScreen,
   VerifyScreen,
@@ -363,6 +362,10 @@ describe('sign-in', () => {
   test('signs in and returns to the entry gate', async () => {
     mocked.signIn.mockResolvedValue(session());
     await render(<SignInScreen />, { wrapper });
+    expect(screen.getByTestId('sign-in-art', { includeHiddenElements: true })).toHaveProp(
+      'importantForAccessibility',
+      'no-hide-descendants',
+    );
     await signIn(' ada@example.com ', 'correct horse battery');
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
     expect(mocked.signIn).toHaveBeenCalledWith({
@@ -513,20 +516,5 @@ describe('eligibility (after Google or Apple)', () => {
     expect(await screen.findByText('The terms changed. Please review them again.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('eligibility-sign-out'));
     await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
-  });
-});
-
-describe('signed in', () => {
-  test('shows the account and signs out here or everywhere', async () => {
-    await startSession(session());
-    mocked.signOut.mockResolvedValue(undefined);
-    await render(<SignedInScreen />, { wrapper });
-    expect(screen.getByText('You’re in.')).toBeOnTheScreen();
-    expect(screen.getByTestId('signed-in-email')).toHaveTextContent(/ada@example\.com/);
-    await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/profile');
-    await fireEvent.press(screen.getByTestId('sign-out-everywhere'));
-    await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
-    expect(mocked.signOut).toHaveBeenCalledWith(true);
   });
 });

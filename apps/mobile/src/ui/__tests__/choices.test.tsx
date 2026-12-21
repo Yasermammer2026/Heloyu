@@ -1,5 +1,5 @@
 import { color, palette } from '@heloyu/design-tokens';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { GraduationCap, Mic } from '../icons';
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
@@ -42,6 +42,20 @@ describe('Chip', () => {
     const chip = screen.getByRole('checkbox', { name: 'Music' });
     expect(chip).toHaveStyle({ minHeight: 40 });
     expect(chip.props.hitSlop.top + chip.props.hitSlop.bottom + 40).toBeGreaterThanOrEqual(48);
+  });
+
+  test('a selected pill shows a check, so the state does not rely on colour alone', async () => {
+    await render(
+      <>
+        <Chip label="Food" selected testID="food" />
+        <Chip label="Film" selected={false} testID="film" />
+        <Chip label="Campus" selected icon={GraduationCap} testID="campus" />
+      </>,
+    );
+    expect(within(screen.getByTestId('food')).getByTestId('chip-check')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('film')).queryByTestId('chip-check')).toBeNull();
+    // A chip with its own icon keeps the icon instead.
+    expect(within(screen.getByTestId('campus')).queryByTestId('chip-check')).toBeNull();
   });
 
   test('bubble chips are 48 dp with a speech-bubble tail and an icon', async () => {

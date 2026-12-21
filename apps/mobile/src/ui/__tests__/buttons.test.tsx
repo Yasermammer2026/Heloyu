@@ -8,6 +8,36 @@ import { Button } from '../button';
 import { IconButton } from '../icon-button';
 
 describe('Button', () => {
+  test('disabled keeps its shape on sand with readable text, and is announced as disabled', async () => {
+    const onPress = jest.fn();
+    await render(
+      <>
+        <Button label="Send code" disabled onPress={onPress} />
+        <Button label="Resend" variant="ghost" disabled />
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Send code' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveStyle({ backgroundColor: color.disabledSurface });
+    expect(button).not.toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByText('Send code')).toHaveStyle({ color: color.disabledText });
+    expect(screen.getByText('Resend')).toHaveStyle({ color: color.disabledText });
+    await fireEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  test('press feedback scales the button and passes press-in/out to the caller', async () => {
+    const onPressIn = jest.fn();
+    const onPressOut = jest.fn();
+    await render(<Button label="Next" onPressIn={onPressIn} onPressOut={onPressOut} />);
+    const button = screen.getByRole('button', { name: 'Next' });
+    expect(button).toHaveStyle({ transform: [{ scale: 1 }] });
+    await fireEvent(button, 'pressIn');
+    await fireEvent(button, 'pressOut');
+    expect(onPressIn).toHaveBeenCalledTimes(1);
+    expect(onPressOut).toHaveBeenCalledTimes(1);
+  });
+
   test('is a named button that calls onPress', async () => {
     const onPress = jest.fn();
     await render(<Button label="Meet someone" variant="you" onPress={onPress} />);

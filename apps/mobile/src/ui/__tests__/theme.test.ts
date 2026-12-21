@@ -13,8 +13,8 @@ test('fontFamily picks the face by weight and script', () => {
 });
 
 test('Arabic lines are taller than Latin lines at the same size', () => {
-  expect(lineHeight('body', 'latin')).toBe(22);
-  expect(lineHeight('body', 'arabic')).toBe(28);
+  expect(lineHeight('body', 'latin')).toBe(24);
+  expect(lineHeight('body', 'arabic')).toBe(30);
   expect(lineHeight('display', 'arabic')).toBeGreaterThan(lineHeight('display', 'latin'));
 });
 

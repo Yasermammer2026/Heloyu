@@ -20,7 +20,12 @@ tags: [screenshots]
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'You.re in\.'
+      HOME: 'Introductions open soon'
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 20000
+- takeScreenshot: home-en
 - tapOn:
     id: open-profile
 - extendedWaitUntil:
@@ -79,7 +84,12 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only
-      HOME: 'أنت معنا\.'
+      HOME: 'التعارف يبدأ قريبًا'
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 20000
+- takeScreenshot: home-ar
 - tapOn:
     id: open-profile
 - extendedWaitUntil:

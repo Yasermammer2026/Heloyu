@@ -1,4 +1,4 @@
-import { color, size, space } from '@heloyu/design-tokens';
+import { color, elevation, size, space } from '@heloyu/design-tokens';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from './text';
@@ -77,6 +77,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: space.sm,
   },
-  selected: { backgroundColor: color.surface },
+  // The chosen segment lifts off the sand track (refinement 2026-12).
+  selected: {
+    backgroundColor: color.surface,
+    shadowColor: elevation.raised.shadowColor,
+    shadowOpacity: elevation.raised.shadowOpacity,
+    shadowRadius: elevation.raised.shadowRadius,
+    shadowOffset: { width: 0, height: elevation.raised.shadowOffsetY },
+    elevation: elevation.raised.elevation,
+  },
   disabled: { opacity: 0.4 },
 });

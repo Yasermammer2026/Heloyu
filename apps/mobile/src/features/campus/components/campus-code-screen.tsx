@@ -1,4 +1,4 @@
-import { space, tone as tones } from '@heloyu/design-tokens';
+import { color, radius, space, tone as tones } from '@heloyu/design-tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/lib/api';
-import { BidiText, Button, Screen, Text, TextField } from '@/ui';
+import { BidiText, Button, CodeField, Screen, Text } from '@/ui';
 
 import { CAMPUS_KEY, pendingCampus } from '../data';
 import { campusError } from '../errors';
@@ -67,18 +67,18 @@ export function CampusCodeScreen() {
       }
       testID="campus-code-screen">
       <Text>{t('campus.code.body')}</Text>
-      <BidiText text={email} weight={700} testID="campus-code-email" />
-      <TextField
+      <View style={styles.address}>
+        <BidiText text={email} weight={700} testID="campus-code-email" />
+      </View>
+      <CodeField
         label={t('campus.code.label')}
         value={code}
         onChangeText={(value) => {
           setCode(value.replace(/\D/g, '').slice(0, 6));
           setError(null);
         }}
-        keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        maxLength={6}
         error={error ?? undefined}
         testID="campus-code"
       />
@@ -107,5 +107,14 @@ export function CampusCodeScreen() {
 }
 
 const styles = StyleSheet.create({
+  // The address on its own quiet line, so a long one never breaks the sentence above it.
+  address: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    backgroundColor: color.surfaceMuted,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

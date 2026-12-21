@@ -1,9 +1,10 @@
 import { color, size, space, tone as tones, type ToneName } from '@heloyu/design-tokens';
-import type { IconComponent } from './icons';
-import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { Check, type IconComponent } from './icons';
+import { StyleSheet, View, type PressableProps } from 'react-native';
 
 import { Text } from './text';
 import { bubbleCorners, hitSlopFor } from './theme';
+import { AnimatedPressable, usePressFeedback } from './use-press-feedback';
 
 export type ChipProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
@@ -25,18 +26,31 @@ export function Chip({
   role = 'checkbox',
   shape = 'pill',
   disabled = false,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ChipProps) {
   const palette = selected ? tones[tone] : { background: color.surface, foreground: color.text };
   const height = shape === 'bubble' ? size.control : size.chip;
+  const press = usePressFeedback(!disabled);
+  // Selected pills also show a check, so the state never depends on colour alone (WCAG 1.4.1).
+  const showCheck = selected && shape === 'pill' && !Icon;
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       hitSlop={hitSlopFor(height, height)}
-      style={({ pressed }) => [
+      onPressIn={(event) => {
+        press.onPressIn();
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        press.onPressOut();
+        onPressOut?.(event);
+      }}
+      style={[
         styles.base,
         shape === 'bubble' ? [styles.bubble, bubbleCorners('bottomStart', 20)] : styles.pill,
         {
@@ -44,15 +58,20 @@ export function Chip({
           backgroundColor: palette.background,
           borderColor: selected ? palette.background : color.controlBorder,
         },
-        pressed && styles.pressed,
         disabled && styles.disabled,
+        press.style,
       ]}
       {...rest}>
       {Icon ? <Icon color={palette.foreground} size={size.icon} /> : null}
+      {showCheck ? (
+        <View testID="chip-check">
+          <Check color={palette.foreground} size={size.icon - 2} strokeWidth={3} />
+        </View>
+      ) : null}
       <Text variant="label" color={palette.foreground}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -122,13 +141,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: space.xs + space.xxs,
     borderWidth: 1.5,
     paddingHorizontal: space.md,
   },
   pill: { borderRadius: 999 },
   bubble: { flexGrow: 1, paddingHorizontal: space.md },
-  pressed: { opacity: 0.8 },
   disabled: { opacity: 0.4 },
   group: { gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

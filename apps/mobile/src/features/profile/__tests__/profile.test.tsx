@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 
-import { resetSessionForTests, startSession } from '@/features/auth/session';
+import { resetSessionForTests, startSession, useSession } from '@/features/auth/session';
 import { api } from '@/lib/api';
 import { setLanguage } from '@/providers/i18n';
 import { switchToArabic } from '@/test-support/rtl';
@@ -32,6 +32,7 @@ jest.mock('@/lib/api', () => ({
     deletePhoto: jest.fn(),
     blocks: jest.fn(),
     requestDeletion: jest.fn(),
+    signOut: jest.fn(),
   },
 }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
@@ -383,5 +384,23 @@ describe('privacy and safety rows (V3 p. 27)', () => {
     await switchToArabic();
     await show(<ProfileScreen />);
     expect(await screen.findByTestId('row-delete')).toHaveTextContent(/حذف الحساب/);
+  });
+});
+
+describe('signing out (moved here from the old home placeholder)', () => {
+  test('signs out on this device', async () => {
+    mocked.signOut.mockResolvedValue(undefined);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('sign-out'));
+    await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
+    expect(mocked.signOut).toHaveBeenCalledWith(false);
+  });
+
+  test('signs out on every device', async () => {
+    mocked.signOut.mockResolvedValue(undefined);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign out on all devices' }));
+    await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
+    expect(mocked.signOut).toHaveBeenCalledWith(true);
   });
 });

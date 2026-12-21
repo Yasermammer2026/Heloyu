@@ -64,7 +64,7 @@ tags: [journey]
 - tapOn:
     id: campus-done
 - extendedWaitUntil:
-    visible: 'You.re in\.'
+    visible: 'Introductions open soon'
     timeout: 30000
 # Profile: show Age to matches, and see it in the match preview.
 - tapOn:

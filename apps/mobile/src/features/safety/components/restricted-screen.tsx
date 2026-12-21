@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { endSession, updateAccount } from '@/features/auth/public';
 import { api } from '@/lib/api';
 import { Button, Card, Screen, ScreenState, Text, TextField } from '@/ui';
+import { PauseArt } from '@/ui/illustrations';
 import { LifeBuoy, LogOut } from '@/ui/icons';
 
 import { useAppeal, useRestriction } from '../data';
@@ -106,6 +107,7 @@ export function RestrictedScreen() {
       headerColor={tones.you.background}
       testID="restricted-screen">
       <View style={styles.body}>
+        <PauseArt width={160} testID="restricted-art" />
         {body}
         <Button
           label={t('safety.restricted.support')}

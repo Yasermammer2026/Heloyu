@@ -10,6 +10,7 @@ appId: com.heloyu.app
 - tapOn:
     id: sign-up-email
 - inputText: ${EMAIL}
+- hideKeyboard # on small screens the keyboard covers the next field
 - tapOn:
     id: sign-up-password
 - inputText: correct horse battery
@@ -36,5 +37,13 @@ appId: com.heloyu.app
 - tapOn:
     id: sign-up-submit
 - extendedWaitUntil:
-    visible: ${TITLE}
+    visible:
+      id: verify-screen
     timeout: 30000
+# On a short screen the focused code field scrolls the title above the keyboard; scroll back to check it
+# (immediate when the title is already on screen, and still fails if the title is wrong).
+- hideKeyboard
+- scrollUntilVisible:
+    element: ${TITLE}
+    direction: UP
+    timeout: 20000

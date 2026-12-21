@@ -16,6 +16,7 @@ tags: [design-system, i18n, rtl]
     visible: 'Design system'
     timeout: 20000
 - assertVisible: 'Bold to call\.'
+- takeScreenshot: design-system-top-en
 
 # Choices respond: the Music chip (scroll until the "Comfortable with" control below it appears).
 - scrollUntilVisible:
@@ -29,6 +30,7 @@ tags: [design-system, i18n, rtl]
 - assertVisible:
     id: showcase-interests-music
     checked: true
+- takeScreenshot: design-system-choices-en
 
 # Toggle: Spark (the 18+ checkbox sits directly below it).
 - scrollUntilVisible:
@@ -65,6 +67,7 @@ tags: [design-system, i18n, rtl]
 - tapOn:
     id: showcase-open-sheet
 - assertVisible: 'Who sees this line\?'
+- takeScreenshot: design-system-sheet-en
 - tapOn:
     id: showcase-sheet-hidden
 - assertNotVisible: 'Who sees this line\?'
@@ -100,6 +103,7 @@ tags: [design-system, i18n, rtl]
     visible: 'نظام التصميم'
     timeout: 20000
 - assertVisible: 'عريض للنداء\.'
+- takeScreenshot: design-system-top-ar
 # Chat prompts in Arabic (scroll until the next question, below the "Dublin" answer, appears).
 - scrollUntilVisible:
     element: 'لماذا العربية؟'
@@ -109,6 +113,7 @@ tags: [design-system, i18n, rtl]
 - assertVisible: 'أين موطنك؟'
 # BidiText wraps user content in Unicode isolates (U+2068 … U+2069), so allow them around the exact word.
 - assertVisible: '\u2068?دبلن\u2069?'
+- takeScreenshot: design-system-chat-ar
 
 # Back to English for the next flow.
 - back
