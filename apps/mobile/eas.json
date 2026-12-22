@@ -1,0 +1,21 @@
+{
+  "cli": {
+    "version": ">= 28.5.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "node": "24.24.0",
+      "pnpm": "10.34.10",
+      "autoIncrement": true,
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://heloyu-dev.tail7bfc7a.ts.net"
+      }
+    }
+  }
+}

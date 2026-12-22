@@ -56,6 +56,18 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d2803227-82b0-45d4-a9c7-8abfe9aac5eb"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d2803227-82b0-45d4-a9c7-8abfe9aac5eb"
+      }
+    },
+    "owner": "yaser2001"
   }
 }
