@@ -190,7 +190,13 @@ test('campus calls use their paths, bodies and the bearer token', async () => {
 
 test('profile and settings calls use their paths, bodies and the bearer token', async () => {
   const lines = [{ field: 'age', value: '29', visibility: 'hidden' }];
-  const profile = { display_name: 'Lina', active_language: null, photo: null, lines };
+  const profile = {
+    display_name: 'Lina',
+    active_language: null,
+    photo: null,
+    photo_visibility: 'hidden',
+    lines,
+  };
   const settings = {
     matching_paused: true,
     spark: false,
@@ -210,7 +216,7 @@ test('profile and settings calls use their paths, bodies and the bearer token', 
   const { calls, fetchSpy } = recorder(
     json(200, profile),
     json(200, profile),
-    json(200, { viewer: 'close', display_name: 'Lina', lines: [] }),
+    json(200, { viewer: 'close', display_name: 'Lina', photo_shown: false, lines: [] }),
     json(200, settings),
     json(200, settings),
     json(200, { width: 540, height: 1080, updated_at: '2026-12-20T10:00:00Z' }),
@@ -253,6 +259,62 @@ test('profile and settings calls use their paths, bodies and the bearer token', 
       ['PUT', '/v1/me/photo', form],
       ['GET', '/v1/me/photo', null],
       ['DELETE', '/v1/me/photo', null],
+    ],
+  );
+  assert.ok(
+    calls.every((call) => (call.init?.headers as Record<string, string>).Authorization === 'Bearer token'),
+  );
+});
+
+test('questions: read, save with a revision, and remove with the revision in the query', async () => {
+  const answer = { question: 'about_you', state: 'answered', text: 'Quiet', choices: [], revision: 2 };
+  const questions = {
+    version: 1,
+    questions: [{ code: 'about_you', kind: 'text', choices: [], max_choices: 1, max_chars: 280 }],
+    answers: [answer],
+    ready_for_matching: false,
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, questions),
+    json(200, answer),
+    new Response(null, { status: 204 }),
+    json(409, { error: { code: 'answer_changed', message: 'Changed.', request_id: 'r1' } }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.questions()).answers[0]?.revision, 2);
+  assert.equal(
+    (await client.saveAnswer('about_you', { state: 'answered', text: 'Quiet', revision: 1 })).revision,
+    2,
+  );
+  assert.equal(await client.removeAnswer('about_you', 2), undefined);
+  await assert.rejects(
+    client.saveAnswer('talk_style', { state: 'not_sure', revision: 0 }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.status, 409);
+      assert.equal(error.code, 'answer_changed');
+      return true;
+    },
+  );
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/me/questions', null],
+      [
+        'PUT',
+        '/v1/me/questions/about_you',
+        JSON.stringify({ state: 'answered', text: 'Quiet', revision: 1 }),
+      ],
+      ['DELETE', '/v1/me/questions/about_you?revision=2', null],
+      ['PUT', '/v1/me/questions/talk_style', JSON.stringify({ state: 'not_sure', revision: 0 })],
     ],
   );
   assert.ok(

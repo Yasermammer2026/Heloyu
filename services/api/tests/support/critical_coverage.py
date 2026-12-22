@@ -17,6 +17,7 @@ CRITICAL: dict[str, tuple[str, ...]] = {
     "authentication": ("core/auth.py", "modules/auth/", "integrations/auth_provider/"),
     "accounts and eligibility": ("modules/accounts/",),
     "profiles, visibility, settings and consent": ("modules/profiles/", "modules/media/"),
+    "questions about you (private answers)": ("modules/questions/",),
     "waiting lists and contact consent": ("modules/languages/service.py", "modules/languages/router.py"),
     "campus membership and invites": ("modules/universities/service.py", "modules/universities/router.py"),
     "safety: blocks, reports, cases, restrictions, appeals": ("modules/safety/",),

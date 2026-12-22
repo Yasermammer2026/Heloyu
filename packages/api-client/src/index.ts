@@ -202,15 +202,64 @@ export const myProfileSchema = z.object({
   display_name: z.string().nullable(),
   active_language: catalogueLanguageSchema.nullable(),
   photo: photoSchema.nullable(),
+  /** Who sees the photo (Phase 4); Hidden until the owner chooses. */
+  photo_visibility: visibilityTierSchema,
   lines: z.array(profileLineSchema),
 });
 export type MyProfile = z.infer<typeof myProfileSchema>;
 export const previewSchema = z.object({
   viewer: z.enum(['match', 'close']),
   display_name: z.string().nullable(),
+  photo_shown: z.boolean(),
   lines: z.array(profileLineSchema),
 });
 export type Preview = z.infer<typeof previewSchema>;
+/** Everything with a tier: the text lines and the photo. */
+export type VisibilityField = LineField | 'photo';
+
+// --- Questions about you (4.1) ---
+export const questionCodeSchema = z.enum([
+  'about_you',
+  'talk_style',
+  'enjoy_talking',
+  'partner_qualities',
+  'motivation',
+  'frequency',
+]);
+export type QuestionCode = z.infer<typeof questionCodeSchema>;
+export const answerStateSchema = z.enum(['draft', 'answered', 'not_sure']);
+export type AnswerState = z.infer<typeof answerStateSchema>;
+export const questionSchema = z.object({
+  code: questionCodeSchema,
+  kind: z.enum(['text', 'choice', 'multi']),
+  choices: z.array(z.string()),
+  max_choices: z.number().int(),
+  max_chars: z.number().int(),
+});
+export type Question = z.infer<typeof questionSchema>;
+export const answerSchema = z.object({
+  question: questionCodeSchema,
+  state: answerStateSchema,
+  text: z.string().nullable(),
+  choices: z.array(z.string()),
+  revision: z.number().int(),
+});
+export type Answer = z.infer<typeof answerSchema>;
+export const questionsSchema = z.object({
+  version: z.number().int(),
+  questions: z.array(questionSchema),
+  answers: z.array(answerSchema),
+  ready_for_matching: z.boolean(),
+});
+export type Questions = z.infer<typeof questionsSchema>;
+export type AnswerBody = {
+  state: AnswerState;
+  text?: string | null;
+  choices?: string[];
+  /** The revision this write replaces; 0 for a first answer. A stale one fails with 409 `answer_changed`. */
+  revision: number;
+};
+
 export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
 export type QuietHours = z.infer<typeof quietHoursSchema>;
 export const notificationsSchema = z.object({
@@ -448,6 +497,9 @@ export const endpoints = {
   setVisibility: { method: 'put', path: '/v1/me/visibility/{field}', status: 200, response: myProfileSchema },
   previewProfile: { method: 'get', path: '/v1/me/profile/preview', status: 200, response: previewSchema },
   settings: { method: 'get', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  questions: { method: 'get', path: '/v1/me/questions', status: 200, response: questionsSchema },
+  saveAnswer: { method: 'put', path: '/v1/me/questions/{code}', status: 200, response: answerSchema },
+  removeAnswer: { method: 'delete', path: '/v1/me/questions/{code}', status: 204, response: null },
   updateSettings: { method: 'patch', path: '/v1/me/settings', status: 200, response: settingsSchema },
   uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
   photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
@@ -743,7 +795,7 @@ export function createApiClient({
       call('post', e.verifyCampusCode.path, campusSchema, { body: { code }, auth: true }),
     leaveCampus: () => call<undefined>('delete', e.leaveCampus.path, null, { auth: true }),
     myProfile: () => call('get', e.myProfile.path, myProfileSchema, { auth: true }),
-    setVisibility: (field: LineField, visibility: VisibilityTier) =>
+    setVisibility: (field: VisibilityField, visibility: VisibilityTier) =>
       call('put', e.setVisibility.path.replace('{field}', field), myProfileSchema, {
         body: { visibility },
         auth: true,
@@ -751,6 +803,14 @@ export function createApiClient({
     previewProfile: (viewer: 'match' | 'close') =>
       call('get', e.previewProfile.path, previewSchema, { query: { as: viewer }, auth: true }),
     settings: () => call('get', e.settings.path, settingsSchema, { auth: true }),
+    questions: () => call('get', e.questions.path, questionsSchema, { auth: true }),
+    saveAnswer: (code: QuestionCode, body: AnswerBody) =>
+      call('put', e.saveAnswer.path.replace('{code}', code), answerSchema, { body, auth: true }),
+    removeAnswer: (code: QuestionCode, revision: number) =>
+      call<undefined>('delete', e.removeAnswer.path.replace('{code}', code), null, {
+        query: { revision: String(revision) },
+        auth: true,
+      }),
     updateSettings: (body: SettingsBody) =>
       call('patch', e.updateSettings.path, settingsSchema, { body, auth: true }),
     /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */

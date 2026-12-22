@@ -2855,6 +2855,287 @@
         }
       }
     },
+    "/v1/me/questions": {
+      "get": {
+        "tags": ["questions"],
+        "summary": "Read Questions",
+        "description": "The questions about you, your answers and whether you are ready for matching. Only you see them.",
+        "operationId": "read_questions_v1_me_questions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/questions/{code}": {
+      "put": {
+        "tags": ["questions"],
+        "summary": "Put Answer",
+        "description": "Save one answer, \"Not sure yet\" or a draft. 409 `answer_changed` if `revision` is out of date.",
+        "operationId": "put_answer_v1_me_questions__code__put",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["questions"],
+        "summary": "Delete Answer",
+        "description": "Remove one answer. You are then not ready for matching until you answer it again.",
+        "operationId": "delete_answer_v1_me_questions__code__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The revision you last read.",
+              "title": "Revision"
+            },
+            "description": "The revision you last read."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/v1/me/photo": {
       "get": {
         "tags": ["profile"],
@@ -8917,6 +9198,91 @@
         "required": ["id", "reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "AdminRestrictionOut"
       },
+      "AnswerIn": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["draft", "answered", "not_sure"],
+            "title": "State"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Choices"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "The revision this write replaces; 0 for a first answer."
+          }
+        },
+        "type": "object",
+        "required": ["state", "revision"],
+        "title": "AnswerIn"
+      },
+      "AnswerOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "enum": [
+              "about_you",
+              "talk_style",
+              "enjoy_talking",
+              "partner_qualities",
+              "motivation",
+              "frequency"
+            ],
+            "title": "Question"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "answered", "not_sure"],
+            "title": "State"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Send it back with the next write of this answer."
+          }
+        },
+        "type": "object",
+        "required": ["question", "state", "text", "choices", "revision"],
+        "title": "AnswerOut"
+      },
       "AppealAdminOut": {
         "properties": {
           "id": {
@@ -10333,6 +10699,12 @@
               }
             ]
           },
+          "photo_visibility": {
+            "type": "string",
+            "enum": ["hidden", "matches", "close"],
+            "title": "Photo Visibility",
+            "description": "Who sees the photo; Hidden until the owner chooses."
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/ProfileLineOut"
@@ -10342,7 +10714,7 @@
           }
         },
         "type": "object",
-        "required": ["display_name", "active_language", "photo", "lines"],
+        "required": ["display_name", "active_language", "photo", "photo_visibility", "lines"],
         "title": "MyProfileOut",
         "description": "The owner's own view (V3 p. 27): every line with who sees it."
       },
@@ -10710,6 +11082,11 @@
             ],
             "title": "Display Name"
           },
+          "photo_shown": {
+            "type": "boolean",
+            "title": "Photo Shown",
+            "description": "Whether this viewer would see the photo."
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/ProfileLineOut"
@@ -10719,7 +11096,7 @@
           }
         },
         "type": "object",
-        "required": ["viewer", "display_name", "lines"],
+        "required": ["viewer", "display_name", "photo_shown", "lines"],
         "title": "PreviewOut",
         "description": "What a match, or someone close, would see. Phase 3 has no relationships, so this is a preview."
       },
@@ -10903,6 +11280,75 @@
           "gender"
         ],
         "title": "ProfileOut"
+      },
+      "QuestionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "about_you",
+              "talk_style",
+              "enjoy_talking",
+              "partner_qualities",
+              "motivation",
+              "frequency"
+            ],
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["text", "choice", "multi"],
+            "title": "Kind"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "max_choices": {
+            "type": "integer",
+            "title": "Max Choices"
+          },
+          "max_chars": {
+            "type": "integer",
+            "title": "Max Chars"
+          }
+        },
+        "type": "object",
+        "required": ["code", "kind", "choices", "max_choices", "max_chars"],
+        "title": "QuestionOut"
+      },
+      "QuestionsOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "ready_for_matching": {
+            "type": "boolean",
+            "title": "Ready For Matching",
+            "description": "Onboarding done and every question answered or 'Not sure yet'. Drafts don't count."
+          }
+        },
+        "type": "object",
+        "required": ["version", "questions", "answers", "ready_for_matching"],
+        "title": "QuestionsOut"
       },
       "QuietHours": {
         "properties": {

@@ -125,6 +125,9 @@ class MyProfileOut(BaseModel):
     display_name: str | None
     active_language: LanguageOut | None
     photo: PhotoOut | None
+    photo_visibility: VisibilityTier = Field(
+        description="Who sees the photo; Hidden until the owner chooses."
+    )
     lines: list[ProfileLineOut]
 
 
@@ -138,6 +141,7 @@ class PreviewOut(BaseModel):
 
     viewer: Literal["match", "close"]
     display_name: str | None
+    photo_shown: bool = Field(description="Whether this viewer would see the photo.")
     lines: list[ProfileLineOut]
 
 

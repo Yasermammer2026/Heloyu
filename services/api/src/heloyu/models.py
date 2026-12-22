@@ -6,6 +6,7 @@ from heloyu.modules.languages import models as languages_models
 from heloyu.modules.media import models as media_models
 from heloyu.modules.privacy import models as privacy_models
 from heloyu.modules.profiles import models as profiles_models
+from heloyu.modules.questions import models as questions_models
 from heloyu.modules.safety import models as safety_models
 from heloyu.modules.staff import models as staff_models
 from heloyu.modules.universities import models as universities_models
@@ -17,6 +18,7 @@ __all__ = [
     "media_models",
     "privacy_models",
     "profiles_models",
+    "questions_models",
     "safety_models",
     "staff_models",
     "universities_models",

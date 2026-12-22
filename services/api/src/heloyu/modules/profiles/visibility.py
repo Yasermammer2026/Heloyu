@@ -7,6 +7,9 @@
 A block overrides every tier both ways. Relationships arrive in Phase 4, so until then everyone but the
 owner is a stranger and sees nothing ("Invisible until you're matched", V3 p. 7). Gender is never a
 profile line: it exists only for the "Comfortable with" preference.
+
+The photo has its own tier (Phase 4, brief §2.2), Hidden by default: photos uploaded before people were
+asked stay Hidden until their owner chooses. It is not a text line, so it is not in `FIELDS`.
 """
 
 import enum
@@ -30,7 +33,11 @@ DEFAULTS: dict[str, Tier] = {
     "age": Tier.HIDDEN,
     "three_words": Tier.MATCHES,
     "university": Tier.MATCHES,
+    "photo": Tier.HIDDEN,
 }
+PHOTO = "photo"
+# Everything that has a tier: the text lines and the photo.
+SETTABLE: tuple[str, ...] = (*FIELDS, PHOTO)
 
 Relationship = Literal["self", "close", "match", "none"]
 
@@ -72,6 +79,12 @@ def visible_lines(
     return {
         field: value for field in FIELDS if (value := values.get(field)) and tier_of(tiers, field) in readable
     }
+
+
+def photo_visible(tiers: dict[str, str], relationship: Relationship, *, blocked: bool = False) -> bool:
+    if blocked and relationship != "self":
+        return False
+    return tier_of(tiers, PHOTO) in _READS[relationship]
 
 
 def age_on(birth: date, today: date) -> int:

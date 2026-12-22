@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from heloyu.infrastructure.db import Base
 from heloyu.infrastructure.models import created_at, updated_at, uuid_pk
 from heloyu.modules.languages.levels import LEVELS
-from heloyu.modules.profiles.visibility import FIELDS as VISIBILITY_FIELDS
+from heloyu.modules.profiles.visibility import SETTABLE as VISIBILITY_FIELDS
 
 MODES = ("text", "voice", "video")
 FORMATS = ("partner", "circle")

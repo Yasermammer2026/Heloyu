@@ -12,7 +12,6 @@ import json
 import uuid
 import zipfile
 from datetime import timedelta
-from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -23,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from heloyu.core.config import Settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.infrastructure.storage import get_storage
-from heloyu.integrations.auth_provider import get_auth_provider
 from heloyu.modules.accounts.models import AccountStatus, User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.media.models import MediaObject
@@ -34,6 +32,7 @@ from heloyu.modules.safety import service as safety
 from heloyu.modules.safety.models import Block, CaseStatus, ModerationCase, Report, ReportCategory
 from tests.support.accounts import PASSWORD, bearer
 from tests.support.onboarding import onboarded
+from tests.support.privacy import sweep
 
 pytestmark = [pytest.mark.integration, pytest.mark.covers("privacy")]
 
@@ -42,15 +41,6 @@ def png() -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (8, 8), "teal").save(out, "PNG")
     return out.getvalue()
-
-
-async def sweep(engine: AsyncEngine, settings: Settings, now: Any = None) -> dict[str, int]:
-    provider = get_auth_provider()
-    try:
-        async with AsyncSession(engine, expire_on_commit=False) as db:
-            return await privacy.sweep(db, get_storage(), provider, settings, now=now)
-    finally:
-        await provider.aclose()
 
 
 # --- consents -------------------------------------------------------------------------------------

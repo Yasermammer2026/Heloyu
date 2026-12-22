@@ -13,6 +13,7 @@ from heloyu.modules.languages.router import router as languages_router
 from heloyu.modules.media.router import router as media_router
 from heloyu.modules.privacy.router import router as privacy_router
 from heloyu.modules.profiles.router import router as profiles_router
+from heloyu.modules.questions.router import router as questions_router
 from heloyu.modules.safety.fictional import router as fictional_router
 from heloyu.modules.safety.router import router as safety_router
 from heloyu.modules.staff.router import router as staff_router
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(accounts_router)
     app.include_router(languages_router)
     app.include_router(profiles_router)
+    app.include_router(questions_router)
     app.include_router(media_router)
     app.include_router(universities_router)
     app.include_router(safety_router)

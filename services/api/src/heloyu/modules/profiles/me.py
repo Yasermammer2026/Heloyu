@@ -28,7 +28,17 @@ from heloyu.modules.profiles.schemas import (
     SettingsIn,
     SettingsOut,
 )
-from heloyu.modules.profiles.visibility import FIELDS, Relationship, Tier, age_on, tier_of, visible_lines
+from heloyu.modules.profiles.visibility import (
+    FIELDS,
+    PHOTO,
+    SETTABLE,
+    Relationship,
+    Tier,
+    age_on,
+    photo_visible,
+    tier_of,
+    visible_lines,
+)
 from heloyu.modules.universities import service as campus
 
 NOTIFICATIONS = {
@@ -71,6 +81,7 @@ async def my_profile(session: AsyncSession, user: User, locale: str) -> MyProfil
         display_name=profile.display_name if profile else None,
         active_language=active,
         photo=media.photo_out(await media.current_photo(session, user.id)),
+        photo_visibility=tier_of(tiers, PHOTO).value,
         lines=[
             ProfileLineOut(field=field, value=values[field], visibility=tier_of(tiers, field).value)
             for field in FIELDS
@@ -79,7 +90,7 @@ async def my_profile(session: AsyncSession, user: User, locale: str) -> MyProfil
 
 
 async def set_visibility(session: AsyncSession, user: User, field: str, tier: str) -> None:
-    if field not in FIELDS:
+    if field not in SETTABLE:
         raise AppError(404, "unknown_field", "There is no such profile line.")
     row = await session.get(FieldVisibility, (user.id, field))
     if row is None:
@@ -97,6 +108,7 @@ async def preview(session: AsyncSession, user: User, viewer: Relationship) -> Pr
     return PreviewOut(
         viewer=viewer,
         display_name=profile.display_name if profile else None,
+        photo_shown=photo_visible(tiers, viewer) and await media.current_photo(session, user.id) is not None,
         lines=[
             ProfileLineOut(field=field, value=value, visibility=tier_of(tiers, field).value)
             for field, value in shown.items()

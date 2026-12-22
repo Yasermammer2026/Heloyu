@@ -21,6 +21,7 @@ from heloyu.modules.profiles.models import (
     UserLanguage,
     UserSettings,
 )
+from heloyu.modules.questions.models import ProfileAnswer
 from heloyu.modules.safety.models import (
     Appeal,
     Block,
@@ -61,6 +62,7 @@ OWNED: tuple[Owned, ...] = (
     Owned(Preferences, "user_id"),
     Owned(FieldVisibility, "user_id"),
     Owned(UserSettings, "user_id"),
+    Owned(ProfileAnswer, "user_id"),
     Owned(WaitlistEntry, "user_id"),
     Owned(ConsentRecord, "user_id"),  # after the waiting list, which points at its consent
     Owned(UniversityMembership, "user_id", exclude=frozenset({"email_hash"})),

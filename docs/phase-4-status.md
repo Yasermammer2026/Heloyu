@@ -9,19 +9,19 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 
 ## Milestones
 
-| Slice                          | Status | Requirements                           | Notes              |
-| ------------------------------ | ------ | -------------------------------------- | ------------------ |
-| Setup and baseline             | 🟡     | —                                      |                    |
-| 4.0 Faster tests               | ✅     | TST-*                                  |                    |
-| UI foundation (§5.7 steps 1–2) | ⏳     | UX-*                                   |                    |
-| 4.1 Questions about you        | ⏳     | ACC-13, ACC-14, ACC-10 (part)          |                    |
-| 4.2 Optional AI profile        | ⏳     | MAT-12, MAT-13, AI-S02–S10 (part)      |                    |
-| 4.3 Matching engine            | ⏳     | MAT-04–06, MAT-13, MAT-14              |                    |
-| 4.4 Partner introductions      | ⏳     | MAT-01, MAT-02, MAT-07–10              |                    |
-| 4.5 Circles                    | ⏳     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 |                    |
-| 4.6 Rooms                      | ⏳     | CIR-01–05, ACC-10, SAF-02              |                    |
-| 4.8 Test people (local only)   | ⏳     | —                                      | built with 4.4–4.6 |
-| 4.7 Quality and release gate   | ⏳     | REL-_, TST-_                           |                    |
+| Slice                          | Status | Requirements                           | Notes                          |
+| ------------------------------ | ------ | -------------------------------------- | ------------------------------ |
+| Setup and baseline             | 🟡     | —                                      |                                |
+| 4.0 Faster tests               | ✅     | TST-*                                  |                                |
+| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen |
+| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                |
+| 4.2 Optional AI profile        | ⏳     | MAT-12, MAT-13, AI-S02–S10 (part)      |                                |
+| 4.3 Matching engine            | ⏳     | MAT-04–06, MAT-13, MAT-14              |                                |
+| 4.4 Partner introductions      | ⏳     | MAT-01, MAT-02, MAT-07–10              |                                |
+| 4.5 Circles                    | ⏳     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 |                                |
+| 4.6 Rooms                      | ⏳     | CIR-01–05, ACC-10, SAF-02              |                                |
+| 4.8 Test people (local only)   | ⏳     | —                                      | built with 4.4–4.6             |
+| 4.7 Quality and release gate   | ⏳     | REL-_, TST-_                           |                                |
 
 ## Baseline (before any Phase 4 change)
 
@@ -93,5 +93,64 @@ Commits `b4138ef` (code) and the docs commit after it. Details and timings in [t
    - Four deliberate faults each failed `make test-changed`. The first mobile fault picked turned out to be a no-op (React Native swaps left/right in Arabic), so a real one was used.
 
 **Not done:** rerunning the old flows on the same fresh emulator for a fair "before" time, because the host had under 3 GB free and the preflight refused. The "before" times are therefore from the 2026-12-21 release gate.
+
+**Found later (2026-12-22):** the test OAuth provider holds one "next identity" slot, so parallel workers could take each other's identity (3 failures in one `make check`). Each sign-in now holds a host-wide file lock from queuing to hand-out (`tests/support/oauth.py`, regression test `tests/unit/test_oauth_support.py`). Commit `e255869`.
+
+### UI foundation (§5.7 steps 1–2)
+
+Commit `d6005c9`.
+
+1. ✅ Bricolage Grotesque 800 for Latin `display`, `title`, `headline`; Figtree and IBM Plex Sans Arabic unchanged. It is a JS-and-font package loaded by the existing expo-font, so no native change (`app.json` untouched). Tests: `theme.test.ts`, `text.test.tsx`, `hooks.test.tsx`.
+2. ✅ New `@/ui` components with tests (`src/ui/__tests__/people.test.tsx`, 19): PersonBubble and TestLabel, HelloBubble, ChoicePair, PairHero, WaitingRings, CircleSeats, FloatingNavBar. They cover names for screen readers, the Arabic layout, reduced motion, 48 dp targets, a badge only for a real count, and stacking with large text.
+3. ✅ Animations that start on their own wait for the OS reduce-motion answer (`useMotionAllowed`, `useReduceMotionSetting`). The old hook answered "motion is fine" on the first frame, so an entrance could start for someone who had asked for less motion.
+4. ✅ Tokens: peach tone, person-tone order, `navInactive`; contrast pairs for the ink bar and every person tone, all ≥ 4.5:1.
+5. ✅ Showcase section "Introductions and circles" (EN/AR) with a test.
+6. 🟡 The dev state gallery is built screen by screen as each Phase 4 screen arrives.
+
+`make check` passed fresh: 2 min 36 s; backend 577, mobile 408; coverage 96.96%.
+
+### 4.1 Questions about you (ACC-13, ACC-14; brief §2.1, §2.2, §2.9, §5.8)
+
+**Decisions (code over brief where they differ):**
+
+- Six questions, in a fixed, versioned catalogue (`modules/questions/catalogue.py`):
+  - `about_you`: free text, describe yourself and how you like to talk;
+  - `talk_style`: listener / balanced / talker;
+  - `enjoy_talking`: free text, with the person's interest chips offered as examples;
+  - `partner_qualities`: free text;
+  - `motivation`: up to 3 of a fixed list;
+  - `frequency`: weekly / a few times a week / daily, stored in the existing `preferences.frequency` (already editable in settings), so it is never asked twice.
+- Reused, not asked again: languages and level, interests, modes, formats, availability, comfort and "Why this language?".
+- Onboarding's server steps (`languages → you → rhythm → promise`) are unchanged, so the installed preview app never meets an unknown step. New clients ask the questions between rhythm and the promise. "Ready for matching" is computed separately, and no account changes status.
+
+**Criteria:**
+
+1. ⏳ `GET /v1/me/questions` returns the catalogue version, each question's kind, choices and limits, the person's answers with their revision numbers, and `ready_for_matching`. Only the owner can read it; there is no staff route.
+2. ⏳ `PUT /v1/me/questions/{code}` saves one answer: answered, `not_sure` (one tap, no text needed) or draft (partial text, never counts). Text is tidied with the profile rules: hidden characters refused, limit 280. Choices must be known, at most 3 for motivation.
+3. ⏳ Revisions: a write names the revision it read. A mismatch, including two devices answering the first time at once, returns 409 `answer_changed`, and nothing is overwritten (proved on separate connections).
+4. ⏳ `DELETE /v1/me/questions/{code}` removes an answer, given the same revision check. The person is then not ready.
+5. ⏳ `ready_for_matching` needs completed onboarding plus every question answered or "Not sure yet". Drafts don't count. An existing account keeps its status and everything else.
+6. ⏳ Privacy:
+   - answers are in the privacy inventory, exported and deleted with the account;
+   - never in logs, including validation errors (a marker-text search over captured logs);
+   - every route has a policy; the new module is in `critical_coverage.py`.
+7. ⏳ Gender (§2.1):
+   - the optional question is offered to everyone, with the line "Only used so people can choose who they feel comfortable with. Never shown.";
+   - choosing "Anyone" no longer clears it;
+   - the rule "someone who doesn't answer isn't matched with people who chose Women or Men" is stated in the app (enforced in 4.3).
+8. ⏳ Photo tier (§2.2): `photo` is a visibility line, Hidden by default, so existing photos stay Hidden. A new upload asks who sees it.
+9. ⏳ Mobile:
+   - the questions flow follows brief §5.3.1 (one question at a time, three example answers, "Not sure yet", saved quietly, offline keeps the text, "Welcome back" on resume);
+   - the onboarding step for new accounts;
+   - a settings route "How we match you" to see, edit and remove answers ("Only you see this.");
+   - EN and AR.
+10. ⏳ §5.8:
+    - quiet hours editable as an hour list in a sheet;
+    - dialect names never cut off.
+11. ⏳ Tests:
+    - backend unit and integration, plus the API contract and client;
+    - mobile Jest;
+    - Maestro `questions` (resume a draft; an existing account completes the questions);
+    - updated onboarding flows.
 
 _Further slices' criteria are added when each slice starts._
