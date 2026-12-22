@@ -177,7 +177,8 @@ async def test_export_links_need_a_ready_export_and_expire(
             select(DataExport).where(DataExport.user_id == uuid.UUID(session["account"]["id"]))
         )
         assert export is not None
-        export.link_expires_at = utcnow() - timedelta(seconds=1)
+        # Margins of minutes, not seconds: this WSL2 host's wall clock was seen stepping back by 5.7 s.
+        export.link_expires_at = utcnow() - timedelta(minutes=10)
         await db.commit()
     assert (await api.get(replaced)).status_code == 404
 
@@ -190,7 +191,7 @@ async def test_export_links_need_a_ready_export_and_expire(
         assert export.storage_key
         key = export.storage_key
     done = await sweep(
-        engine, test_settings, now=utcnow() + timedelta(hours=test_settings.export_ttl_hours, seconds=1)
+        engine, test_settings, now=utcnow() + timedelta(hours=test_settings.export_ttl_hours, minutes=10)
     )
     assert done["exports_expired"] >= 1
     assert await get_storage().get(key) is None

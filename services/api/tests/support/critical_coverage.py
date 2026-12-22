@@ -19,6 +19,7 @@ CRITICAL: dict[str, tuple[str, ...]] = {
     "profiles, visibility, settings and consent": ("modules/profiles/", "modules/media/"),
     "questions about you (private answers)": ("modules/questions/",),
     "optional AI profile help: consent, jobs, stale results": ("modules/enrichment/", "modules/switches/"),
+    "matching: hard filters, ranking, cache": ("modules/matching/",),
     "waiting lists and contact consent": ("modules/languages/service.py", "modules/languages/router.py"),
     "campus membership and invites": ("modules/universities/service.py", "modules/universities/router.py"),
     "safety: blocks, reports, cases, restrictions, appeals": ("modules/safety/",),

@@ -16,7 +16,7 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen |
 | 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                |
 | 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending            |
-| 4.3 Matching engine            | ⏳     | MAT-04–06, MAT-13, MAT-14              |                                |
+| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards            |
 | 4.4 Partner introductions      | ⏳     | MAT-01, MAT-02, MAT-07–10              |                                |
 | 4.5 Circles                    | ⏳     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 |                                |
 | 4.6 Rooms                      | ⏳     | CIR-01–05, ACC-10, SAF-02              |                                |
@@ -197,5 +197,45 @@ Commit `d6005c9`.
 
 - OpenAI's terms, data region and the legal review of the consent text.
 - Abuse-monitoring retention (up to 30 days by default) is stated in the consent text. A zero-data-retention agreement would change it.
+
+## 4.3 Matching engine (MAT-04 to 06, 13, 14, 15)
+
+**What it is:** pure functions in `modules/matching/engine/` (no database, cache or network), a loader that builds the engine's `Person` values from PostgreSQL in bulk (`service.py`), a short Redis cache of ids and scores (`cache.py`), and `search.ranked_for`. There is no API of its own: introductions (4.4) and circles (4.5) call it.
+
+**Criteria** (tests named in brackets):
+
+1. ✅ Hard filters first, both ways, each with a reason code, never relaxed. In this order:
+   - ready (active, every question final) and not fictional with real (4.8 adds the flag);
+   - not paused, and not excluded (blocks either way; 4.4 adds cooldowns and "never again");
+   - target language open, and languages: partners must each help the other; a circle shares a target family;
+   - format wanted by both, and free capacity (4.4 and 4.5 add the counts);
+   - a shared mode, and both people's comfort choice (an unstated gender never meets "women only");
+   - both people's scope: Country uses the self-declared home country; Campus needs a current verified membership at an active university, and a lapsed one is unavailable, never World [unit: 11 filters × 2 directions; integration: block, pause, comfort, scope, closed language, formats, expired campus].
+2. ✅ Ranking with the MAT-06 baseline (language 30, level 20, interests 15, availability 15, commitment 10, communication 10), versioned `rules-2026-12-b` and marked proposed. Goals count with interests; talk style, partner wishes and AI communication tags count with communication [unit].
+3. ✅ A missing or "not sure" answer is left out and the remaining weights are rescaled. It is neither a penalty nor a bonus: a good known answer scores above it and a poor one below it [unit].
+4. ✅ Availability: each person's local windows are converted to UTC for the actual week with their IANA zone, so daylight saving on either side changes the overlap (Dublin and Tokyo across 28 March 2027). Night shifts are handled, and an unknown zone counts as UTC, never "always free" [unit].
+5. ✅ Dialects (brief §2.5): a learner of a parent language (Arabic) may meet a speaker of one of its dialects (Egyptian) at 0.6 against 1.0 for the exact language, ranked below an exact match and labelled `related_dialect`. A learner of a specific dialect only meets speakers of that dialect, never another dialect or the parent. Circles form around one exact target language [unit, integration].
+6. ✅ Reproducible: the same result whatever the input order. Ties go to the longest waiting, then a stable id. Waiting adds at most 3 points over 14 days and never passes a filter [unit, integration].
+7. ✅ Explanations: shared facts only (each other's language or a related dialect, up to 3 shared interests, shared modes, shared times). Never a score, a private answer or an AI tag [unit].
+8. ✅ AI suggestions count only while their consent stands, and removed ones never count. Matching made zero provider calls in a test where any call would fail (MAT-13) [integration].
+9. ✅ Cache:
+   - ids, scores and waiting seconds only; key `match:<rules>:v<vocabulary>:<format>:<user>`, TTL 120 s;
+   - the value carries a digest of the person's own inputs, so a changed preference misses;
+   - `forget` drops entries, a corrupt entry is a miss, and without Redis it computes directly;
+   - `recheck` always reads PostgreSQL: a block after caching is caught [integration].
+10. ✅ Simulator (`python -m heloyu.modules.matching.simulate`): seeded populations of 100, 400 and 1,000 with uneven supply (70% learn Arabic), women-only comfort, night shifts and dialect speakers; baseline compared with a "practical" weighting. Report: [matching-simulation.md](matching-simulation.md) [unit: reproducible, pairs eligible, nobody twice].
+
+**Found and fixed while building 4.3:**
+
+- `test_a_squatted_unconfirmed_email_is_taken_over_by_the_inbox_owner` failed about once in six runs. It took the newest of two e-mails as the owner's code, but two codes sent moments apart over SMTP can arrive in either order. The test now tries the codes in arrival order and requires the owner's device to verify, with any refused code refused as `invalid_code` (10 of 10 runs passed). It's a test fix; the takeover itself was correct.
+- `test_export_links_need_a_ready_export_and_expire` failed once under parallel load. **This host's wall clock steps:** it went back 5.7 s against the monotonic clock within 90 s (measured). The test gave only 1 s of margin past the 24 h TTL. Margins are now 10 minutes, which still tests expired against not expired. Together with the consent fix in 4.2, this is why code compares stored times, and tests never assume the wall clock only moves forward.
+- My first engine let a Levantine speaker "help" an Egyptian learner and mixed dialects in circles, against brief §2.5. Fixed before commit; rules bumped to `rules-2026-12-b`.
+
+**What the simulation shows** (synthetic, not a prediction):
+
+- The match rate is bound by supply, not by weights: with one partner each, Arabic learners can match only as many people as there are Arabic speakers (39% of Arabic learners at 1,000 people, against 100% of English learners).
+- Women-only (55%) and night-shift (56%) people match at about the overall rate (56%), so the filters aren't starving them at these shares.
+- The two weightings match the same number of people. "Practical" gains 2 points of shared hours for 0.4 points of baseline score. Neither is called final (MAT-06).
+- The real levers are supply (the language waiting list and opening languages only with enough speakers) and circles for the oversupplied side.
 
 _Further slices' criteria are added when each slice starts._

@@ -158,6 +158,33 @@ async def ready_for_matching(session: AsyncSession, user: User) -> bool:
     return user.status == AccountStatus.ACTIVE and _complete(await _answers(session, user.id))
 
 
+async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """`ready_for_matching` for many people at once (matching loads candidates in bulk). The same rule:
+    an active account, and every question answered or "Not sure yet", frequency counted from settings."""
+    if not user_ids:
+        return set()
+    active = set(
+        await session.scalars(
+            select(User.id).where(User.id.in_(user_ids), User.status == AccountStatus.ACTIVE)
+        )
+    )
+    done: dict[uuid.UUID, set[str]] = {user_id: set() for user_id in active}
+    rows = await session.execute(
+        select(ProfileAnswer.user_id, ProfileAnswer.question, ProfileAnswer.state).where(
+            ProfileAnswer.user_id.in_(active), ProfileAnswer.state.in_(("answered", "not_sure"))
+        )
+    )
+    for user_id, question, state in rows.all():
+        if not (question == FREQUENCY and state == "answered"):  # an answered frequency lives in settings
+            done[user_id].add(question)
+    for user_id in await session.scalars(
+        select(Preferences.user_id).where(Preferences.user_id.in_(active), Preferences.frequency.is_not(None))
+    ):
+        done[user_id].add(FREQUENCY)
+    codes = {question.code for question in QUESTIONS}
+    return {user_id for user_id, answered in done.items() if codes <= answered}
+
+
 async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
     answers = await _answers(session, user.id)
     return QuestionsOut(

@@ -208,11 +208,19 @@ async def test_a_squatted_unconfirmed_email_is_taken_over_by_the_inbox_owner(api
     await api.post("/v1/auth/register", json=registration(email, binding(), password="squatter password 1"))
     owner_device = binding()
     await api.post("/v1/auth/register", json=registration(email, owner_device))
-    code = (await wait_for_mail(email, count=2))[0].code
-    verified = await api.post(
-        "/v1/auth/verify", json={"email": email, "code": code, "device_binding": owner_device}
-    )
-    assert verified.status_code == 200
+    # Two codes, sent moments apart over SMTP, may arrive in either order: only the owner's latest one
+    # verifies, and the squatter's is refused as an invalid code (never accepted for the owner's device).
+    outcomes = []
+    for mail in await wait_for_mail(email, count=2):
+        verified = await api.post(
+            "/v1/auth/verify", json={"email": email, "code": mail.code, "device_binding": owner_device}
+        )
+        outcomes.append(
+            verified.status_code if verified.status_code == 200 else verified.json()["error"]["code"]
+        )
+        if verified.status_code == 200:
+            break
+    assert outcomes in ([200], ["invalid_code", 200])
     squatter = await api.post("/v1/auth/sign-in", json={"email": email, "password": "squatter password 1"})
     assert squatter.status_code == 401
     await sign_in(api, email)

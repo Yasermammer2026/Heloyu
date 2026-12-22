@@ -1,0 +1,90 @@
+"""Hard filters, checked in both directions (MAT-04). Nothing here is ever relaxed silently: a person who
+wants more people widens their own choices (scope, format) themselves."""
+
+from heloyu.modules.matching.engine.person import Lang, Person
+from heloyu.modules.matching.engine.rules import EXACT_LANGUAGE, RELATED_LANGUAGE
+
+# In this order, so the reason given for a pair is deterministic.
+REASONS = (
+    "self",
+    "not_ready",
+    "fictional",
+    "paused",
+    "excluded",
+    "language_closed",
+    "language",
+    "format",
+    "capacity",
+    "mode",
+    "comfort",
+    "scope",
+)
+
+COMFORT_GENDER = {"women": "woman", "men": "man"}
+
+
+def helps(speaker: Person, learner: Person) -> float:
+    """How well `speaker` can help `learner` with their target: 1 for the exact language; 0.6 when the
+    learner learns a parent language (Arabic) and the speaker speaks one of its dialects (Egyptian);
+    otherwise 0. A learner of a specific dialect is never given another one (brief §2.5)."""
+    target = learner.target
+    if any(spoken.id == target.id for spoken in speaker.spoken):
+        return EXACT_LANGUAGE
+    if any(_dialect_of(spoken, target) for spoken in speaker.spoken):
+        return RELATED_LANGUAGE
+    return 0.0
+
+
+def _dialect_of(spoken: Lang, target: Lang) -> bool:
+    return target.parent_id is None and spoken.parent_id == target.id
+
+
+def _comfortable(person: Person, other: Person) -> bool:
+    wanted = COMFORT_GENDER.get(person.comfortable_with)
+    return wanted is None or other.gender == wanted  # an unknown gender doesn't meet "women only"
+
+
+def _in_scope(person: Person, other: Person) -> bool:
+    if person.scope == "world":
+        return True
+    if person.scope == "country":
+        return person.home_country is not None and person.home_country == other.home_country
+    if person.scope == "campus":  # a person whose membership ended is unavailable, never broadened
+        return person.campus is not None and person.campus == other.campus
+    return False
+
+
+def why_not(a: Person, b: Person, format: str = "partner") -> str | None:
+    """The first hard filter the pair fails for this format, or None when they may be introduced."""
+    if a.id == b.id:
+        return "self"
+    if not (a.ready and b.ready):
+        return "not_ready"
+    if a.fictional != b.fictional:
+        return "fictional"
+    if a.paused or b.paused:
+        return "paused"
+    if b.id in a.excluded or a.id in b.excluded:
+        return "excluded"
+    if not (a.target_open and b.target_open):
+        return "language_closed"
+    if format == "partner":
+        if not (helps(b, a) and helps(a, b)):  # each can help the other (MAT-02, MAT-15)
+            return "language"
+    elif a.target.id != b.target.id:  # a circle shares its exact target language, dialects included
+        return "language"
+    if format not in a.formats or format not in b.formats:
+        return "format"
+    if format not in a.free_formats or format not in b.free_formats:
+        return "capacity"
+    if not a.modes & b.modes:
+        return "mode"
+    if not (_comfortable(a, b) and _comfortable(b, a)):
+        return "comfort"
+    if not (_in_scope(a, b) and _in_scope(b, a)):
+        return "scope"
+    return None
+
+
+def eligible(a: Person, b: Person, format: str = "partner") -> bool:
+    return why_not(a, b, format) is None

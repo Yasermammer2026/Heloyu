@@ -15,6 +15,7 @@ REPORT = """<?xml version="1.0" ?>
 <class filename="modules/profiles/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/questions/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/enrichment/service.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="modules/matching/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/universities/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/safety/service.py"><lines><line number="1" hits="1"/></lines></class>
 <class filename="modules/privacy/service.py"><lines><line number="1" hits="1"/></lines></class>
