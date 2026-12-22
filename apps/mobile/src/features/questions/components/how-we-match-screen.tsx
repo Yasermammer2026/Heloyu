@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { AiSuggestions } from '@/features/ai-profile';
 import { BidiText, Button, IconButton, Screen, ScreenState, Text } from '@/ui';
 import { ChevronLeft, EyeOff, Pencil, Trash } from '@/ui/icons';
 
@@ -134,6 +135,8 @@ export function HowWeMatchScreen() {
           />
         </View>
       ) : null}
+
+      <AiSuggestions />
 
       <Text variant="note" tone="muted" testID="how-readiness">
         {done ? t('questions.how.ready') : t('questions.how.notReady')}

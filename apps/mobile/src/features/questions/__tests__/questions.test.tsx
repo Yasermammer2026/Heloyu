@@ -14,7 +14,13 @@ import { switchToArabic } from '@/test-support/rtl';
 import { HowWeMatchScreen, QuestionsScreen } from '..';
 
 jest.mock('@/lib/api', () => ({
-  api: { questions: jest.fn(), saveAnswer: jest.fn(), removeAnswer: jest.fn(), signOut: jest.fn() },
+  api: {
+    questions: jest.fn(),
+    saveAnswer: jest.fn(),
+    removeAnswer: jest.fn(),
+    signOut: jest.fn(),
+    aiProfile: jest.fn(),
+  },
 }));
 const mocked = jest.mocked(api);
 
@@ -90,6 +96,14 @@ beforeEach(async () => {
   await startSession(session());
   server = [];
   ready = false;
+  const none = { topics: [], communication: [], motivations: [], partner_preferences: [] };
+  mocked.aiProfile.mockResolvedValue({
+    consent: false,
+    available: true,
+    state: 'off',
+    suggestions: none,
+    removed: none,
+  });
   // A tiny stand-in for the API: it remembers what was saved, like the real server.
   mocked.questions.mockImplementation(async () => questions(server, ready));
   mocked.saveAnswer.mockImplementation(async (code, body) => {
@@ -284,7 +298,7 @@ describe('the questions flow', () => {
     expect(screen.getByTestId('question-next')).toHaveTextContent('Done');
     await fireEvent.press(screen.getByRole('radio', { name: 'A few times a week' }));
     await fireEvent.press(screen.getByTestId('question-next'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/ai'));
   });
 
   test('editing one answer from How we match you saves it and goes back', async () => {

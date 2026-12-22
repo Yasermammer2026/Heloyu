@@ -113,6 +113,17 @@ tags: [onboarding, smoke]
 - assertVisible: '.*Only you see them.*'
 - assertVisible: '.*Optional AI help with your profile is a separate choice.*'
 - runFlow: subflows/questions-not-sure.yaml
+# 4.2: optional AI help, its own choice; two equal buttons, then the promise either way.
+- extendedWaitUntil:
+    visible: 'Want help describing yourself\?'
+    timeout: 20000
+- assertVisible: 'What is sent'
+- assertVisible: 'What is never sent'
+- assertVisible: 'Who reads it'
+- assertVisible:
+    id: ai-yes
+- tapOn:
+    id: ai-no
 # p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
 - extendedWaitUntil:
     visible: 'Invisible until you’re matched'

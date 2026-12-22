@@ -44,6 +44,7 @@ appId: com.heloyu.app
 - tapOn:
     id: rhythm-next
 - runFlow: questions-not-sure.yaml
+- runFlow: ai-choice-no.yaml
 - extendedWaitUntil:
     visible:
       id: onboarding-promise

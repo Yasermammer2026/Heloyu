@@ -86,6 +86,13 @@ tags: [screenshots]
 - takeScreenshot: onboarding-questions-en
 - runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- takeScreenshot: onboarding-ai-choice-en
+- tapOn:
+    id: ai-no
+- extendedWaitUntil:
     visible: 'Invisible until you’re matched'
     timeout: 20000
 - takeScreenshot: onboarding-promise-en
@@ -155,6 +162,13 @@ tags: [screenshots]
     timeout: 20000
 - takeScreenshot: onboarding-questions-ar
 - runFlow: subflows/questions-not-sure.yaml
+- extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- takeScreenshot: onboarding-ai-choice-ar
+- tapOn:
+    id: ai-no
 - extendedWaitUntil:
     visible:
       id: onboarding-promise

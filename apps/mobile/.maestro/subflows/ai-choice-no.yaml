@@ -1,0 +1,9 @@
+# The optional AI choice after the questions (4.2): "No, use my answers". Nothing is pre-chosen.
+appId: com.heloyu.app
+---
+- extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- tapOn:
+    id: ai-no

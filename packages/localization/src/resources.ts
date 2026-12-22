@@ -4,6 +4,7 @@ import { homeAr, homeEn } from './home.ts';
 import { profileAr, profileEn } from './profile.ts';
 import { safetyAr, safetyEn } from './safety.ts';
 import { onboardingAr, onboardingEn } from './onboarding.ts';
+import { aiProfileAr, aiProfileEn } from './ai-profile.ts';
 import { questionsAr, questionsEn } from './questions.ts';
 import type { Shape } from './shape.ts';
 
@@ -22,6 +23,7 @@ export const en = {
     auth: authEn,
     onboarding: onboardingEn,
     questions: questionsEn,
+    aiProfile: aiProfileEn,
     campus: campusEn,
     home: homeEn,
     profile: profileEn,
@@ -171,6 +173,7 @@ export const ar: Shape<typeof en> = {
     auth: authAr,
     onboarding: onboardingAr,
     questions: questionsAr,
+    aiProfile: aiProfileAr,
     campus: campusAr,
     home: homeAr,
     profile: profileAr,

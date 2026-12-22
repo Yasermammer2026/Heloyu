@@ -115,3 +115,40 @@ tags: [questions, smoke]
 - extendedWaitUntil:
     visible: "Old films and my grandmother's village"
     timeout: 15000
+# 4.2: optional AI help from How we match you. Off by default; turning it on asks the same lilac question.
+- scrollUntilVisible:
+    element:
+      id: ai-section
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'Off: we use your answers as they are.'
+- tapOn:
+    id: ai-turn-on
+- extendedWaitUntil:
+    visible: 'Want help describing yourself\?'
+    timeout: 15000
+- tapOn:
+    id: ai-yes
+- scrollUntilVisible:
+    element:
+      id: ai-section-status
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'On: we suggest a few tags from your answers.'
+# Turning it off asks first, then everything it made is deleted and the answers stand alone.
+- scrollUntilVisible:
+    element:
+      id: ai-turn-off
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: ai-turn-off
+- extendedWaitUntil:
+    visible: 'Its suggestions are deleted at once. Your answers stay.'
+    timeout: 15000
+- tapOn:
+    text: 'Turn off'
+    index: 1
+- extendedWaitUntil:
+    visible: 'Off: we use your answers as they are.'
+    timeout: 15000

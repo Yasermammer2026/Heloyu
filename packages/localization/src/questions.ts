@@ -6,6 +6,7 @@ export const questionsEn = {
   intro:
     'Your answers help us find someone you’ll enjoy talking with. Only you see them: never your matches, never our staff.',
   aiSeparate: 'Optional AI help with your profile is a separate choice, asked later. Spark is separate too.',
+  noContact: 'Please leave out phone numbers, e-mails and links.',
   start: 'Start',
   welcomeBack: 'Welcome back',
   progress: 'Question {{current}} of {{total}}',
@@ -94,6 +95,7 @@ export const questionsAr: Shape<typeof questionsEn> = {
   intro:
     'تساعدنا إجاباتك على إيجاد شخص ستستمتع بالحديث معه. لا يراها أحد غيرك: لا من تتعرّف إليهم ولا فريقنا.',
   aiSeparate: 'المساعدة الاختيارية بالذكاء الاصطناعي في ملفك خيار منفصل نسألك عنه لاحقًا. وSpark منفصل أيضًا.',
+  noContact: 'من فضلك لا تكتب أرقام هواتف أو عناوين بريد أو روابط.',
   start: 'ابدأ',
   welcomeBack: 'أهلًا بعودتك',
   progress: 'السؤال {{current}} من {{total}}',

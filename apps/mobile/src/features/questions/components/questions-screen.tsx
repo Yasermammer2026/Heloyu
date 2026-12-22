@@ -78,7 +78,7 @@ export function QuestionsScreen({ mode, only }: QuestionsScreenProps) {
   }
 
   const finish = () => {
-    if (mode === 'onboarding') router.push('/onboarding/promise');
+    if (mode === 'onboarding') router.push('/onboarding/ai');
     else if (router.canGoBack()) router.back();
     else router.replace('/how-we-match');
   };
@@ -327,6 +327,9 @@ function Step({
                 error={problem ?? undefined}
                 testID="question-text"
               />
+              <Text variant="note" tone="muted" testID="question-no-contact">
+                {t('questions.noContact')}
+              </Text>
               <Text variant="note" tone="muted">
                 {t('questions.examplesLabel')}
               </Text>
