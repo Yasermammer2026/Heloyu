@@ -12,7 +12,7 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | Slice                          | Status | Requirements                           | Notes              |
 | ------------------------------ | ------ | -------------------------------------- | ------------------ |
 | Setup and baseline             | 🟡     | —                                      |                    |
-| 4.0 Faster tests               | ⏳     | TST-*                                  |                    |
+| 4.0 Faster tests               | ✅     | TST-*                                  |                    |
 | UI foundation (§5.7 steps 1–2) | ⏳     | UX-*                                   |                    |
 | 4.1 Questions about you        | ⏳     | ACC-13, ACC-14, ACC-10 (part)          |                    |
 | 4.2 Optional AI profile        | ⏳     | MAT-12, MAT-13, AI-S02–S10 (part)      |                    |
@@ -77,12 +77,21 @@ Each slice lists its criteria here before code; each criterion gets ✅ and its 
 
 ### 4.0 Faster tests
 
-1. `scripts/affected.mts` reads the Maestro flows from `.maestro/` (not `screenshots-*`), and maps every mobile feature folder, route group and subflow to the flows that use them. A script test fails if a flow or a feature folder has no mapping.
-2. A backend source change runs only the integration tests of its module and of the modules that import it. `core/`, `infrastructure/`, `models.py`, migrations, `conftest.py` and `tests/support` still run all of them.
-3. Shared package changes use `jest --findRelatedTests` only if it is proven to follow the workspace imports; otherwise the whole mobile suite still runs.
-4. Unclassified paths still fall back to `make check`.
-5. `profile` and `safety` Maestro flows start from a ready account created through a test-only API helper (refused outside the local test stack) and keep every assertion.
-6. pytest-xdist is kept only if it is faster and three full runs in a row pass; otherwise it is reverted and the reason recorded.
-7. Before/after times, test counts and coverage recorded; four deliberate faults (backend, shared package, mobile feature, permission check) each fail `make test-changed`.
+Commits `b4138ef` (code) and the docs commit after it. Details and timings in [testing.md](testing.md#measured-timings).
+
+1. ✅ Flows are read from `.maestro/`. Every feature folder, route and subflow is mapped (`FEATURE_FLOWS`, `ROUTE_FLOWS`, a scan of subflow and script use). A script test fails on any unmapped flow, feature or module (`scripts/affected.test.mts`, 31 tests).
+2. ✅ Backend integration tests are selected by `pytest.mark.covers` plus importers. Shared code still runs everything.
+3. ✅ `jest --findRelatedTests` found no mobile tests for a package file (it doesn't follow workspace imports), so packages keep the whole mobile suite.
+4. ✅ Unclassified paths still fall back to `make check` (existing tests kept).
+5. ✅ `profile` and `safety` start from a ready account made through the real test API (`scripts/ready-account.js`, loopback only), with every assertion kept. Both passed on the emulator: `profile` 2 min 21 s, `safety` 2 min 48 s.
+6. ✅ pytest-xdist kept, after 3 integration-only runs and 3 `make check` runs in a row passed. It gives 4 workers with their own `*_test` database and Redis database (guards unit-tested).
+   - One test turned out load-sensitive: refresh-token reuse, a GoTrue cleanup effect. It now runs in the serial pass; the reason is in the test.
+7. ✅ Times, counts and coverage recorded:
+   - `make check` 5 min 23 s → 2 min 27–41 s;
+   - integration 3 min 24 s → 1 min 20 s;
+   - backend tests 559 → 578, coverage 96.38% → 96.92%.
+   - Four deliberate faults each failed `make test-changed`. The first mobile fault picked turned out to be a no-op (React Native swaps left/right in Arabic), so a real one was used.
+
+**Not done:** rerunning the old flows on the same fresh emulator for a fair "before" time, because the host had under 3 GB free and the preflight refused. The "before" times are therefore from the 2026-12-21 release gate.
 
 _Further slices' criteria are added when each slice starts._
