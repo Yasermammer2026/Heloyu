@@ -18,7 +18,7 @@ from tests.support.mailpit import messages_to, wait_for_mail
 from tests.support.onboarding import onboarded
 from tests.support.staff import StaffSession, staff_session
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("admin", "staff", "audit")]
 
 NOBODY = str(uuid.uuid4())
 # (method, path, body, permission)

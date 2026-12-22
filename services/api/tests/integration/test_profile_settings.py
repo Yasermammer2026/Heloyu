@@ -22,7 +22,7 @@ from tests.support.accounts import bearer, new_email, register_and_verify
 from tests.support.oauth import browser_sign_in
 from tests.support.onboarding import onboarded
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("profiles", "accounts", "audit")]
 
 
 def lines(body: dict[str, Any]) -> dict[str, tuple[str | None, str]]:

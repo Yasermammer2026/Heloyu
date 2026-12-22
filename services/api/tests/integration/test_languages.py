@@ -30,7 +30,7 @@ from heloyu.modules.languages.search import search_key
 from tests.support.accounts import bearer, register_and_verify
 from tests.support.safety import guard_postgres
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("languages", "accounts", "profiles")]
 
 DIALECTS = {"arz", "apc", "afb", "acm", "ary", "arq", "aeb", "ayl", "apd"}
 JOIN = {"level": "b1", "scope": "world", "contact_consent": True}

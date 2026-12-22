@@ -21,7 +21,7 @@ from heloyu.modules.profiles.models import Preferences, Profile, UserInterest, U
 from tests.support.accounts import LEGAL, bearer, new_email, register_and_verify, sign_in
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("profiles", "accounts", "languages", "audit")]
 
 LANGUAGES = {"targets": [{"code": "ar", "level": "b1"}], "active": "ar", "spoken": ["en", "fr"]}
 PROFILE = {

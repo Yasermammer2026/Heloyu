@@ -164,8 +164,24 @@ test-integration: ## Backend + database + Redis + worker integration, and live A
 _integration-env:
 	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _integration && $(MAKE) --no-print-directory _contract'
 
+# Integration tests run on PYTEST_WORKERS pytest-xdist workers, each with its own test database and Redis database
+# (tests/support/workers.py); tests marked `serial` (the shared Celery broker) run alone afterwards.
+PYTEST_WORKERS := $(or $(PYTEST_WORKERS),$(shell n=$(JOBS); [ "$$n" -gt 4 ] && n=4; echo $$n))
+XDIST := -n $(PYTEST_WORKERS) -m 'not serial'
+# pytest exits 5 when a selection has no tests (e.g. no serial test among the chosen files).
+NO_TESTS_OK := || [ $$? -eq 5 ]
+
 _integration: test-db-reset
-	cd $(API_DIR) && $(TEST_ENV) uv run pytest tests/integration
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest tests/integration $(XDIST)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest tests/integration -m serial
+
+test-integration-only: ## Chosen integration test files on the test stack, plus the live contract (TESTS="tests/integration/test_x.py …"; used by test-changed)
+	@test -n "$(TESTS)" || { echo 'TESTS="tests/integration/test_….py …" is required' >&2; exit 2; }
+	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _integration-only && $(MAKE) --no-print-directory _contract'
+
+_integration-only: test-db-reset
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest $(TESTS) $(XDIST) $(NO_TESTS_OK)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest $(TESTS) -m serial $(NO_TESTS_OK)
 
 test-contract: ## Live connectivity/contract check of the shared API client against the test API
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _contract
@@ -236,7 +252,8 @@ coverage-backend: ## Backend unit + integration tests with the coverage gate onl
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _coverage-backend
 
 _coverage-backend: test-db-reset
-	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest --cov --cov-report= --cov-fail-under=0 $(XDIST)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-append --cov-report=term-missing --cov-report=xml --cov-report=html -m serial
 	cd $(API_DIR) && uv run python -m tests.support.critical_coverage
 
 check: ## Tier 2: lint, format, types, all tests with coverage gates, admin build (in parallel; reused if passed)

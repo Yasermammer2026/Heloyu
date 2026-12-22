@@ -1,0 +1,88 @@
+// Creates a ready account (verified, onboarded, active) through the real TEST API, the same calls the app makes,
+// so flows that don't test sign-up or onboarding can start by signing in (auth-email, auth-arabic, onboarding,
+// campus and journey keep driving those screens). Loopback test services only. Sets output.email/password.
+// Optional env: TARGET (language code to practise, default ar), NAME (default Lina), LANGUAGE (app, default en).
+var LOOPBACK = /^http:\/\/127\.0\.0\.1:\d+$/;
+if (!LOOPBACK.test(API_URL)) throw new Error('API_URL must be the local test API');
+if (!LOOPBACK.test(MAILPIT_URL)) throw new Error('MAILPIT_URL must be the local test Mailpit');
+
+var target = typeof TARGET === 'string' && TARGET ? TARGET : 'ar';
+var name = typeof NAME === 'string' && NAME ? NAME : 'Lina';
+var language = typeof LANGUAGE === 'string' && LANGUAGE ? LANGUAGE : 'en';
+
+function random(length) {
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  var out = '';
+  for (var i = 0; i < length; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+  return out;
+}
+
+function call(method, path, body, token) {
+  var headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  var options = { method: method, headers: headers };
+  if (body !== undefined) options.body = JSON.stringify(body);
+  var response = http.request(API_URL + path, options);
+  if (response.status >= 300) throw new Error(method + ' ' + path + ' answered ' + response.status);
+  return response.body ? json(response.body) : null;
+}
+
+var email = 'maestro.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@example.com';
+var password = 'Maestro-' + random(16);
+var binding = random(40);
+
+var terms = call('GET', '/v1/legal/terms?locale=en').version;
+var privacy = call('GET', '/v1/legal/privacy?locale=en').version;
+var rules = call('GET', '/v1/legal/community_rules?locale=en').version;
+
+call('POST', '/v1/auth/register', {
+  email: email,
+  password: password,
+  date_of_birth: '1995-05-05',
+  terms_version: terms,
+  privacy_version: privacy,
+  accept_terms: true,
+  language: language,
+  device_binding: binding,
+});
+
+// The code e-mail arrives within a second or two; each Mailpit request is a real round trip, so a bounded number
+// of attempts waits on the condition without a fixed sleep.
+var code = null;
+var query = encodeURIComponent('to:"' + email + '"');
+for (var attempt = 0; attempt < 400 && !code; attempt++) {
+  var found = json(http.get(MAILPIT_URL + '/api/v1/search?query=' + query).body).messages;
+  if (found && found.length > 0) {
+    var message = json(http.get(MAILPIT_URL + '/api/v1/message/' + found[0].ID).body);
+    var match = /\b(\d{6})\b/.exec(message.Text);
+    if (match) code = match[1];
+  }
+}
+if (!code) throw new Error('No code e-mail for the ready account');
+
+var session = call('POST', '/v1/auth/verify', { email: email, code: code, device_binding: binding });
+var token = session.access_token;
+var spoken = target === 'en' ? 'ar' : 'en';
+call(
+  'PUT',
+  '/v1/me/languages',
+  { targets: [{ code: target, level: 'b1' }], active: target, spoken: [spoken] },
+  token,
+);
+call('PUT', '/v1/me/profile', { display_name: name }, token);
+call(
+  'PUT',
+  '/v1/me/preferences',
+  { modes: ['text'], formats: ['partner'], timezone: 'Europe/Dublin' },
+  token,
+);
+call(
+  'POST',
+  '/v1/me/onboarding/complete',
+  { adult_attestation: true, community_rules_version: rules },
+  token,
+);
+call('POST', '/v1/auth/sign-out', {}, token);
+
+output.email = email;
+output.password = password;

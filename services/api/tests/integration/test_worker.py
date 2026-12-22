@@ -8,7 +8,7 @@ from celery.contrib.testing.worker import start_worker
 from heloyu.infrastructure.celery_app import celery_app
 from heloyu.modules.health.tasks import heartbeat, ping
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("health"), pytest.mark.serial]
 
 
 @pytest.fixture(scope="module")

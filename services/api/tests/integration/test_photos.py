@@ -21,7 +21,7 @@ from heloyu.modules.media.models import MediaObject
 from tests.support.accounts import bearer, new_email, register_and_verify
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("media", "profiles")]
 
 
 def jpeg(width: int = 640, height: int = 480, *, gps: bool = False) -> bytes:

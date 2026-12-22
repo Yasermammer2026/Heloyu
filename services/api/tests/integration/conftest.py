@@ -26,6 +26,19 @@ if TYPE_CHECKING:
 HOW_TO = "Run `make test-integration` (it starts compose.test.yaml), or `make test-env-up` first."
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Under pytest-xdist, each worker runs against its own database and Redis database
+    (tests/support/workers.py), prepared before any test or fixture touches a service."""
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if worker and os.environ.get("ENVIRONMENT") == "test":
+        from tests.support.workers import prepare
+
+        try:
+            prepare(worker)
+        except UnsafeTargetError as error:
+            raise pytest.UsageError(f"Refusing to prepare worker {worker}: {error}") from error
+
+
 async def _probe(settings: Settings) -> None:
     engine = create_async_engine(str(settings.database_url))
     try:

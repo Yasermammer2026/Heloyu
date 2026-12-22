@@ -35,7 +35,7 @@ from heloyu.modules.safety.models import Block, CaseStatus, ModerationCase, Repo
 from tests.support.accounts import PASSWORD, bearer
 from tests.support.onboarding import onboarded
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("privacy")]
 
 
 def png() -> bytes:

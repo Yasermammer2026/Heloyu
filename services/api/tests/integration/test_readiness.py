@@ -12,7 +12,7 @@ from heloyu.infrastructure.cache import get_redis
 from heloyu.infrastructure.db import get_session
 from heloyu.main import create_app
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("health")]
 
 
 async def _get(

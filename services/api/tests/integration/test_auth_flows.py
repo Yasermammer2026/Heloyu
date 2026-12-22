@@ -34,7 +34,7 @@ from tests.support.accounts import (
 from tests.support.mailpit import CODE, messages_to, wait_for_mail
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("auth", "accounts", "audit")]
 
 
 # --- registration ---------------------------------------------------------------------------------
@@ -255,6 +255,10 @@ async def test_password_guessing_is_throttled(api: AsyncClient) -> None:
 
 
 # --- sessions -------------------------------------------------------------------------------------
+# Serial: under parallel load GoTrue sometimes no longer finds a refresh token two rotations old
+# ("Refresh Token Not Found"): replaying it is refused but cannot end the family (once in five xdist
+# runs, 2026-12-22).
+@pytest.mark.serial
 async def test_refresh_rotates_and_reuse_ends_the_session_family(api: AsyncClient) -> None:
     session = await register_and_verify(api)
     first = await api.post("/v1/auth/refresh", json={"refresh_token": session["refresh_token"]})

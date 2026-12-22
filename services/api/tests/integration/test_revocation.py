@@ -15,7 +15,7 @@ from redis.asyncio import Redis
 from heloyu.core.auth import TokenClaims, is_revoked, keep_new_session, revoke_all_sessions
 from heloyu.core.config import Settings
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("auth")]
 
 NOW = 1_800_000_000
 

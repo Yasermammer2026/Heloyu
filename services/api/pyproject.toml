@@ -33,6 +33,7 @@ dev = [
     "pytest>=9.2",
     "pytest-asyncio>=1.5",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17",
     "types-boto3[s3]>=1.40",
 ]
@@ -68,6 +69,8 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers --strict-config"
 markers = [
     "integration: needs the isolated test PostgreSQL/Redis from compose.test.yaml (fails if absent)",
+    "serial: needs to run alone, never under pytest-xdist (the shared Celery broker; GoTrue timing under load)",
+    "covers(*modules): the backend modules an integration test file exercises; `make test-changed` selects by it",
 ]
 
 [tool.coverage.run]

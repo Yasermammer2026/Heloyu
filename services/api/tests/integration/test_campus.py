@@ -32,7 +32,7 @@ from tests.support.accounts import bearer, new_email, register_and_verify
 from tests.support.mailpit import wait_for_mail
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("universities", "accounts", "profiles", "audit")]
 
 
 @dataclass
