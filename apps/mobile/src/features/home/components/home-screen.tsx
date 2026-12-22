@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { campusActive, useCampus } from '@/features/campus';
 import { useOnboarding } from '@/features/onboarding';
 import { useMyProfile, useSettings } from '@/features/profile';
+import { useQuestions } from '@/features/questions';
 import { devToolsEnabled } from '@/lib/dev-tools';
 import {
   alignForDirection,
@@ -20,7 +21,15 @@ import {
   Text,
   mirrorStyle,
 } from '@/ui';
-import { ChevronRight, GraduationCap, Pause, Settings, UserRound, type IconComponent } from '@/ui/icons';
+import {
+  ChevronRight,
+  GraduationCap,
+  MessageCircleQuestion,
+  Pause,
+  Settings,
+  UserRound,
+  type IconComponent,
+} from '@/ui/icons';
 import { WaitingArt } from '@/ui/illustrations';
 
 /**
@@ -35,6 +44,7 @@ export function HomeScreen() {
   const onboarding = useOnboarding();
   const campus = useCampus();
   const settings = useSettings();
+  const questions = useQuestions();
 
   if (profile.isError) {
     return (
@@ -96,6 +106,17 @@ export function HomeScreen() {
         </View>
       ) : onboarding.isPending ? (
         <Skeleton height={112} radius={radius.lg} testID="home-language-loading" />
+      ) : null}
+
+      {questions.data && !questions.data.ready_for_matching ? (
+        <HubRow
+          icon={MessageCircleQuestion}
+          title={t('questions.home.title')}
+          detail={t('questions.home.body')}
+          tint={color.youSurface}
+          onPress={() => router.push('/questions')}
+          testID="home-questions"
+        />
       ) : null}
 
       <View style={[styles.card, styles.raisedCard]} testID="home-introductions">

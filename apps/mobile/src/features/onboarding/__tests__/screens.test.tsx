@@ -3,7 +3,7 @@ import { mockRouter } from '@/test-support/router';
 
 import { ApiError, type CatalogueLanguage, type Onboarding } from '@heloyu/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { I18nManager } from 'react-native';
 
@@ -165,6 +165,17 @@ describe('languages (V3 p. 4)', () => {
       spoken: ['en'],
     });
     expect(mocked.joinWaitlist).not.toHaveBeenCalled();
+  });
+
+  // Regression (brief §5.8): "Egyptian Arabic" was cut to "Egyptian Ara…" on a third-width card.
+  test('language names on the cards wrap instead of being cut off', async () => {
+    await show(<LanguagesScreen />);
+    const card = await screen.findByTestId('language-card-arz');
+    for (const name of ['Egyptian Arabic', 'مصري']) {
+      const text = within(card).getByText(name);
+      expect(text.props.numberOfLines).not.toBe(1);
+      expect(text.props.adjustsFontSizeToFit).toBeFalsy();
+    }
   });
 
   test('a waiting-list language explains itself and joins the list only with permission', async () => {
@@ -348,7 +359,8 @@ describe('rhythm (V3 p. 6)', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Art' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Evenings' }));
     await fireEvent.press(screen.getByTestId('rhythm-next'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
+    // New clients ask the questions about you next (the server's steps are unchanged).
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/questions'));
     expect(mocked.putPreferences).toHaveBeenCalledWith({
       interests: ['food', 'art'],
       modes: ['text'],
@@ -401,26 +413,46 @@ describe('rhythm (V3 p. 6)', () => {
     );
   });
 
-  test('gender is asked only for Women or Men, is optional, and is dropped for Anyone', async () => {
+  // Regression (brief §2.1): gender was asked only for Women or Men and cleared for Anyone, so a woman who
+  // chose Anyone could never meet someone who chose Women.
+  test('gender is offered to everyone, says why, and is kept with Anyone', async () => {
     mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
     await show(<RhythmScreen />);
     expect(await screen.findByText('Your rhythm')).toBeOnTheScreen();
-    expect(screen.queryByText('And you? Optional, never shown.')).toBeNull();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Women' }));
+    expect(screen.getByText('And you? Optional.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Only used so people can choose who they feel comfortable with. Never shown.'),
+    ).toBeOnTheScreen();
+    // Saying nothing is fine, and the app says what it means.
+    expect(screen.getByRole('radio', { name: 'Rather not say' })).toBeChecked();
+    expect(
+      screen.getByText('Without an answer, you won’t be matched with people who chose Women or Men.'),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('radio', { name: 'Woman' }));
+    expect(
+      screen.queryByText('Without an answer, you won’t be matched with people who chose Women or Men.'),
+    ).toBeNull();
     await fireEvent.press(screen.getByTestId('rhythm-next'));
     await waitFor(() =>
       expect(mocked.putPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ comfortable_with: 'women', gender: 'woman' }),
+        expect.objectContaining({ comfortable_with: 'anyone', gender: 'woman' }),
       ),
     );
-    await fireEvent.press(screen.getByRole('radio', { name: 'Anyone' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Men' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Rather not say' }));
     await fireEvent.press(screen.getByTestId('rhythm-next'));
     await waitFor(() =>
       expect(mocked.putPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ comfortable_with: 'anyone', gender: null }),
+        expect.objectContaining({ comfortable_with: 'men', gender: null }),
       ),
     );
+  });
+
+  test('a saved gender comes back even with Anyone', async () => {
+    const state = withTarget({ step: 'rhythm' });
+    mocked.onboarding.mockResolvedValue({ ...state, profile: { ...state.profile, gender: 'another' } });
+    await show(<RhythmScreen />);
+    expect(await screen.findByRole('radio', { name: 'Another way' })).toBeChecked();
   });
 
   test('saved preferences come back, except Campus without a membership', async () => {

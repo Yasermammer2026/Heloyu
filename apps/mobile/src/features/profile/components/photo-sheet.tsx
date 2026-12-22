@@ -11,11 +11,17 @@ import { ImagePlus, Trash } from '@/ui/icons';
 import { useRemovePhoto, useUploadPhoto } from '../data';
 import { profileError } from '../errors';
 
-type PhotoSheetProps = { visible: boolean; hasPhoto: boolean; onClose: () => void };
+type PhotoSheetProps = {
+  visible: boolean;
+  hasPhoto: boolean;
+  onClose: () => void;
+  /** After a new photo is saved: the screen asks who may see it (brief §2.2). */
+  onUploaded?: () => void;
+};
 
 /** Optional profile photo: pick one from the library (no camera or storage permission on Android's
  * photo picker), or remove it. The server checks, shrinks and strips it before anyone can see it. */
-export function PhotoSheet({ visible, hasPhoto, onClose }: PhotoSheetProps) {
+export function PhotoSheet({ visible, hasPhoto, onClose, onUploaded }: PhotoSheetProps) {
   const { t } = useTranslation();
   const upload = useUploadPhoto();
   const remove = useRemovePhoto();
@@ -47,7 +53,13 @@ export function PhotoSheet({ visible, hasPhoto, onClose }: PhotoSheetProps) {
     });
     const asset = picked.canceled ? undefined : picked.assets[0];
     if (!asset) return;
-    upload.mutate(asset, { onSuccess: close, onError: failed });
+    upload.mutate(asset, {
+      onSuccess: () => {
+        close();
+        onUploaded?.();
+      },
+      onError: failed,
+    });
   }
 
   const busy = upload.isPending || remove.isPending;

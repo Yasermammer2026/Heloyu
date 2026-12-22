@@ -164,7 +164,8 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
     preferences.comfortable_with = data.comfortable_with
     preferences.scope = data.scope
     preferences.timezone = data.timezone
-    preferences.frequency = data.frequency
+    if "frequency" in data.model_fields_set:  # omitted (as onboarding does): keep the saved answer
+        preferences.frequency = data.frequency
     await session.flush()
     return preferences
 

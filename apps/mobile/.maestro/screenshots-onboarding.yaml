@@ -81,6 +81,11 @@ tags: [screenshots]
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
+    visible: 'A few questions about you'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-en
+- runFlow: subflows/questions-not-sure.yaml
+- extendedWaitUntil:
     visible: 'Invisible until you’re matched'
     timeout: 20000
 - takeScreenshot: onboarding-promise-en
@@ -145,6 +150,11 @@ tags: [screenshots]
 - takeScreenshot: onboarding-rhythm-ar-bottom
 - tapOn:
     id: rhythm-next
+- extendedWaitUntil:
+    visible: 'بعض الأسئلة عنك'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-ar
+- runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
     visible:
       id: onboarding-promise

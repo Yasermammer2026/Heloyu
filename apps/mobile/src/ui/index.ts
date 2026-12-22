@@ -23,6 +23,7 @@ export {
   type PersonBubbleProps,
   type TestLabelProps,
 } from './person-bubble';
+export { ProgressLine, type ProgressLineProps } from './progress';
 export { ProgressDots, StepHeader, type ProgressDotsProps, type StepHeaderProps } from './progress';
 export { Screen, type ScreenProps } from './screen';
 export { ScreenState, type ScreenStateKind, type ScreenStateProps } from './screen-state';
@@ -36,6 +37,6 @@ export { bubbleCorners, fontFamily, hitSlopFor, lineHeight } from './theme';
 export { Toggle, type ToggleProps } from './toggle';
 export { LARGER_TEXT_SCALE, useTextScale } from './text-scale';
 export { useKeyboardVisible } from './use-keyboard-visible';
-export { useReducedMotion } from './use-reduced-motion';
+export { useMotionAllowed, useReducedMotion, useReduceMotionSetting } from './use-reduced-motion';
 export { BREATH_MS, WaitingRings, type WaitingRingsProps } from './waiting-rings';
 export { VisibilityPill, type VisibilityPillProps, type VisibilityTier } from './visibility-pill';

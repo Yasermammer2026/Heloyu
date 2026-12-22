@@ -19,6 +19,7 @@ import { ProfileScreen } from '..';
 jest.mock('@/lib/api', () => ({
   api: {
     myProfile: jest.fn(),
+    questions: jest.fn(),
     settings: jest.fn(),
     setVisibility: jest.fn(),
     updateSettings: jest.fn(),
@@ -58,6 +59,7 @@ const ARABIC = {
 const PROFILE: MyProfile = {
   display_name: 'Lina',
   active_language: ARABIC,
+  photo_visibility: 'hidden',
   photo: null,
   lines: [
     { field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' },
@@ -165,6 +167,7 @@ describe('profile lines (V3 p. 27)', () => {
     mocked.previewProfile.mockImplementation(async (viewer) => ({
       viewer,
       display_name: 'Lina',
+      photo_shown: false,
       lines:
         viewer === 'match' ? [{ field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' }] : [],
     }));
@@ -264,6 +267,34 @@ describe('settings (V3 p. 27)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/campus');
   });
 
+  test('quiet hours are chosen from an hour list; the same start and end is refused', async () => {
+    mocked.updateSettings.mockResolvedValue(SETTINGS);
+    await show(<ProfileScreen />);
+    expect(await screen.findByTestId('row-quiet-hours')).toHaveTextContent(/22:00 – 08:00/);
+    await fireEvent.press(screen.getByTestId('row-quiet-hours'));
+    const from = within(screen.getByTestId('quiet-from'));
+    const until = within(screen.getByTestId('quiet-until'));
+    expect(from.getByRole('radio', { name: '22:00' })).toBeChecked();
+    expect(from.getAllByRole('radio')).toHaveLength(24);
+    await fireEvent.press(until.getByRole('radio', { name: '22:00' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose different start and end hours.');
+    expect(screen.getByTestId('quiet-save')).toBeDisabled();
+    await fireEvent.press(from.getByRole('radio', { name: '23:00' }));
+    await fireEvent.press(until.getByRole('radio', { name: '07:00' }));
+    await fireEvent.press(screen.getByTestId('quiet-save'));
+    await waitFor(() =>
+      expect(mocked.updateSettings).toHaveBeenCalledWith({
+        quiet_hours: { enabled: true, start: '23:00', end: '07:00' },
+      }),
+    );
+  });
+
+  test('“How we match you” is a settings row', async () => {
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /How we match you/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/how-we-match');
+  });
+
   test('app language saves the choice to the account, then switches', async () => {
     mocked.updateMe.mockResolvedValue(session().account);
     await show(<ProfileScreen />);
@@ -308,6 +339,30 @@ describe('photo (optional, private)', () => {
     expect(picker).toHaveBeenCalledWith(expect.objectContaining({ mediaTypes: ['images'], aspect: [1, 1] }));
     await waitFor(() => expect(mocked.photo).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByTestId('photo-sheet')).toBeNull());
+  });
+
+  test('a new photo asks who sees it; it stays Hidden until the person chooses', async () => {
+    picker.mockResolvedValueOnce(picked('file:///me.jpg'));
+    mocked.uploadPhoto.mockResolvedValueOnce(PHOTO);
+    mocked.photo.mockResolvedValue(new Uint8Array([1]).buffer);
+    mocked.setVisibility.mockResolvedValue({ ...PROFILE, photo: PHOTO, photo_visibility: 'matches' });
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-photo'));
+    await fireEvent.press(screen.getByTestId('photo-choose'));
+    const sheet = await screen.findByTestId('visibility-sheet');
+    expect(within(sheet).getByRole('radio', { name: /^Hidden/ })).toBeChecked();
+    await fireEvent.press(within(sheet).getByRole('radio', { name: /^Matches/ }));
+    await waitFor(() => expect(mocked.setVisibility).toHaveBeenCalledWith('photo', 'matches'));
+  });
+
+  test('an existing photo shows who sees it and can be changed', async () => {
+    mocked.myProfile.mockResolvedValue({ ...PROFILE, photo: PHOTO });
+    mocked.photo.mockResolvedValue(new Uint8Array([1]).buffer);
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Who sees Photo: Hidden' }));
+    expect(
+      within(screen.getByTestId('visibility-sheet')).getByRole('radio', { name: /^Hidden/ }),
+    ).toBeChecked();
   });
 
   test('cancelling the picker uploads nothing', async () => {

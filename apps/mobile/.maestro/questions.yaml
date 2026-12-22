@@ -1,0 +1,117 @@
+# Questions about you (Phase 4.1, ACC-13/14) for an account that finished onboarding before the questions
+# existed: home asks first; answers save as drafts; leaving and coming back resumes with "Welcome back"
+# and the words kept; "How we match you" shows the answers to their owner only (English, LTR).
+appId: com.heloyu.app
+name: Questions about you (existing account, resumed draft)
+tags: [questions, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      QUESTIONS: none
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible: 'A few questions first'
+    timeout: 30000
+- tapOn:
+    id: home-questions
+# Question 1: an example answer, edited, saved as a draft while typing.
+- extendedWaitUntil:
+    visible: 'How would you describe yourself, and how you like to talk\?'
+    timeout: 20000
+- assertVisible: '.*Only you see them.*'
+- tapOn: 'Calm, I like slow conversations'
+- extendedWaitUntil:
+    visible: 'Saved'
+    timeout: 15000
+- tapOn:
+    id: question-next
+# Question 2: one choice.
+- extendedWaitUntil:
+    visible: 'In a conversation, you’re more of a…'
+    timeout: 15000
+- tapOn: 'Listener'
+- tapOn:
+    id: question-next
+# Question 3: typed, then the app is closed before Next.
+- extendedWaitUntil:
+    visible: 'What do you enjoy talking about\?'
+    timeout: 15000
+- tapOn:
+    id: question-text
+- inputText: Old films and my grandmother's village
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Saved'
+    timeout: 15000
+- runFlow:
+    file: subflows/reopen-app.yaml
+    env:
+      STATUS: 'A few questions first'
+- tapOn:
+    id: home-questions
+- extendedWaitUntil:
+    visible: 'Welcome back'
+    timeout: 20000
+- assertVisible: 'What do you enjoy talking about\?'
+- assertVisible: "Old films and my grandmother's village"
+- tapOn:
+    id: question-next
+# Question 4: "Not sure yet" in one tap.
+- extendedWaitUntil:
+    visible: 'What would you like in a language partner\?'
+    timeout: 15000
+- tapOn:
+    id: question-not-sure
+# Question 5: up to three reasons.
+- extendedWaitUntil:
+    visible: 'Why are you learning\?'
+    timeout: 15000
+- tapOn: 'Family'
+- tapOn: 'Travel'
+- tapOn:
+    id: question-next
+# Question 6, then back home: the card is gone.
+- extendedWaitUntil:
+    visible: 'How often would you like to practise\?'
+    timeout: 15000
+- tapOn: 'Once a week'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible: 'Introductions open soon'
+    timeout: 20000
+- assertNotVisible: 'A few questions first'
+# How we match you: the owner's summary; a line can be removed and the removal undone.
+- tapOn:
+    id: home-settings
+- scrollUntilVisible:
+    element:
+      id: row-how-we-match
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: row-how-we-match
+- extendedWaitUntil:
+    visible: 'Only you see this.'
+    timeout: 20000
+- assertVisible: "Old films and my grandmother's village"
+- assertVisible: 'Family, Travel'
+- assertVisible: 'You’re ready for introductions.'
+- tapOn:
+    id: how-remove-enjoy_talking
+- extendedWaitUntil:
+    visible: 'Removed.*'
+    timeout: 15000
+- tapOn:
+    id: how-undo
+- extendedWaitUntil:
+    visible: "Old films and my grandmother's village"
+    timeout: 15000

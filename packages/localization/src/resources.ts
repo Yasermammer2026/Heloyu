@@ -4,6 +4,7 @@ import { homeAr, homeEn } from './home.ts';
 import { profileAr, profileEn } from './profile.ts';
 import { safetyAr, safetyEn } from './safety.ts';
 import { onboardingAr, onboardingEn } from './onboarding.ts';
+import { questionsAr, questionsEn } from './questions.ts';
 import type { Shape } from './shape.ts';
 
 /** Foundation and design-system strings, plus product copy per feature (auth.ts, …). */
@@ -20,6 +21,7 @@ export const en = {
     switchLanguage: 'عربي',
     auth: authEn,
     onboarding: onboardingEn,
+    questions: questionsEn,
     campus: campusEn,
     home: homeEn,
     profile: profileEn,
@@ -168,6 +170,7 @@ export const ar: Shape<typeof en> = {
     layoutDirection: 'الاتجاه: {{direction}}',
     auth: authAr,
     onboarding: onboardingAr,
+    questions: questionsAr,
     campus: campusAr,
     home: homeAr,
     profile: profileAr,

@@ -58,7 +58,16 @@ const DOCS = [
 const PACKAGES = ['api-client', 'design-tokens', 'localization'] as const;
 
 /** Flows that sign up, sign in or pass the home screen: the auth screens and the signed-in shell run in all of them. */
-const SIGNED_IN = ['auth-email', 'auth-arabic', 'onboarding', 'campus', 'journey', 'profile', 'safety'];
+const SIGNED_IN = [
+  'auth-email',
+  'auth-arabic',
+  'onboarding',
+  'campus',
+  'journey',
+  'profile',
+  'safety',
+  'questions',
+];
 
 /**
  * Which Maestro flows exercise each mobile feature folder. Every folder in `src/features/` must be listed (a script
@@ -71,6 +80,7 @@ export const FEATURE_FLOWS: Record<string, string[]> = {
   campus: ['campus', 'journey'],
   profile: ['profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
   safety: ['safety', 'journey', 'profile'],
+  questions: ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
 };
 
 /** Route files and folders under `src/app/` (prefix match), most specific first. Unlisted routes suggest every flow. */
@@ -81,6 +91,8 @@ export const ROUTE_FLOWS: [prefix: string, flows: string[] | 'feature:auth' | 'a
   ['invite/', FEATURE_FLOWS.campus ?? []],
   ['(app)/home', SIGNED_IN],
   ['(app)/profile', FEATURE_FLOWS.profile ?? []],
+  ['(app)/questions', FEATURE_FLOWS.questions ?? []],
+  ['(app)/how-we-match', FEATURE_FLOWS.questions ?? []],
   ['(app)/deletion', ['profile']],
   ['(app)/eligibility', SIGNED_IN],
   ['(app)/restricted', ['safety']],

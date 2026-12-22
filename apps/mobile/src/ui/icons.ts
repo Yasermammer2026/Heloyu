@@ -32,6 +32,7 @@ export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Mail } from 'lucide-react-native/icons/mail';
 export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';
+export { default as MessageCircleQuestion } from 'lucide-react-native/icons/message-circle-question-mark';
 export { default as MessagesSquare } from 'lucide-react-native/icons/messages-square';
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as Pause } from 'lucide-react-native/icons/pause';

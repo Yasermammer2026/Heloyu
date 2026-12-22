@@ -13,7 +13,13 @@ import { switchToArabic } from '@/test-support/rtl';
 import { HomeScreen } from '..';
 
 jest.mock('@/lib/api', () => ({
-  api: { myProfile: jest.fn(), onboarding: jest.fn(), campus: jest.fn(), settings: jest.fn() },
+  api: {
+    myProfile: jest.fn(),
+    onboarding: jest.fn(),
+    campus: jest.fn(),
+    settings: jest.fn(),
+    questions: jest.fn(),
+  },
 }));
 const mocked = jest.mocked(api);
 
@@ -32,6 +38,7 @@ const ARABIC = {
 const PROFILE: MyProfile = {
   display_name: 'Lina',
   active_language: ARABIC,
+  photo_visibility: 'hidden',
   photo: null,
   lines: [
     { field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' },
@@ -75,6 +82,7 @@ beforeEach(async () => {
   mocked.onboarding.mockResolvedValue(ONBOARDING);
   mocked.campus.mockResolvedValue(NO_CAMPUS);
   mocked.settings.mockResolvedValue(SETTINGS);
+  mocked.questions.mockResolvedValue({ version: 1, questions: [], answers: [], ready_for_matching: true });
 });
 
 test('greets the person and summarises what they told us, nothing more', async () => {
@@ -111,6 +119,20 @@ test('an active university membership is shown; paused matching is said plainly'
   await show();
   expect(await screen.findByTestId('home-campus')).toHaveTextContent(/Campus · Kestrel/);
   expect(await screen.findByTestId('home-paused')).toHaveTextContent(/Matching is paused/);
+});
+
+test('until the questions about you are answered, home asks for them first', async () => {
+  mocked.questions.mockResolvedValue({ version: 1, questions: [], answers: [], ready_for_matching: false });
+  await show();
+  await fireEvent.press(await screen.findByRole('button', { name: /A few questions first/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/questions');
+});
+
+test('once ready, the questions card is gone', async () => {
+  await show();
+  await screen.findByTestId('home-greeting');
+  await waitFor(() => expect(mocked.questions).toHaveBeenCalled());
+  expect(screen.queryByTestId('home-questions')).toBeNull();
 });
 
 test('without a name it still greets warmly', async () => {

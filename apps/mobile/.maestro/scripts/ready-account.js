@@ -1,7 +1,9 @@
 // Creates a ready account (verified, onboarded, active) through the real TEST API, the same calls the app makes,
 // so flows that don't test sign-up or onboarding can start by signing in (auth-email, auth-arabic, onboarding,
 // campus and journey keep driving those screens). Loopback test services only. Sets output.email/password.
-// Optional env: TARGET (language code to practise, default ar), NAME (default Lina), LANGUAGE (app, default en).
+// Optional env: TARGET (language code to practise, default ar), NAME (default Lina), LANGUAGE (app, default en),
+// QUESTIONS ("not_sure", the default, answers the six questions about you with "Not sure yet" so the account is
+// ready for matching; "none" leaves them for the flow, like an account from before Phase 4).
 var LOOPBACK = /^http:\/\/127\.0\.0\.1:\d+$/;
 if (!LOOPBACK.test(API_URL)) throw new Error('API_URL must be the local test API');
 if (!LOOPBACK.test(MAILPIT_URL)) throw new Error('MAILPIT_URL must be the local test Mailpit');
@@ -9,6 +11,8 @@ if (!LOOPBACK.test(MAILPIT_URL)) throw new Error('MAILPIT_URL must be the local 
 var target = typeof TARGET === 'string' && TARGET ? TARGET : 'ar';
 var name = typeof NAME === 'string' && NAME ? NAME : 'Lina';
 var language = typeof LANGUAGE === 'string' && LANGUAGE ? LANGUAGE : 'en';
+var questions = typeof QUESTIONS === 'string' && QUESTIONS ? QUESTIONS : 'not_sure';
+if (questions !== 'not_sure' && questions !== 'none') throw new Error('QUESTIONS must be not_sure or none');
 
 function random(length) {
   var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -82,6 +86,12 @@ call(
   { adult_attestation: true, community_rules_version: rules },
   token,
 );
+if (questions === 'not_sure') {
+  var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
+  for (var i = 0; i < catalogue.length; i++) {
+    call('PUT', '/v1/me/questions/' + catalogue[i].code, { state: 'not_sure', revision: 0 }, token);
+  }
+}
 call('POST', '/v1/auth/sign-out', {}, token);
 
 output.email = email;

@@ -1,4 +1,11 @@
-import type { LineField, MyProfile, Photo, Settings, SettingsBody, VisibilityTier } from '@heloyu/api-client';
+import type {
+  MyProfile,
+  Photo,
+  Settings,
+  SettingsBody,
+  VisibilityField,
+  VisibilityTier,
+} from '@heloyu/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
@@ -26,16 +33,23 @@ export function usePreview(viewer: 'match' | 'close', enabled: boolean) {
 export function useSetVisibility() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ field, tier }: { field: LineField; tier: VisibilityTier }) =>
+    mutationFn: ({ field, tier }: { field: VisibilityField; tier: VisibilityTier }) =>
       api.setVisibility(field, tier),
     onMutate: async ({ field, tier }) => {
       await client.cancelQueries({ queryKey: PROFILE_KEY });
       const before = client.getQueryData<MyProfile>(PROFILE_KEY);
       if (before) {
-        client.setQueryData<MyProfile>(PROFILE_KEY, {
-          ...before,
-          lines: before.lines.map((line) => (line.field === field ? { ...line, visibility: tier } : line)),
-        });
+        client.setQueryData<MyProfile>(
+          PROFILE_KEY,
+          field === 'photo'
+            ? { ...before, photo_visibility: tier }
+            : {
+                ...before,
+                lines: before.lines.map((line) =>
+                  line.field === field ? { ...line, visibility: tier } : line,
+                ),
+              },
+        );
       }
       return { before };
     },

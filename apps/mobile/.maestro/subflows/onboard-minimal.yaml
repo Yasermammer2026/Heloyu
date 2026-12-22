@@ -1,5 +1,6 @@
 # Completes onboarding with only the required answers: TARGET (a language card id suffix), NAME, then
-# the defaults of the rhythm step and the 18+ confirmation. Ends on the home screen (HOME, a regex).
+# the defaults of the rhythm step, "Not sure yet" for the questions about you, and the 18+ confirmation.
+# Ends on the home screen (HOME, a regex).
 appId: com.heloyu.app
 ---
 - extendedWaitUntil:
@@ -42,6 +43,7 @@ appId: com.heloyu.app
     timeout: 20000
 - tapOn:
     id: rhythm-next
+- runFlow: questions-not-sure.yaml
 - extendedWaitUntil:
     visible:
       id: onboarding-promise

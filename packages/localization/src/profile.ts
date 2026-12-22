@@ -16,6 +16,7 @@ export const profileEn = {
     age: 'Age',
     three_words: 'Three words',
     university: 'University',
+    photo: 'Photo',
   },
   notAdded: 'Not added',
   photo: {
@@ -48,7 +49,16 @@ export const profileEn = {
     title: 'Settings',
     pause: { title: 'Pause matching', body: 'Friends stay' },
     spark: { title: 'Spark AI', body: 'Only you see it' },
-    quiet: { title: 'Quiet hours', range: '{{start}} – {{end}}' },
+    quiet: {
+      title: 'Quiet hours',
+      range: '{{start}} – {{end}}',
+      change: 'Quiet hours times',
+      note: 'No e-mails or notifications from us in these hours, in your time zone.',
+      from: 'From',
+      until: 'Until',
+      same: 'Choose different start and end hours.',
+      save: 'Save',
+    },
     larger: { title: 'Larger text', body: 'Aa → Aa' },
     notifications: {
       title: 'Notifications',
@@ -95,6 +105,7 @@ export const profileAr: Shape<typeof profileEn> = {
     age: 'العمر',
     three_words: 'ثلاث كلمات',
     university: 'الجامعة',
+    photo: 'الصورة',
   },
   notAdded: 'لم يُضف',
   photo: {
@@ -127,7 +138,16 @@ export const profileAr: Shape<typeof profileEn> = {
     title: 'الإعدادات',
     pause: { title: 'إيقاف التطابق مؤقتًا', body: 'يبقى الأصدقاء' },
     spark: { title: 'Spark AI', body: 'تراه أنت فقط' },
-    quiet: { title: 'ساعات الهدوء', range: '{{start}} – {{end}}' },
+    quiet: {
+      title: 'ساعات الهدوء',
+      range: '{{start}} – {{end}}',
+      change: 'أوقات ساعات الهدوء',
+      note: 'لن نرسل إليك رسائل بريد أو إشعارات في هذه الساعات، بتوقيتك المحلي.',
+      from: 'من',
+      until: 'حتى',
+      same: 'اختر ساعة بداية مختلفة عن ساعة النهاية.',
+      save: 'حفظ',
+    },
     larger: { title: 'نص أكبر', body: 'Aa ← Aa' },
     notifications: {
       title: 'الإشعارات',

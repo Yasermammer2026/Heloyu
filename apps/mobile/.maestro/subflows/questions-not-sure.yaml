@@ -1,0 +1,13 @@
+# Answers all six questions about you with "Not sure yet" (one tap each), from the first question to the
+# end: the quickest way through that still makes the account ready for matching.
+appId: com.heloyu.app
+---
+- repeat:
+    times: 6
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: question-not-sure
+          timeout: 20000
+      - tapOn:
+          id: question-not-sure

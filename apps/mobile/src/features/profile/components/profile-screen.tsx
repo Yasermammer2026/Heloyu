@@ -7,6 +7,7 @@ import type {
   ProfileLine,
   Scope,
   Settings,
+  VisibilityField,
   VisibilityTier,
 } from '@heloyu/api-client';
 import { color, radius, space, tone as tones, type ToneName } from '@heloyu/design-tokens';
@@ -63,6 +64,7 @@ import {
   Shield,
   Sparkles,
   Trash,
+  UsersRound,
   type IconComponent,
 } from '@/ui/icons';
 
@@ -76,6 +78,7 @@ import {
 } from '../data';
 import { profileError } from '../errors';
 import { PhotoSheet } from './photo-sheet';
+import { QuietHoursSheet } from './quiet-hours-sheet';
 import { RadioSheet } from './radio-sheet';
 
 /** The lines shown as cards, in V3 p. 27 order. The university line is the badge in the header. */
@@ -129,12 +132,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const setLarger = useTextScale((state) => state.setLarger);
   const signOut = useMutation({ mutationFn: (everywhere: boolean) => endSession(api.signOut, everywhere) });
 
-  const [editing, setEditing] = useState<LineField | null>(null);
+  const [editing, setEditing] = useState<VisibilityField | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const photoUri = usePhotoUri(profile.photo);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [sheet, setSheet] = useState<'scope' | 'frequency' | 'country' | 'rules' | null>(null);
+  const [sheet, setSheet] = useState<'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null>(null);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [privacy, setPrivacy] = useState<'blocked' | 'consents' | 'export' | 'support' | 'delete' | null>(
     null,
@@ -146,12 +149,14 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
     ProfileLine
   >;
   const languageName = profile.active_language?.name;
-  const fieldLabel = (field: LineField) =>
-    field === 'reason'
-      ? languageName
-        ? t('profile.lines.reason', { language: languageName })
-        : t('profile.lines.reasonGeneric')
-      : t(`profile.lines.${field}`);
+  const fieldLabel = (field: VisibilityField) =>
+    field === 'photo'
+      ? t('profile.lines.photo')
+      : field === 'reason'
+        ? languageName
+          ? t('profile.lines.reason', { language: languageName })
+          : t('profile.lines.reasonGeneric')
+        : t(`profile.lines.${field}`);
 
   function save(body: Parameters<typeof update.mutate>[0]) {
     setProblem(null);
@@ -207,6 +212,14 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
                 testID="profile-avatar"
               />
             </Pressable>
+            {profile.photo ? (
+              <VisibilityPill
+                tier={profile.photo_visibility}
+                field={fieldLabel('photo')}
+                onPress={() => setEditing('photo')}
+                testID="visibility-photo"
+              />
+            ) : null}
             <View style={styles.nameBlock}>
               <Text variant="display" color={tones.you.foreground} testID="profile-name">
                 {profile.display_name ?? ''}
@@ -351,6 +364,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
 
       <ListGroup>
         <ListRow
+          icon={UsersRound}
+          title={t('questions.how.title')}
+          onPress={() => router.push('/how-we-match')}
+          testID="row-how-we-match"
+        />
+        <ListRow
           icon={GraduationCap}
           title={t('profile.settings.university')}
           value={
@@ -365,6 +384,16 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           value={settings.scope ? t(`onboarding.rhythm.scope.${settings.scope}`) : undefined}
           onPress={() => setSheet('scope')}
           testID="row-scope"
+        />
+        <ListRow
+          icon={Bell}
+          title={t('profile.settings.quiet.change')}
+          value={t('profile.settings.quiet.range', {
+            start: settings.quiet_hours.start,
+            end: settings.quiet_hours.end,
+          })}
+          onPress={() => setSheet('quiet')}
+          testID="row-quiet-hours"
         />
         <ListRow
           icon={MessageCircle}
@@ -455,7 +484,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       <RadioSheet<VisibilityTier>
         visible={editing !== null}
         title={editing ? t('profile.sheet.title', { field: fieldLabel(editing) }) : ''}
-        value={editing ? lines[editing].visibility : null}
+        value={editing === 'photo' ? profile.photo_visibility : editing ? lines[editing].visibility : null}
         options={(['matches', 'close', 'hidden'] as const).map((tier) => ({
           value: tier,
           label: t(`ui.visibility.${tier}`),
@@ -526,6 +555,18 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
         testID="frequency-sheet"
       />
 
+      {sheet === 'quiet' ? (
+        <QuietHoursSheet
+          visible
+          value={settings.quiet_hours}
+          onSave={(hours) => {
+            setSheet(null);
+            save({ quiet_hours: { ...settings.quiet_hours, ...hours } });
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+
       <Sheet
         visible={sheet === 'rules'}
         title={t('profile.settings.rules')}
@@ -547,7 +588,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       </Sheet>
       <LegalSheet kind={legal} onClose={() => setLegal(null)} />
 
-      <PhotoSheet visible={photoOpen} hasPhoto={profile.photo !== null} onClose={() => setPhotoOpen(false)} />
+      <PhotoSheet
+        visible={photoOpen}
+        hasPhoto={profile.photo !== null}
+        onClose={() => setPhotoOpen(false)}
+        onUploaded={() => setEditing('photo')}
+      />
       <PreviewSheet visible={previewing} onClose={() => setPreviewing(false)} fieldLabel={fieldLabel} />
       <BlockedSheet visible={privacy === 'blocked'} onClose={() => setPrivacy(null)} />
       <ConsentsSheet visible={privacy === 'consents'} onClose={() => setPrivacy(null)} />

@@ -106,6 +106,13 @@ tags: [onboarding, smoke]
     timeout: 20000
 - tapOn:
     id: rhythm-next
+# Phase 4.1: the questions about you, explained first (only you see them; AI help is a separate choice).
+- extendedWaitUntil:
+    visible: 'A few questions about you'
+    timeout: 20000
+- assertVisible: '.*Only you see them.*'
+- assertVisible: '.*Optional AI help with your profile is a separate choice.*'
+- runFlow: subflows/questions-not-sure.yaml
 # p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
 - extendedWaitUntil:
     visible: 'Invisible until you’re matched'

@@ -12,7 +12,7 @@ import { api } from '@/lib/api';
 import { BubbleOption, Button, ChipGroup, Segmented, Sheet, Text } from '@/ui';
 import { AlignLeft, CircleGroup, Flag, Globe, GraduationCap, Mic, PartnerRings, Video } from '@/ui/icons';
 
-import { deviceTimeZone, stepHref, useOnboarding, useSaveStep } from '../data';
+import { deviceTimeZone, useOnboarding, useSaveStep } from '../data';
 import { CountrySheet, useCountries } from './country-sheet';
 import { OnboardingFrame, StepLoader } from './onboarding-frame';
 
@@ -117,13 +117,14 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         formats,
         usually_free: free,
         comfortable_with: comfort,
-        // Only kept for "Women"/"Men" matching, and only if they chose to say (data minimisation).
-        gender: comfort !== 'anyone' && gender !== 'none' ? gender : null,
+        // Offered to everyone (brief §2.1): only used for others' "Comfortable with", never shown.
+        gender: gender !== 'none' ? gender : null,
         scope,
         home_country: country,
         timezone: deviceTimeZone(),
       });
-      router.push(stepHref('promise'));
+      // New clients ask the questions about you here; the server's steps are unchanged for older ones.
+      router.push('/onboarding/questions');
     } catch (caught) {
       setError(errorMessage(caught, t));
     }
@@ -200,7 +201,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         }))}
         testID="rhythm-comfort"
       />
-      {comfort !== 'anyone' ? (
+      <View style={styles.gender}>
         <ChipGroup
           label={t('onboarding.rhythm.youAre')}
           value={gender}
@@ -212,7 +213,15 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
           }))}
           testID="rhythm-gender"
         />
-      ) : null}
+        <Text variant="note" tone="muted">
+          {t('onboarding.rhythm.genderWhy')}
+        </Text>
+        {gender === 'none' ? (
+          <Text variant="note" tone="muted" testID="rhythm-gender-none">
+            {t('onboarding.rhythm.genderNone')}
+          </Text>
+        ) : null}
+      </View>
 
       <ChipGroup
         multiple
@@ -297,5 +306,6 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'flex-end' },
   row: { flexDirection: 'row' },
   section: { gap: space.md },
+  gender: { gap: space.xs },
   ways: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: space.sm },
 });

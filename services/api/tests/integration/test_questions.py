@@ -288,6 +288,19 @@ async def test_a_frequency_set_in_settings_counts_and_is_never_asked_twice(api: 
     assert answers_of(await read(api, session))["frequency"]["state"] == "not_sure"
 
 
+async def test_saving_the_rhythm_step_again_keeps_the_frequency(api: AsyncClient) -> None:
+    # Regression: PUT /v1/me/preferences without `frequency` (the app never sends it) cleared it.
+    session = await onboarded(api)
+    await put(api, session, "frequency", {"state": "answered", "choices": ["daily"]})
+    again = await api.put("/v1/me/preferences", json=PREFERENCES, headers=bearer(session))
+    assert again.status_code == 200
+    assert (await api.get("/v1/me/settings", headers=bearer(session))).json()["frequency"] == "daily"
+    explicit = await api.put(
+        "/v1/me/preferences", json={**PREFERENCES, "frequency": "weekly"}, headers=bearer(session)
+    )
+    assert explicit.json()["preferences"]["frequency"] == "weekly"
+
+
 async def test_removing_a_frequency_set_only_in_settings(api: AsyncClient) -> None:
     session = await onboarded(api)
     assert (
