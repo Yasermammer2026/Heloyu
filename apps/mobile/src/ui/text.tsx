@@ -67,7 +67,7 @@ export function Text({
   const primary: Script = anyArabic && runs.every((run) => run.script === 'arabic') ? 'arabic' : 'latin';
 
   const base: TextStyle = {
-    fontFamily: fontFamily(resolvedWeight, primary),
+    fontFamily: fontFamily(resolvedWeight, primary, variant),
     fontSize: spec.size * scale,
     lineHeight: lineHeight(variant, anyArabic ? 'arabic' : 'latin') * scale,
     letterSpacing: anyArabic ? 0 : spec.letterSpacing,
@@ -79,7 +79,7 @@ export function Text({
   const content =
     runs.length > 1
       ? runs.map((run, index) => (
-          <RNText key={index} style={{ fontFamily: fontFamily(resolvedWeight, run.script) }}>
+          <RNText key={index} style={{ fontFamily: fontFamily(resolvedWeight, run.script, variant) }}>
             {run.text}
           </RNText>
         ))

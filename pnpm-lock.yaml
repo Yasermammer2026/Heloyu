@@ -84,6 +84,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@expo-google-fonts/bricolage-grotesque':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1
@@ -821,6 +824,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2':
+    resolution: {integrity: sha512-3GubQsba64icub09CnJJgpgMGjHKRfUuGNzeGZfX9TNLDJMiMXxt6FpeqkbRq5PuizFUHDBwKgsnRp4zxff4iA==}
 
   '@expo-google-fonts/figtree@0.4.1':
     resolution: {integrity: sha512-6IQQddGeR3yZBSwiIjy2kd1gA+5s2esF8JAFw6M1qqU4RUlj4Zxkw9J+gixAtZFgd+QIS875EPHqeYlpaRcCRw==}
@@ -6350,6 +6356,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2': {}
 
   '@expo-google-fonts/figtree@0.4.1': {}
 

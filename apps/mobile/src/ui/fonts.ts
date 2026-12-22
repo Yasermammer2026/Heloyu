@@ -4,6 +4,8 @@ import {
   Figtree_700Bold,
   Figtree_800ExtraBold,
 } from '@expo-google-fonts/figtree';
+// One weight only: the package index would bundle every Bricolage weight.
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
 import {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
@@ -17,6 +19,7 @@ export const appFonts = {
   Figtree_500Medium,
   Figtree_700Bold,
   Figtree_800ExtraBold,
+  BricolageGrotesque_800ExtraBold,
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
   IBMPlexSansArabic_700Bold,

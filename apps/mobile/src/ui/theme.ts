@@ -3,8 +3,15 @@ import type { ViewStyle } from 'react-native';
 
 import type { Script } from './script';
 
-/** Font family name for a weight and script, as registered by `useAppFonts`. */
-export function fontFamily(weight: FontWeight, script: Script): string {
+const displayVariants: readonly TypeVariant[] = typography.displayVariants;
+
+/**
+ * Font family name for a weight and script, as registered by `useAppFonts`. Latin headings (display, title,
+ * headline) at 800 use the display family; everything else, and all Arabic, uses the text families.
+ */
+export function fontFamily(weight: FontWeight, script: Script, variant?: TypeVariant): string {
+  if (script !== 'arabic' && weight === 800 && variant && displayVariants.includes(variant))
+    return typography.families.display[800];
   return typography.families[script === 'arabic' ? 'arabic' : 'latin'][weight];
 }
 

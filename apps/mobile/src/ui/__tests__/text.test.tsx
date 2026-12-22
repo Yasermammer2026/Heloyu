@@ -57,6 +57,24 @@ describe('Text', () => {
     expect(screen.getByText('مرحبا')).toHaveStyle({ fontFamily: 'IBMPlexSansArabic_400Regular' });
   });
 
+  test('a Latin title uses Bricolage Grotesque; an Arabic title and mixed runs keep their own families', async () => {
+    await render(
+      <>
+        <Text variant="title">Finding your people</Text>
+        <Text variant="title">نبحث عن ناسك</Text>
+        <Text variant="headline" testID="mixed-title">
+          {'Lina, مرحبا'}
+        </Text>
+      </>,
+    );
+    expect(screen.getByText('Finding your people')).toHaveStyle({
+      fontFamily: 'BricolageGrotesque_800ExtraBold',
+    });
+    expect(screen.getByText('نبحث عن ناسك')).toHaveStyle({ fontFamily: 'IBMPlexSansArabic_700Bold' });
+    expect(screen.getByText('Lina, ')).toHaveStyle({ fontFamily: 'BricolageGrotesque_800ExtraBold' });
+    expect(screen.getByText('مرحبا')).toHaveStyle({ fontFamily: 'IBMPlexSansArabic_700Bold' });
+  });
+
   test('display, title and headline are announced as headings; body is not', async () => {
     await render(
       <>
@@ -68,7 +86,7 @@ describe('Text', () => {
     );
     expect(screen.getAllByRole('header')).toHaveLength(3);
     expect(screen.getByText('Bold to call.')).toHaveStyle({
-      fontFamily: 'Figtree_800ExtraBold',
+      fontFamily: 'BricolageGrotesque_800ExtraBold',
       fontSize: 36,
     });
   });

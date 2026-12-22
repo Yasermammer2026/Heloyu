@@ -77,6 +77,8 @@ export const color = {
   textMuted: palette.stone,
   textOnAi: palette.dusk,
   textInverse: palette.paper,
+  /** Labels and icons of the places not selected on the ink navigation bar (Phase 4). */
+  navInactive: palette.taupe,
   danger: palette.brick,
   university: palette.violet,
   /** Controls whose on-state colour must meet 3:1 by itself, e.g. the switch track when on. */
@@ -109,6 +111,8 @@ export const tone = {
   ai: { background: palette.lilac, foreground: palette.ink },
   aiSoft: { background: palette.lilacMist, foreground: palette.ink },
   sky: { background: palette.sky, foreground: palette.ink },
+  /** A fifth person colour, for circles of five (Phase 4). */
+  peach: { background: palette.peach, foreground: palette.ink },
   university: { background: palette.violet, foreground: palette.white },
   surface: { background: palette.white, foreground: palette.ink },
   muted: { background: palette.sand, foreground: palette.stone },
@@ -118,12 +122,22 @@ export const tone = {
 export type ToneName = keyof typeof tone;
 
 /**
+ * Colour is a person (V3 p. 1): tangerine is me, teal my partner. Other people in a circle take these in
+ * order, by their seat. Lilac is never a person: it means AI.
+ */
+export const personTones = ['partner', 'sun', 'sky', 'peach'] as const satisfies readonly ToneName[];
+export type PersonTone = 'you' | (typeof personTones)[number];
+
+/**
  * V3 type: Figtree for Latin, "Light to talk and read. 400 for messages, 500 for notes, 700+ only for
  * labels." Arabic uses IBM Plex Sans Arabic (open licence, chosen to sit beside Figtree; swappable).
+ * V3's large headings are set in a grotesque with more character than Figtree: Latin display, title and
+ * headline at 800 use Bricolage Grotesque ExtraBold (open licence, Phase 4 decision; ADR 0009).
  * Family names match the files loaded by the app (`@expo-google-fonts/*`).
  */
 export const typography = {
   fontFamily: 'Figtree',
+  displayFontFamily: 'Bricolage Grotesque',
   arabicFontFamily: 'IBM Plex Sans Arabic',
   weight: {
     message: 400,
@@ -145,7 +159,13 @@ export const typography = {
       // The Arabic family stops at 700; display text uses its boldest cut.
       800: 'IBMPlexSansArabic_700Bold',
     },
+    /** Latin headings (display, title, headline) at 800. Arabic headings keep IBM Plex Sans Arabic. */
+    display: {
+      800: 'BricolageGrotesque_800ExtraBold',
+    },
   },
+  /** The type variants set in the display family when Latin and at 800. */
+  displayVariants: ['display', 'title', 'headline'],
   /** Arabic glyphs need taller lines than Latin at the same size. */
   arabicLineHeightScale: 1.25,
   /** Sizes and line heights in dp (V3 phone frames are 390 dp wide). */
@@ -244,7 +264,18 @@ export const motion = {
   stagger: 70,
 } as const;
 
-export const tokens = { palette, color, tone, typography, space, radius, size, elevation, motion } as const;
+export const tokens = {
+  palette,
+  color,
+  tone,
+  personTones,
+  typography,
+  space,
+  radius,
+  size,
+  elevation,
+  motion,
+} as const;
 export type Tokens = typeof tokens;
 
 /** CSS custom properties for web consumers (admin), e.g. `--hy-color-you`. */
@@ -310,6 +341,18 @@ export const contrastPairs: readonly ContrastPair[] = [
   { name: 'brick on paper', foreground: palette.brick, background: palette.paper, use: 'text' },
   { name: 'dusk on lilac mist', foreground: palette.dusk, background: palette.lilacMist, use: 'text' },
   { name: 'deep teal on paper', foreground: palette.deepTeal, background: palette.paper, use: 'text' },
+  // Phase 4: the ink navigation bar, the peach person colour, the "Test" label.
+  { name: 'paper on ink', foreground: palette.paper, background: palette.ink, use: 'text' },
+  {
+    name: 'taupe on ink (nav, not selected)',
+    foreground: palette.taupe,
+    background: palette.ink,
+    use: 'text',
+  },
+  { name: 'ink on peach', foreground: palette.ink, background: palette.peach, use: 'text' },
+  { name: 'ink on sky', foreground: palette.ink, background: palette.sky, use: 'text' },
+  { name: 'ink on sun', foreground: palette.ink, background: palette.sun, use: 'text' },
+  { name: 'white on deep teal', foreground: palette.white, background: palette.deepTeal, use: 'text' },
   // Tints (refinement 2026-12): ink text, the matching strong colour, and muted text on each.
   ...(['tangerineTint', 'tealTint', 'sunTint'] as const).flatMap((tint) => [
     { name: `ink on ${tint}`, foreground: palette.ink, background: palette[tint], use: 'text' as const },

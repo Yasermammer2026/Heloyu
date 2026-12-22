@@ -12,6 +12,16 @@ test('fontFamily picks the face by weight and script', () => {
   expect(fontFamily(800, 'arabic')).toBe('IBMPlexSansArabic_700Bold');
 });
 
+test('Latin headings at 800 use Bricolage Grotesque; other text and Arabic headings do not', () => {
+  for (const variant of ['display', 'title', 'headline'] as const) {
+    expect(fontFamily(800, 'latin', variant)).toBe('BricolageGrotesque_800ExtraBold');
+    expect(fontFamily(800, 'arabic', variant)).toBe('IBMPlexSansArabic_700Bold');
+  }
+  expect(fontFamily(700, 'latin', 'title')).toBe('Figtree_700Bold'); // a lighter heading weight stays Figtree
+  expect(fontFamily(700, 'latin', 'label')).toBe('Figtree_700Bold');
+  expect(fontFamily(800, 'latin', 'bodyStrong')).toBe('Figtree_800ExtraBold');
+});
+
 test('Arabic lines are taller than Latin lines at the same size', () => {
   expect(lineHeight('body', 'latin')).toBe(24);
   expect(lineHeight('body', 'arabic')).toBe(30);

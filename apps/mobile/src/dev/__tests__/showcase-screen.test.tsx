@@ -21,6 +21,17 @@ test('shows every component group with V3 sample content in English', async () =
   expect(screen.getAllByRole('progressbar', { name: /Step \d of 4/ })).toHaveLength(2);
 });
 
+test('shows the introduction and circle pieces; the nav preview moves between places', async () => {
+  await render(<ShowcaseScreen />);
+  expect(screen.getByRole('image', { name: 'Sam, a test person' })).toBeOnTheScreen();
+  expect(screen.getByRole('image', { name: '3 of 5 seats taken' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Say hello' })).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Talk, 2 new' })).not.toBeSelected();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Explore' }));
+  expect(screen.getByRole('tab', { name: 'Explore' })).toBeSelected();
+  expect(screen.getByRole('tab', { name: 'People' })).not.toBeSelected();
+}, 20_000);
+
 test('controls respond: chips, mode bubbles, switches, segmented, scope, checkbox, busy button', async () => {
   await render(<ShowcaseScreen />);
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Music' }));
