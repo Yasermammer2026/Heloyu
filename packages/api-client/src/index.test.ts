@@ -322,6 +322,45 @@ test('questions: read, save with a revision, and remove with the revision in the
   );
 });
 
+test('AI profile help: read, opt in and out, remove and restore a suggestion', async () => {
+  const empty = { topics: [], communication: [], motivations: [], partner_preferences: [] };
+  const profile = {
+    consent: true,
+    available: true,
+    state: 'ready',
+    suggestions: { ...empty, topics: ['food'] },
+    removed: { ...empty, topics: ['films'] },
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, profile),
+    json(200, { ...profile, consent: false, state: 'off', suggestions: empty }),
+    new Response(null, { status: 204 }),
+    new Response(null, { status: 204 }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.aiProfile()).suggestions.topics[0], 'food');
+  assert.equal((await client.setAiProfileConsent(false)).state, 'off');
+  assert.equal(await client.removeSuggestion('topics', 'films'), undefined);
+  assert.equal(await client.restoreSuggestion('partner_preferences', 'corrects_gently'), undefined);
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/me/ai-profile', null],
+      ['PUT', '/v1/me/ai-profile/consent', JSON.stringify({ enabled: false })],
+      ['DELETE', '/v1/me/ai-profile/suggestions/topics/films', null],
+      ['PUT', '/v1/me/ai-profile/suggestions/partner_preferences/corrects_gently', null],
+    ],
+  );
+});
+
 test('safety and privacy calls use their paths, bodies and the bearer token', async () => {
   const none = () => new Response(null, { status: 204 });
   const restriction = { restriction: null };

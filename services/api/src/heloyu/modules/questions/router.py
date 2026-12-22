@@ -9,6 +9,8 @@ from heloyu.core.errors import ErrorResponse
 from heloyu.infrastructure.cache import get_redis
 from heloyu.infrastructure.db import get_session
 from heloyu.infrastructure.ratelimit import Limit, enforce
+from heloyu.modules.enrichment import jobs
+from heloyu.modules.enrichment import service as enrichment
 from heloyu.modules.questions import service as questions
 from heloyu.modules.questions.schemas import AnswerIn, AnswerOut, QuestionsOut
 
@@ -42,7 +44,11 @@ async def put_answer(
 ) -> AnswerOut:
     """Save one answer, "Not sure yet" or a draft. 409 `answer_changed` if `revision` is out of date."""
     answer = await questions.save(session, principal.user, code, data)
+    # Drafts never reach the AI: only a final answer can change the input of optional AI help.
+    wanted = data.state != "draft" and await enrichment.refresh(session, principal.user)
     await session.commit()
+    if wanted:
+        jobs.enqueue(principal.user.id)
     return answer
 
 
@@ -55,5 +61,8 @@ async def delete_answer(
 ) -> Response:
     """Remove one answer. You are then not ready for matching until you answer it again."""
     await questions.remove(session, principal.user, code, revision)
+    wanted = await enrichment.refresh(session, principal.user)
     await session.commit()
+    if wanted:
+        jobs.enqueue(principal.user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

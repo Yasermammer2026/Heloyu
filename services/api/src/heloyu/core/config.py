@@ -87,6 +87,20 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     photo_max_bytes: int = 5 * 1024 * 1024
 
+    # Optional AI profile help (Phase 4.2, MAT-12/13); off unless set. "fake" is a deterministic stand-in for
+    # development and tests; "openai" needs OPENAI_API_KEY (server only, never in an app).
+    ai_profile_provider: Literal["off", "fake", "openai"] = "off"
+    openai_api_key: SecretStr = SecretStr("")
+    openai_profile_model: str = Field(default="gpt-6-luna", min_length=1, max_length=64)
+    openai_profile_reasoning: Literal["none", "low", "medium"] = "none"
+    ai_profile_timeout_seconds: float = Field(default=20, ge=1, le=60)
+    ai_profile_max_output_tokens: int = Field(default=400, ge=100, le=2000)
+    ai_profile_max_attempts: int = Field(default=3, ge=1, le=5)
+    ai_profile_person_daily: int = Field(default=4, ge=1, le=50, description="Calls per person per day.")
+    ai_profile_daily_calls: int = Field(
+        default=500, ge=0, le=100_000, description="Calls per day, all people."
+    )
+
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
@@ -99,6 +113,10 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CAMPUS_HASH_KEY must be set to a secret of at least 32 characters in production"
             )
+        if self.environment == "production" and self.ai_profile_provider == "fake":
+            raise ValueError("AI_PROFILE_PROVIDER=fake is for development and tests only")
+        if self.ai_profile_provider == "openai" and not self.openai_api_key.get_secret_value():
+            raise ValueError("AI_PROFILE_PROVIDER=openai needs OPENAI_API_KEY")
         return self
 
     @property

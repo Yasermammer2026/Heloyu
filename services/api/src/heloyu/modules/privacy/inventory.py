@@ -10,6 +10,7 @@ from sqlalchemy import ColumnElement, Table
 
 from heloyu.infrastructure.db import Base
 from heloyu.modules.accounts.models import ConsentRecord
+from heloyu.modules.enrichment.models import ProfileEnrichment
 from heloyu.modules.languages.models import WaitlistEntry
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy.models import AccountDeletion, DataExport
@@ -63,6 +64,7 @@ OWNED: tuple[Owned, ...] = (
     Owned(FieldVisibility, "user_id"),
     Owned(UserSettings, "user_id"),
     Owned(ProfileAnswer, "user_id"),
+    Owned(ProfileEnrichment, "user_id", exclude=frozenset({"input_hash", "lease_until"})),
     Owned(WaitlistEntry, "user_id"),
     Owned(ConsentRecord, "user_id"),  # after the waiting list, which points at its consent
     Owned(UniversityMembership, "user_id", exclude=frozenset({"email_hash"})),

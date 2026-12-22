@@ -35,6 +35,7 @@ class ConsentKind(enum.StrEnum):
     ADULT_ATTESTATION = "adult_attestation"
     WAITLIST_CONTACT = "waitlist_contact"
     AI_ASSIST = "ai_assist"  # optional (Spark); never a condition of using Heloyu
+    AI_PROFILE = "ai_profile"  # optional AI help with the matching profile (Phase 4.2); separate from Spark
 
 
 class LegalKind(enum.StrEnum):

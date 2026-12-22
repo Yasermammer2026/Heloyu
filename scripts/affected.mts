@@ -81,6 +81,8 @@ export const FEATURE_FLOWS: Record<string, string[]> = {
   profile: ['profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
   safety: ['safety', 'journey', 'profile'],
   questions: ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
+  // Shown in onboarding after the questions and inside How we match you.
+  'ai-profile': ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
 };
 
 /** Route files and folders under `src/app/` (prefix match), most specific first. Unlisted routes suggest every flow. */
@@ -93,6 +95,7 @@ export const ROUTE_FLOWS: [prefix: string, flows: string[] | 'feature:auth' | 'a
   ['(app)/profile', FEATURE_FLOWS.profile ?? []],
   ['(app)/questions', FEATURE_FLOWS.questions ?? []],
   ['(app)/how-we-match', FEATURE_FLOWS.questions ?? []],
+  ['(app)/ai-help', FEATURE_FLOWS['ai-profile'] ?? []],
   ['(app)/deletion', ['profile']],
   ['(app)/eligibility', SIGNED_IN],
   ['(app)/restricted', ['safety']],

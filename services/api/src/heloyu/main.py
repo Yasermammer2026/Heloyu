@@ -8,6 +8,7 @@ from heloyu.core.logging import configure_logging
 from heloyu.modules.accounts.router import router as accounts_router
 from heloyu.modules.admin.router import router as admin_router
 from heloyu.modules.auth.router import router as auth_router
+from heloyu.modules.enrichment.router import router as enrichment_router
 from heloyu.modules.health.router import router as health_router
 from heloyu.modules.languages.router import router as languages_router
 from heloyu.modules.media.router import router as media_router
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(languages_router)
     app.include_router(profiles_router)
     app.include_router(questions_router)
+    app.include_router(enrichment_router)
     app.include_router(media_router)
     app.include_router(universities_router)
     app.include_router(safety_router)

@@ -2,6 +2,7 @@
 
 from heloyu.modules.accounts import models as accounts_models
 from heloyu.modules.audit import models as audit_models
+from heloyu.modules.enrichment import models as enrichment_models
 from heloyu.modules.languages import models as languages_models
 from heloyu.modules.media import models as media_models
 from heloyu.modules.privacy import models as privacy_models
@@ -9,11 +10,13 @@ from heloyu.modules.profiles import models as profiles_models
 from heloyu.modules.questions import models as questions_models
 from heloyu.modules.safety import models as safety_models
 from heloyu.modules.staff import models as staff_models
+from heloyu.modules.switches import models as switches_models
 from heloyu.modules.universities import models as universities_models
 
 __all__ = [
     "accounts_models",
     "audit_models",
+    "enrichment_models",
     "languages_models",
     "media_models",
     "privacy_models",
@@ -21,5 +24,6 @@ __all__ = [
     "questions_models",
     "safety_models",
     "staff_models",
+    "switches_models",
     "universities_models",
 ]

@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from redis.asyncio import Redis
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.auth import revoke_all_sessions
@@ -40,7 +40,7 @@ from heloyu.modules.safety.models import CaseStatus, ModerationCase, Report, Res
 
 logger = logging.getLogger("heloyu.privacy")
 
-OPTIONAL_CONSENTS = frozenset({ConsentKind.AI_ASSIST, ConsentKind.WAITLIST_CONTACT})
+OPTIONAL_CONSENTS = frozenset({ConsentKind.AI_ASSIST, ConsentKind.AI_PROFILE, ConsentKind.WAITLIST_CONTACT})
 EXPORTS = Limit("data_export", 3, 24 * 3600)
 EXPORT_CONTENT_TYPE = "application/zip"
 DELETABLE = frozenset({AccountStatus.ONBOARDING, AccountStatus.ACTIVE, AccountStatus.PENDING_ELIGIBILITY})
@@ -81,8 +81,13 @@ async def revoke_consent(session: AsyncSession, user: User, kind: ConsentKind) -
         .where(
             ConsentRecord.user_id == user.id, ConsentRecord.kind == kind, ConsentRecord.revoked_at.is_(None)
         )
-        .values(revoked_at=now)
+        # Never before the grant, even if the clock stepped back (seen on WSL2 hosts).
+        .values(revoked_at=func.greatest(now, ConsentRecord.granted_at))
     )
+    if kind == ConsentKind.AI_PROFILE:  # withdrawing deletes what was derived, at once
+        from heloyu.modules.enrichment.service import forget
+
+        await forget(session, user.id)
     if result.rowcount:  # type: ignore[attr-defined]
         record(
             session,

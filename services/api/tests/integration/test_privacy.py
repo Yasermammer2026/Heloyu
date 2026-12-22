@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from heloyu.core.config import Settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.infrastructure.storage import get_storage
-from heloyu.modules.accounts.models import AccountStatus, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentRecord, User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy import service as privacy
@@ -64,6 +64,49 @@ async def test_consent_history_and_withdrawing_optional_ones(api: AsyncClient) -
         refused = await api.post(f"/v1/me/consents/{core}/revoke", headers=bearer(session))
         assert (refused.status_code, refused.json()["error"]["code"]) == (409, "core_consent")
     assert (await api.post("/v1/me/consents/marketing/revoke", headers=bearer(session))).status_code == 422
+
+
+async def test_withdrawing_never_records_a_time_before_the_grant(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Regression: on a WSL2 host the clock stepped back about a second between opting in and withdrawing,
+    and the revocation broke the `revoked_after_granted` check with a 500."""
+    session = await onboarded(api)
+    assert (
+        await api.put("/v1/me/ai-profile/consent", json={"enabled": True}, headers=bearer(session))
+    ).status_code == 200
+    user_id = uuid.UUID(session["account"]["id"])
+    ahead = utcnow() + timedelta(seconds=5)  # as if the grant's clock had run ahead of the revocation's
+    async with AsyncSession(engine) as db:
+        record = await db.scalar(
+            select(ConsentRecord).where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_profile")
+        )
+        assert record is not None
+        record.granted_at = ahead
+        await db.commit()
+    revoked = await api.post("/v1/me/consents/ai_profile/revoke", headers=bearer(session))
+    assert revoked.status_code == 200, revoked.text
+    async with AsyncSession(engine) as db:
+        record = await db.scalar(
+            select(ConsentRecord).where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_profile")
+        )
+        assert record is not None
+        assert record.revoked_at == record.granted_at
+    # The same through the AI choice itself.
+    again = await api.put("/v1/me/ai-profile/consent", json={"enabled": True}, headers=bearer(session))
+    assert again.status_code == 200
+    async with AsyncSession(engine) as db:
+        latest = await db.scalar(
+            select(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.revoked_at.is_(None))
+            .where(ConsentRecord.kind == "ai_profile")
+        )
+        assert latest is not None
+        latest.granted_at = utcnow() + timedelta(seconds=5)
+        await db.commit()
+    off = await api.put("/v1/me/ai-profile/consent", json={"enabled": False}, headers=bearer(session))
+    assert off.status_code == 200, off.text
+    assert off.json()["consent"] is False
 
 
 # --- export ---------------------------------------------------------------------------------------

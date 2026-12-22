@@ -260,6 +260,34 @@ export type AnswerBody = {
   revision: number;
 };
 
+// --- Optional AI help with the matching profile (4.2) ---
+export const suggestionCategorySchema = z.enum([
+  'topics',
+  'communication',
+  'motivations',
+  'partner_preferences',
+]);
+export type SuggestionCategory = z.infer<typeof suggestionCategorySchema>;
+export const suggestionsSchema = z.object({
+  topics: z.array(z.string()),
+  communication: z.array(z.string()),
+  motivations: z.array(z.string()),
+  partner_preferences: z.array(z.string()),
+});
+export type Suggestions = z.infer<typeof suggestionsSchema>;
+export const aiProfileStateSchema = z.enum(['off', 'waiting', 'working', 'ready', 'unavailable']);
+export type AiProfileState = z.infer<typeof aiProfileStateSchema>;
+export const aiProfileSchema = z.object({
+  consent: z.boolean(),
+  /** False while the feature is switched off; the answers work just as well. */
+  available: z.boolean(),
+  state: aiProfileStateSchema,
+  suggestions: suggestionsSchema,
+  /** What the person removed; it stays removed. */
+  removed: suggestionsSchema,
+});
+export type AiProfile = z.infer<typeof aiProfileSchema>;
+
 export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
 export type QuietHours = z.infer<typeof quietHoursSchema>;
 export const notificationsSchema = z.object({
@@ -417,6 +445,7 @@ export const consentKindSchema = z.enum([
   'adult_attestation',
   'waitlist_contact',
   'ai_assist',
+  'ai_profile',
 ]);
 export type ConsentKind = z.infer<typeof consentKindSchema>;
 export const consentSchema = z.object({
@@ -500,6 +529,25 @@ export const endpoints = {
   questions: { method: 'get', path: '/v1/me/questions', status: 200, response: questionsSchema },
   saveAnswer: { method: 'put', path: '/v1/me/questions/{code}', status: 200, response: answerSchema },
   removeAnswer: { method: 'delete', path: '/v1/me/questions/{code}', status: 204, response: null },
+  aiProfile: { method: 'get', path: '/v1/me/ai-profile', status: 200, response: aiProfileSchema },
+  setAiProfileConsent: {
+    method: 'put',
+    path: '/v1/me/ai-profile/consent',
+    status: 200,
+    response: aiProfileSchema,
+  },
+  removeSuggestion: {
+    method: 'delete',
+    path: '/v1/me/ai-profile/suggestions/{category}/{value}',
+    status: 204,
+    response: null,
+  },
+  restoreSuggestion: {
+    method: 'put',
+    path: '/v1/me/ai-profile/suggestions/{category}/{value}',
+    status: 204,
+    response: null,
+  },
   updateSettings: { method: 'patch', path: '/v1/me/settings', status: 200, response: settingsSchema },
   uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
   photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
@@ -646,6 +694,10 @@ interface CallOptions {
 }
 
 const UPLOAD_TIMEOUT_MS = 60_000;
+
+function suggestionPath(path: string, category: SuggestionCategory, value: string): string {
+  return path.replace('{category}', category).replace('{value}', encodeURIComponent(value));
+}
 
 export function createApiClient({
   baseUrl,
@@ -811,6 +863,15 @@ export function createApiClient({
         query: { revision: String(revision) },
         auth: true,
       }),
+    aiProfile: () => call('get', e.aiProfile.path, aiProfileSchema, { auth: true }),
+    setAiProfileConsent: (enabled: boolean) =>
+      call('put', e.setAiProfileConsent.path, aiProfileSchema, { body: { enabled }, auth: true }),
+    removeSuggestion: (category: SuggestionCategory, value: string) =>
+      call<undefined>('delete', suggestionPath(e.removeSuggestion.path, category, value), null, {
+        auth: true,
+      }),
+    restoreSuggestion: (category: SuggestionCategory, value: string) =>
+      call<undefined>('put', suggestionPath(e.restoreSuggestion.path, category, value), null, { auth: true }),
     updateSettings: (body: SettingsBody) =>
       call('patch', e.updateSettings.path, settingsSchema, { body, auth: true }),
     /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */

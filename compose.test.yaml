@@ -44,6 +44,7 @@ services:
     environment:
       ENVIRONMENT: test
       LOG_LEVEL: WARNING
+      AI_PROFILE_PROVIDER: fake # tests never call a real AI provider
       DATABASE_URL: postgresql+asyncpg://heloyu_test:heloyu-test-only@postgres-test:5432/heloyu_test
       REDIS_URL: redis://redis-test:6379/0
       CELERY_BROKER_URL: redis://redis-test:6379/1

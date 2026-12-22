@@ -74,7 +74,8 @@ async def test_adult_registers_verifies_and_gets_an_onboarding_session(
     )
     # Hashes that are not passwords: legal text digests, pseudonymous IPs, keyed university-address hashes,
     # and the SHA-256 of one-time export download links.
-    allowed = {"content_hash", "ip_hash", "email_hash", "link_hash"}
+    # input_hash: SHA-256 of the answers sent for optional AI help, so stale results are recognised (4.2).
+    allowed = {"content_hash", "ip_hash", "email_hash", "link_hash", "input_hash"}
     assert not [c for c in columns if "password" in c or ("hash" in c and c not in allowed)]
 
 

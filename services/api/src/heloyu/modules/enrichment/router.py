@@ -1,0 +1,81 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Response, status
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from heloyu.core.auth import EligibleAccount
+from heloyu.core.config import Settings, get_settings
+from heloyu.core.errors import ErrorResponse
+from heloyu.infrastructure.cache import get_redis
+from heloyu.infrastructure.db import get_session
+from heloyu.infrastructure.ratelimit import Limit, enforce
+from heloyu.modules.enrichment import jobs
+from heloyu.modules.enrichment import service as enrichment
+from heloyu.modules.enrichment.schemas import AiProfileOut, ConsentIn
+from heloyu.modules.enrichment.vocabulary import Category
+
+router = APIRouter(
+    tags=["ai profile"], responses={code: {"model": ErrorResponse} for code in (401, 403, 404, 422, 429)}
+)
+
+Session = Annotated[AsyncSession, Depends(get_session)]
+RedisClient = Annotated[Redis, Depends(get_redis)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+ValuePath = Annotated[str, Path(min_length=2, max_length=32, pattern=r"^[a-z][a-z_]{1,31}$")]
+AI_PROFILE_WRITES = Limit("ai_profile_write", 60, 3600)
+
+
+async def _limit_writes(principal: EligibleAccount, redis: RedisClient) -> None:
+    await enforce(redis, AI_PROFILE_WRITES, str(principal.user.id))
+
+
+Writes = Depends(_limit_writes)
+
+
+@router.get("/v1/me/ai-profile")
+async def read_ai_profile(
+    principal: EligibleAccount, session: Session, settings: AppSettings
+) -> AiProfileOut:
+    """Whether AI help is on, how it's going, and its suggestions. Only the owner sees them."""
+    return await enrichment.ai_profile_out(session, principal.user, settings)
+
+
+@router.put("/v1/me/ai-profile/consent", dependencies=[Writes])
+async def set_ai_profile_consent(
+    data: ConsentIn, principal: EligibleAccount, session: Session, settings: AppSettings
+) -> AiProfileOut:
+    """Opt in or out, separately from Spark. Opting out deletes the suggestions at once."""
+    wanted = await enrichment.set_consent(session, principal.user, data.enabled)
+    await session.commit()
+    if wanted:
+        jobs.enqueue(principal.user.id)
+    return await enrichment.ai_profile_out(session, principal.user, settings)
+
+
+@router.delete(
+    "/v1/me/ai-profile/suggestions/{category}/{value}",
+    dependencies=[Writes],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def remove_suggestion(
+    category: Category, value: ValuePath, principal: EligibleAccount, session: Session
+) -> Response:
+    """Remove one suggestion. It stays removed, even after later suggestions."""
+    await enrichment.remove_item(session, principal.user, category, value)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put(
+    "/v1/me/ai-profile/suggestions/{category}/{value}",
+    dependencies=[Writes],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def restore_suggestion(
+    category: Category, value: ValuePath, principal: EligibleAccount, session: Session
+) -> Response:
+    """Undo a removal."""
+    await enrichment.restore_item(session, principal.user, category, value)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

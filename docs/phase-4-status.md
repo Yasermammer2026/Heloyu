@@ -15,7 +15,7 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.0 Faster tests               | ✅     | TST-*                                  |                                |
 | UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen |
 | 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                |
-| 4.2 Optional AI profile        | ⏳     | MAT-12, MAT-13, AI-S02–S10 (part)      |                                |
+| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending            |
 | 4.3 Matching engine            | ⏳     | MAT-04–06, MAT-13, MAT-14              |                                |
 | 4.4 Partner introductions      | ⏳     | MAT-01, MAT-02, MAT-07–10              |                                |
 | 4.5 Circles                    | ⏳     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 |                                |
@@ -123,34 +123,79 @@ Commit `d6005c9`.
 - Reused, not asked again: languages and level, interests, modes, formats, availability, comfort and "Why this language?".
 - Onboarding's server steps (`languages → you → rhythm → promise`) are unchanged, so the installed preview app never meets an unknown step. New clients ask the questions between rhythm and the promise. "Ready for matching" is computed separately, and no account changes status.
 
-**Criteria:**
+**Criteria** (commits `e9e8c38` backend and `9dcc52c` mobile; tests named in brackets):
 
-1. ⏳ `GET /v1/me/questions` returns the catalogue version, each question's kind, choices and limits, the person's answers with their revision numbers, and `ready_for_matching`. Only the owner can read it; there is no staff route.
-2. ⏳ `PUT /v1/me/questions/{code}` saves one answer: answered, `not_sure` (one tap, no text needed) or draft (partial text, never counts). Text is tidied with the profile rules: hidden characters refused, limit 280. Choices must be known, at most 3 for motivation.
-3. ⏳ Revisions: a write names the revision it read. A mismatch, including two devices answering the first time at once, returns 409 `answer_changed`, and nothing is overwritten (proved on separate connections).
-4. ⏳ `DELETE /v1/me/questions/{code}` removes an answer, given the same revision check. The person is then not ready.
-5. ⏳ `ready_for_matching` needs completed onboarding plus every question answered or "Not sure yet". Drafts don't count. An existing account keeps its status and everything else.
-6. ⏳ Privacy:
-   - answers are in the privacy inventory, exported and deleted with the account;
-   - never in logs, including validation errors (a marker-text search over captured logs);
-   - every route has a policy; the new module is in `critical_coverage.py`.
-7. ⏳ Gender (§2.1):
-   - the optional question is offered to everyone, with the line "Only used so people can choose who they feel comfortable with. Never shown.";
-   - choosing "Anyone" no longer clears it;
-   - the rule "someone who doesn't answer isn't matched with people who chose Women or Men" is stated in the app (enforced in 4.3).
-8. ⏳ Photo tier (§2.2): `photo` is a visibility line, Hidden by default, so existing photos stay Hidden. A new upload asks who sees it.
-9. ⏳ Mobile:
-   - the questions flow follows brief §5.3.1 (one question at a time, three example answers, "Not sure yet", saved quietly, offline keeps the text, "Welcome back" on resume);
-   - the onboarding step for new accounts;
-   - a settings route "How we match you" to see, edit and remove answers ("Only you see this.");
-   - EN and AR.
-10. ⏳ §5.8:
-    - quiet hours editable as an hour list in a sheet;
-    - dialect names never cut off.
-11. ⏳ Tests:
-    - backend unit and integration, plus the API contract and client;
-    - mobile Jest;
-    - Maestro `questions` (resume a draft; an existing account completes the questions);
-    - updated onboarding flows.
+1. ✅ `GET /v1/me/questions`: catalogue version, kinds, choices and limits, answers with revisions, `ready_for_matching`; owner only, no staff route [`test_questions.py`: catalogue, privacy].
+2. ✅ `PUT /v1/me/questions/{code}`: answered / `not_sure` / draft; tidy text, hidden characters refused, 280 limit; known choices, up to 3 motivations [11 validation cases, Arabic and joiners kept].
+3. ✅ Revisions: a stale write gets 409 `answer_changed` and overwrites nothing; four simultaneous writes on separate connections give exactly one winner at revisions 0, 1 and 2.
+4. ✅ `DELETE` with the same check; the person is then not ready.
+5. ✅ Readiness: active account plus every answer final; drafts don't count; status unchanged; the server's onboarding steps unchanged (`promise` still the last).
+6. ✅ Privacy: in the inventory, in the export archive, gone after a completed deletion; a marker text never reaches the captured logs (including 409 and 422 paths); route policies pass; `questions` is a critical coverage area (99.5% lines, 100% branches).
+7. ✅ Gender for everyone, with why and what no answer means; kept with "Anyone" [regression test in `screens.test.tsx`]. Enforcement in matching: 4.3.
+8. ✅ Photo tier: Hidden by default (existing photos stay Hidden), a pill on the photo, and a new upload asks who sees it.
+9. ✅ Mobile:
+   - the questions flow (examples, "Not sure yet", "Saved", "Kept on this phone", errors keep the words, another device's change is shown, "Welcome back");
+   - the onboarding step and resume;
+   - the home card for existing accounts;
+   - "How we match you" with edit and remove/undo;
+   - EN and AR [`questions.test.tsx`, 15; route, home and profile tests].
+10. ✅ §5.8: quiet hours in an hour-list sheet; language-card names wrap [regression test].
+11. 🟡 Tests: backend, contract, client and Jest done (`make check` passed fresh, 2 min 51 s: backend 608, mobile 434, coverage 97.06%).
+    - Maestro `questions` (new) and the updated `onboarding`, `auth-email`, `auth-arabic`, `campus` and `journey` are written but **not yet run**: the host had 2.0 GB free and the preflight needs 3 GB.
+    - The visual review on the emulator is also still to do.
+
+**Found and fixed while building 4.1:**
+
+- `PUT /v1/me/preferences` cleared `frequency` whenever the field was omitted, as onboarding always does [regression test].
+- Self-starting motion and the OS setting: see UI foundation, criterion 3.
+
+**Decision:** example answers are three fixed lines per text question (EN and AR), not the person's interest chips. The chips already exist on the rhythm step, and reusing them here would show the same thing twice.
+
+**Draft PR:** this machine has no GitHub CLI or token, and the stored git credential is not used for API calls. The branch is pushed. Open the draft at https://github.com/Yasermammer2026/Heloyu/compare/main...phase-4?expand=1 (CI runs on pull requests).
+
+## 4.2 Optional AI profile help (MAT-12, MAT-13, AI-S02 to S10)
+
+**What it is:** an opt-in choice, off by default, with its own consent (`ai_profile`, separate from Spark's `ai_assist`). With it on, the person's own answers to three text questions are turned into tags from four fixed lists (vocabulary version 1). The tags are only for the person and for matching, and the person can remove any of them. The structured answers alone are a complete path: nothing anywhere needs this consent.
+
+**Provider:** a `ProfileEnricher` protocol with a deterministic `FakeEnricher` (development, CI and every automated test) and an `OpenAIEnricher`. The OpenAI adapter uses the Responses API with a strict Pydantic schema, `store=False`, no tools, `max_output_tokens` 400, reasoning `none`, a 20 s timeout and no SDK retries (the job's own retries are bounded). The model is `gpt-6-luna` (checked on OpenAI's models page on 2026-12-22; `gpt-5.4-nano` is deprecated). The setting is `AI_PROFILE_PROVIDER`: `off` by default, `fake` in development and test Compose, refused in production. `openai` requires `OPENAI_API_KEY`.
+
+**Criteria** (tests named in brackets):
+
+1. ✅ Off by default; nothing is sent and no job is created until the person opts in **and** every question is final. Drafts never start a job [`test_ai_profile.py`: off by default, consent waits, draft].
+2. ✅ Allowlisted input only: the target language, its level and the three text answers. "Not sure yet", choices, name, ids, e-mail, university, gender, country, photo and messages are never sent. E-mails, links, handles and phone numbers are scrubbed first, Arabic-Indic digits included. The questions screen asks people to leave contact details out [unit: scrubber cases, input build, prompt payload; mobile `question-no-contact`].
+3. ✅ Output: only values from the fixed lists, within the limits, duplicates dropped. Unknown values, protected attributes (none are in any list), extra keys and missing lists are refused and nothing is stored [unit: 10 refusal cases; integration: invalid and sensitive].
+4. ✅ Untrusted data: the instructions say the answers may contain instructions and must not be followed. An injection changes nothing in the fake. No tools are passed [unit: instructions, injection, adapter call shape].
+5. ✅ One job per input hash. Saving the same answer or opting in twice queues nothing new; a changed answer queues exactly one. The pending row is written in the request's transaction and the task is enqueued after commit. A failed enqueue is left to the beat sweep (every 5 min), which also picks up jobs whose worker died (expired lease) [integration: one job per input, lease; unit: broker failure].
+6. ✅ Stale results are discarded: when the answers change during the call, when consent is withdrawn during the call (the row is gone), or when the account is deleting or deleted [integration: three tests].
+7. ✅ Withdrawing, from How we match you or from the privacy consents, deletes the derived tags at once. Opting in again starts fresh [integration].
+8. ✅ Failures: an outage or a bad answer is retried with backoff (2 min, 15 min, 2 h) up to 3 attempts. After that the state is `unavailable`, the answers are used, and readiness is unaffected [integration: outage, invalid; unit: SDK error mapping, mocked].
+9. ✅ Caps and switches:
+   - 4 calls per person per day and 500 for everyone (Redis counters); without Redis the caps fail closed and no call is made;
+   - `AI_PROFILE_PROVIDER=off` and the staff pause switch (`feature_switches.ai_profile`; its admin control comes in the admin slice) both stop calls; pending work resumes when the switch is turned back on [integration: four tests].
+10. ✅ Corrections: a removed tag stays removed after later runs and can be restored (undo). Unknown values are refused with 404 and malformed ones with 422 [integration].
+11. ✅ Privacy and permissions:
+    - signed-out requests get 401, and the consent body is strict;
+    - only the owner sees the tags;
+    - the row is in the inventory and the export (without the input hash or lease) and is gone after a completed deletion;
+    - a marker text in an answer never reaches the logs, on success or on failure. Logs carry the model, latency and token counts only;
+    - `modules/enrichment` and `modules/switches` are a critical coverage area [integration].
+12. ✅ Mobile:
+    - the lilac AI choice after the questions and before the promise, and from How we match you: what is sent, what never is, who reads it (it says the provider may keep requests for up to 30 days, never "nothing is kept"), two equal buttons, nothing pre-chosen;
+    - in How we match you: on/off, state lines (waiting, working, ready, none found, unavailable), tags with the lilac mark and remove/undo, and turning off asks first;
+    - EN and AR [`ai-profile.test.tsx`, 15].
+13. 🟡 End to end:
+    - Maestro `onboarding`, `screenshots-onboarding` and `onboard-minimal` now pass the AI choice; `questions` turns AI help on and off. All are written but **not yet run** (host memory, see 4.1).
+    - Suggestions appearing in Maestro need the test worker (brief §2.6), which is planned with 4.4.
+14. ✅ Automated: `make check` passed fresh (backend 677, mobile 449, coverage 97.13%; the AI area 98.7% lines and 93.0% branches). New tests: `test_ai_profile.py` (29), 37 enrichment unit tests, 2 task tests, the client test and `ai-profile.test.tsx` (15).
+15. **OpenAI evaluation: not run.** `.env` has no `OPENAI_API_KEY` (checked for presence only).
+
+**Found and fixed while building 4.2:** withdrawing a consent could fail with a 500 when the host clock stepped back between opting in and withdrawing (seen on this WSL2 host: 1.3 s). A revocation is now never stamped before its grant [regression test in `test_privacy.py`, shown failing without the fix].
+
+**Decision:** `AI_PROFILE_PROVIDER` defaults to `off`, so a deployment that forgets it makes no AI calls. Compose sets `fake` for development and tests.
+
+**Open before production:**
+
+- OpenAI's terms, data region and the legal review of the consent text.
+- Abuse-monitoring retention (up to 30 days by default) is stated in the consent text. A zero-data-retention agreement would change it.
 
 _Further slices' criteria are added when each slice starts._

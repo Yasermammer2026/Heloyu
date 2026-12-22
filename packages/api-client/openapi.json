@@ -3136,6 +3136,328 @@
         }
       }
     },
+    "/v1/me/ai-profile": {
+      "get": {
+        "tags": ["ai profile"],
+        "summary": "Read Ai Profile",
+        "description": "Whether AI help is on, how it's going, and its suggestions. Only the owner sees them.",
+        "operationId": "read_ai_profile_v1_me_ai_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-profile/consent": {
+      "put": {
+        "tags": ["ai profile"],
+        "summary": "Set Ai Profile Consent",
+        "description": "Opt in or out, separately from Spark. Opting out deletes the suggestions at once.",
+        "operationId": "set_ai_profile_consent_v1_me_ai_profile_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-profile/suggestions/{category}/{value}": {
+      "delete": {
+        "tags": ["ai profile"],
+        "summary": "Remove Suggestion",
+        "description": "Remove one suggestion. It stays removed, even after later suggestions.",
+        "operationId": "remove_suggestion_v1_me_ai_profile_suggestions__category___value__delete",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["topics", "communication", "motivations", "partner_preferences"],
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "value",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Value"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      },
+      "put": {
+        "tags": ["ai profile"],
+        "summary": "Restore Suggestion",
+        "description": "Undo a removal.",
+        "operationId": "restore_suggestion_v1_me_ai_profile_suggestions__category___value__put",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["topics", "communication", "motivations", "partner_preferences"],
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "value",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Value"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/v1/me/photo": {
       "get": {
         "tags": ["profile"],
@@ -9198,6 +9520,36 @@
         "required": ["id", "reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "AdminRestrictionOut"
       },
+      "AiProfileOut": {
+        "properties": {
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "Whether the person chose AI help with their profile."
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False while the feature is switched off; answers work just as well."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["off", "waiting", "working", "ready", "unavailable"],
+            "title": "State",
+            "description": "off (not chosen), waiting (questions not finished), working, ready, or unavailable."
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/Suggestions"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/Suggestions",
+            "description": "What the person removed; it stays removed."
+          }
+        },
+        "type": "object",
+        "required": ["consent", "available", "state", "suggestions", "removed"],
+        "title": "AiProfileOut"
+      },
       "AnswerIn": {
         "properties": {
           "state": {
@@ -9934,9 +10286,29 @@
         "required": ["adult_attestation", "community_rules_version"],
         "title": "CompleteIn"
       },
+      "ConsentIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["enabled"],
+        "title": "ConsentIn"
+      },
       "ConsentKind": {
         "type": "string",
-        "enum": ["terms", "privacy", "community_rules", "adult_attestation", "waitlist_contact", "ai_assist"],
+        "enum": [
+          "terms",
+          "privacy",
+          "community_rules",
+          "adult_attestation",
+          "waitlist_contact",
+          "ai_assist",
+          "ai_profile"
+        ],
         "title": "ConsentKind"
       },
       "ConsentOut": {
@@ -12170,6 +12542,41 @@
           "memberships_active"
         ],
         "title": "StatsOut"
+      },
+      "Suggestions": {
+        "properties": {
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "communication": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Communication"
+          },
+          "motivations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivations"
+          },
+          "partner_preferences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Partner Preferences"
+          }
+        },
+        "type": "object",
+        "required": ["topics", "communication", "motivations", "partner_preferences"],
+        "title": "Suggestions"
       },
       "SupportAdminOut": {
         "properties": {

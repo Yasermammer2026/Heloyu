@@ -35,7 +35,11 @@ def test_cli_prints_env_lines_and_rejects_unknown_commands(capsys: pytest.Captur
 
 def service(environment: str, providers: list[str]) -> AuthService:
     settings = Settings(
-        _env_file=None, environment=environment, auth_oauth_providers=providers, campus_hash_key=PROD_KEY
+        _env_file=None,
+        environment=environment,
+        auth_oauth_providers=providers,
+        campus_hash_key=PROD_KEY,
+        ai_profile_provider="off",
     )
     return AuthService(None, None, GoTrueClient(settings), settings, "1.2.3.4", lambda m: None)  # type: ignore[arg-type]
 
@@ -69,6 +73,7 @@ def test_enabled_providers_lists_only_what_the_app_may_offer() -> None:
         environment="production",
         auth_oauth_providers="google,keycloak,github",
         campus_hash_key=PROD_KEY,
+        ai_profile_provider="off",
     )
     assert enabled_providers(production) == ["google"]
     test_env = Settings(_env_file=None, environment="test", auth_oauth_providers="keycloak,apple")
