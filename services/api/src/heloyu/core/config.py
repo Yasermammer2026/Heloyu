@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     auth_service_key_id: str = "heloyu-api-service"
     auth_timeout_seconds: float = 10.0
     auth_access_token_ttl_seconds: int = 900
+    # Revoking all sessions also covers tokens whose `iat`, from the auth server's clock, is up to this many
+    # seconds ahead of ours. Sessions started through the API afterwards are exempted (keep_new_session).
+    auth_revocation_skew_seconds: int = Field(default=2, ge=1, le=30)
     # External providers offered to clients; each must also be enabled in GoTrue.
     # "keycloak" is the test-only mock provider and is refused outside ENVIRONMENT=test.
     auth_oauth_providers: Annotated[list[str], NoDecode] = Field(default_factory=list)

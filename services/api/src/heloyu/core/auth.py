@@ -132,10 +132,13 @@ async def revoke_session(redis: Redis, session_id: str, settings: Settings) -> N
 
 
 async def revoke_all_sessions(redis: Redis, subject: uuid.UUID, settings: Settings) -> None:
-    """Every access token for this account issued up to now stops working immediately."""
-    ttl = settings.auth_access_token_ttl_seconds + 60
+    """Every access token for this account issued up to now stops working immediately. The cut-off includes a
+    small margin for an auth server clock running ahead of ours; sessions started through the API after this
+    call are exempted by `keep_new_session`, so the margin never locks out a fresh sign-in."""
+    ttl = settings.auth_access_token_ttl_seconds + settings.auth_revocation_skew_seconds + 60
+    before = int(time.time()) + settings.auth_revocation_skew_seconds
     async with redis.pipeline(transaction=True) as pipe:
-        pipe.set(_before_key(subject), str(int(time.time())), ex=ttl)
+        pipe.set(_before_key(subject), str(before), ex=ttl)
         pipe.delete(_exempt_key(subject))
         await pipe.execute()
 

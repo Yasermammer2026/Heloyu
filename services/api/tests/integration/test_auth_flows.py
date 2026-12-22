@@ -31,7 +31,7 @@ from tests.support.accounts import (
     registration,
     sign_in,
 )
-from tests.support.mailpit import messages_to, wait_for_mail
+from tests.support.mailpit import CODE, messages_to, wait_for_mail
 from tests.support.oauth import browser_sign_in
 
 pytestmark = pytest.mark.integration
@@ -163,9 +163,13 @@ async def test_registering_a_confirmed_email_looks_identical_and_warns_the_owner
     fresh = await api.post("/v1/auth/register", json=registration(new_email(), binding()))
     assert again.status_code == fresh.status_code == 202
     assert again.json() == fresh.json()
+    # The code and the warning arrive within moments: Mailpit's order between them is not guaranteed.
     mails = await wait_for_mail(email, count=2)
-    assert mails[0].subject == "You already have a Heloyu account"
-    assert not any(ch.isdigit() for ch in mails[0].text.split("account")[0][-10:])
+    subjects = sorted(mail.subject for mail in mails)
+    assert subjects[0] == "You already have a Heloyu account"
+    assert subjects[1].startswith("Your Heloyu code: ")
+    warning = next(mail for mail in mails if mail.subject == "You already have a Heloyu account")
+    assert CODE.search(warning.text) is None  # the warning never carries a usable code
     # The original password still works; the attempt changed nothing.
     await sign_in(api, email)
 
