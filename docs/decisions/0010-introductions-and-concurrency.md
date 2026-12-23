@@ -19,7 +19,7 @@ two people who no longer fit.
 ## Decisions
 
 1. **One introduction model for every format.** `introductions` holds the offer (format, language,
-   rules version, the shared facts, `expires_at`). `introduction_participants` holds each person's own
+   rules version, `expires_at`; the shared facts are computed when read, see 14). `introduction_participants` holds each person's own
    answer. A circle (4.5) is the same model with three to five participants. `match_requests` holds who
    asked, per format, with `waiting_since` kept through "Not now" and expiry, so being requeued never
    costs anyone their place.
@@ -81,6 +81,22 @@ two people who no longer fit.
 13. **Switches.** `MATCHING_ENABLED` (on in development and test, off in production unless set) and the
     staff pause switch `matching` stop asking and offering. Stopping and answering keep working, so nobody
     is stuck. Writes are rate limited (60 an hour per person).
+
+14. **Facts are computed when read, not stored (CIR-09, requirements v1.2, 23 December 2026).** Until then
+    `introductions.facts` kept a snapshot taken when the offer was made, and every participant got it back
+    for ever: after a block, a "Not now", an expiry or an ended partnership (when `people` was already
+    empty), and after someone removed a shared interest. CIR-09 says a stored reason is not permanent
+    authorisation. `introduction_out` now:
+    - returns facts only while the viewer may still see the others: an offered introduction the viewer is
+      still open in (and, for partners, the other person is still visible to them), or an accepted one
+      whose room is open with the viewer still in it;
+    - recomputes them from current data with the same `shared_facts` that matching uses, so a fact that is
+      no longer shared disappears on the next read, for both people. A circle introduction says only
+      "same language", as before.
+
+    The snapshot is therefore unnecessary and is dropped (migration 0014): keeping a copy of shared
+    interests that nothing reads would be data kept without a purpose. The downgrade re-adds the column
+    with an empty list in each row; the old snapshots are not recoverable, by design.
 
 ## Consequences
 

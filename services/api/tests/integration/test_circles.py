@@ -524,3 +524,48 @@ async def test_blocking_someone_outside_the_circle_leaves_a_seat_invitation_alon
         row = await db.get(Introduction, seat.id)
         assert row is not None
         assert row.state == "offered"
+
+
+# --- CIR-09: facts never outlive membership ---------------------------------------------------------------
+async def test_circle_facts_show_only_while_the_viewer_is_still_in_the_circle(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people, room_id = await opened(api, engine, sessions, redis, test_settings)
+    async with AsyncSession(engine) as db:
+        introduction_id = await db.scalar(select(Room.introduction_id).where(Room.id == room_id))
+    assert introduction_id is not None
+
+    async def facts(who: Person) -> Any:
+        response = await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(who))
+        assert response.status_code == 200, response.text
+        return response.json()["facts"]
+
+    assert await facts(people[0]) == [{"kind": "same_language", "value": None}]
+    assert (await api.post(f"/v1/rooms/{room_id}/leave", headers=bearer(people[0]))).status_code == 204
+    assert await facts(people[0]) == []
+    assert await facts(people[1]) == [{"kind": "same_language", "value": None}]
+
+
+async def test_a_declined_circle_shows_no_facts(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people = await learners(api, 3)
+    await only_these_wait(sessions, *people)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    introduction_id = await circle_of(engine, people[0])
+    assert introduction_id is not None
+    assert (await say(api, people[0], introduction_id, "decline")).status_code == 200
+    for who in people:
+        body = (await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(who))).json()
+        if body["state"] != "offered":
+            assert body["facts"] == []
+    declined = (await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(people[0]))).json()
+    assert declined["facts"] == []

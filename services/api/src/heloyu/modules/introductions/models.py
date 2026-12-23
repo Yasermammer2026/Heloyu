@@ -2,7 +2,6 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, text
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from heloyu.infrastructure.db import Base
@@ -66,7 +65,6 @@ class Introduction(Base):
     language_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("languages.id", ondelete="RESTRICT"))
     state: Mapped[str] = mapped_column(String(16), default="offered")
     rules_version: Mapped[str] = mapped_column(String(32))
-    facts: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)  # shared facts only
     # A circle seat (4.5): the invitation to join this open circle room. NULL for a new partner or circle.
     room_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("rooms.id", ondelete="SET NULL", use_alter=True), index=True

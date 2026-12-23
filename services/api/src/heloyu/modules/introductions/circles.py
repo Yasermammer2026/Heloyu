@@ -76,7 +76,6 @@ async def _insert(
         format="circle",
         language_id=language_id,
         rules_version=RULES_VERSION,
-        facts=[{"kind": "same_language"}],
         created_at=now,
         expires_at=now + timedelta(hours=settings.introduction_ttl_hours),
         room_id=room_id,

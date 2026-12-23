@@ -266,16 +266,10 @@ async def offer(
         return None
     if await matching.recheck(session, a, b, "partner", now) is not None:
         return None
-    people = await matching.load_people(session, [a, b], now)
-    facts = [
-        {"kind": fact.kind, **({"value": fact.value} if fact.value else {})}
-        for fact in shared_facts(people[a], people[b], "partner")
-    ]
     introduction = Introduction(
         format="partner",
         language_id=requests[0].language_id,
         rules_version=RULES_VERSION,
-        facts=facts,
         created_at=now,
         expires_at=now + timedelta(hours=settings.introduction_ttl_hours),
     )
@@ -897,6 +891,7 @@ async def introduction_out(
         room_id = introduction.room_id or await session.scalar(
             select(Room.id).where(Room.introduction_id == introduction.id)
         )
+    facts = await _facts(session, introduction, me, people, room_id, now)
     forming = introduction.format == "circle" and introduction.room_id is None
     circle_members = None
     if introduction.room_id is not None:
@@ -912,7 +907,7 @@ async def introduction_out(
         my_response=me.response,
         created_at=introduction.created_at,
         expires_at=introduction.expires_at,
-        facts=[FactOut(kind=fact["kind"], value=fact.get("value")) for fact in introduction.facts],
+        facts=facts,
         people=people,
         room_id=room_id,
         said_yes=sum(p.response == "accepted" for p in participants) if forming else None,
@@ -920,6 +915,58 @@ async def introduction_out(
         seat=introduction.room_id is not None,
         circle_members=circle_members,
     )
+
+
+async def _still_member(session: AsyncSession, room_id: uuid.UUID | None, user_id: uuid.UUID) -> bool:
+    if room_id is None:
+        return False
+    found = await session.scalar(
+        select(RoomMember.user_id)
+        .join(Room, Room.id == RoomMember.room_id)
+        .where(
+            RoomMember.room_id == room_id,
+            RoomMember.user_id == user_id,
+            RoomMember.left_at.is_(None),
+            Room.closed_at.is_(None),
+        )
+    )
+    return found is not None
+
+
+async def _facts(
+    session: AsyncSession,
+    introduction: Introduction,
+    me: Participant,
+    people: list[PersonOut],
+    room_id: uuid.UUID | None,
+    now: datetime,
+) -> list[FactOut]:
+    """Why they were introduced (CIR-09): recomputed from current data on every read, and only while the
+    viewer may still see the others. A stored reason is never permanent authorisation: after a decline,
+    an expiry, a block, a departure or an ended partnership there is nothing to explain any more."""
+    if me.response == "declined":
+        return []
+    if introduction.state == "offered":
+        if not me.open:
+            return []
+    elif introduction.state == "accepted":
+        if not await _still_member(session, room_id, me.user_id):
+            return []
+    else:
+        return []
+    if introduction.format == "circle":
+        return [FactOut(kind="same_language", value=None)]
+    if len(people) != 1:  # the other person is no longer someone the viewer may see
+        return []
+    other = people[0].user_id
+    if introduction.state == "accepted" and not await _still_member(session, room_id, other):
+        return []  # pragma: no cover - a partner leaving closes the room for both
+    loaded = await matching.load_people(session, [me.user_id, other], now)
+    if me.user_id not in loaded or other not in loaded:
+        return []
+    return [
+        FactOut(kind=fact.kind, value=fact.value) for fact in shared_facts(loaded[me.user_id], loaded[other])
+    ]
 
 
 async def photo_of(

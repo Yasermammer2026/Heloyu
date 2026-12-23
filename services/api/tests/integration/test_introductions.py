@@ -1335,3 +1335,96 @@ async def test_quiet_hours_apply_by_default_to_someone_who_never_opened_settings
         }
     assert rows[uid(lina)] == datetime(2026, 12, 23, 8, 0, tzinfo=UTC)
     assert rows[uid(omar)] == datetime(2026, 12, 23, 6, 0, tzinfo=UTC)  # 08:00 in Cairo
+
+
+# --- CIR-09: facts are recomputed on every read and never outlive the relationship -----------------------
+def preferences(interests: list[str], **more: Any) -> dict[str, Any]:
+    """The full preferences body `matchable` uses, with these interests."""
+    return {
+        "interests": interests,
+        "modes": ["text"],
+        "formats": ["partner", "circle"],
+        "usually_free": ["evenings"],
+        "timezone": "Europe/Dublin",
+        **more,
+    }
+
+
+def kinds(body: dict[str, Any]) -> list[tuple[str, str | None]]:
+    return [(fact["kind"], fact["value"]) for fact in body["facts"]]
+
+
+async def facts_seen(
+    api: AsyncClient, who: Person, introduction_id: uuid.UUID
+) -> list[tuple[str, str | None]]:
+    response = await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(who))
+    assert response.status_code == 200, response.text
+    return kinds(response.json())
+
+
+async def test_a_removed_interest_leaves_the_facts_for_both_on_the_next_read(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    lina = await matchable(api, interests=["food", "music"])
+    omar = await matchable(
+        api, learns="en", speaks=("ar",), timezone="Africa/Cairo", interests=["food", "music"]
+    )
+    await wait(api, lina)
+    await wait(api, omar)
+    introduction_id = await offer(sessions, redis, test_settings, lina, omar)
+    for who in (lina, omar):
+        assert {("interest", "food"), ("interest", "music")} <= set(
+            await facts_seen(api, who, introduction_id)
+        )
+    changed = await api.put("/v1/me/preferences", json=preferences(["food"]), headers=bearer(lina))
+    assert changed.status_code == 200, changed.text
+    for who in (lina, omar):
+        seen = await facts_seen(api, who, introduction_id)
+        assert ("interest", "music") not in seen
+        assert ("interest", "food") in seen
+        assert seen[0] == ("each_others_language", None)
+
+
+async def test_partners_keep_their_facts_while_the_room_is_open(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    lina, omar, _ = await partners(api, sessions, redis, test_settings)
+    async with sessions() as db:
+        introduction_id = await db.scalar(
+            select(Room.introduction_id).join(RoomMember).where(RoomMember.user_id == uid(lina))
+        )
+    assert introduction_id is not None
+    for who in (lina, omar):
+        assert ("interest", "food") in await facts_seen(api, who, introduction_id)
+
+
+@pytest.mark.parametrize("ending", ["decline", "expiry", "block", "blocked_by", "end", "leave"])
+async def test_facts_are_gone_once_the_relationship_ends(
+    api: AsyncClient,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+    ending: str,
+) -> None:
+    if ending == "expiry":
+        long_ago = utcnow() - timedelta(hours=test_settings.introduction_ttl_hours + 1)
+        lina, omar, introduction_id = await introduced(api, sessions, redis, test_settings, now=long_ago)
+    else:
+        lina, omar, introduction_id = await introduced(api, sessions, redis, test_settings)
+    if ending in ("end", "leave"):
+        await answer(api, lina, introduction_id, "accept")
+        room_id = (await answer(api, omar, introduction_id, "accept")).json()["room_id"]
+        assert await facts_seen(api, lina, introduction_id) != []
+        if ending == "end":
+            assert (await api.post("/v1/me/partnership/end", headers=bearer(lina))).status_code == 204
+        else:
+            left = await api.post(f"/v1/rooms/{room_id}/leave", headers=bearer(omar))
+            assert left.status_code == 204
+    elif ending == "decline":
+        assert (await answer(api, omar, introduction_id, "decline")).status_code == 200
+    elif ending in ("block", "blocked_by"):
+        blocker, blocked = (lina, omar) if ending == "block" else (omar, lina)
+        response = await api.post("/v1/blocks", json={"user_id": str(uid(blocked))}, headers=bearer(blocker))
+        assert response.status_code == 204
+    for who in (lina, omar):
+        assert await facts_seen(api, who, introduction_id) == []
