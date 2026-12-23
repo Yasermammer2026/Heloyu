@@ -97,7 +97,7 @@ if (questions === 'not_sure') {
     call('PUT', '/v1/me/questions/' + catalogue[i].code, { state: 'not_sure', revision: 0 }, token);
   }
 }
-if (start !== null) call('POST', '/v1/me/matching/' + start + '/start', undefined, token);
+if (start !== null) call('POST', '/v1/me/matching/' + start + '/start', {}, token); // Maestro's POST needs a body
 call('POST', '/v1/auth/sign-out', {}, token);
 
 output.email = email;

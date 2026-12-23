@@ -25,6 +25,6 @@ for (var attempt = 0; attempt < 600 && !id; attempt++) {
   }
 }
 if (!id) throw new Error('No introduction for ' + EMAIL + ' yet');
-call('POST', '/v1/introductions/' + id + '/' + ANSWER, undefined, token);
+call('POST', '/v1/introductions/' + id + '/' + ANSWER, {}, token); // Maestro's POST needs a body
 call('POST', '/v1/auth/sign-out', {}, token);
 output.introduction = id;
