@@ -69,8 +69,11 @@ export function FindingScreen() {
   const failed = change.isError || choose.isError;
   const name = profile.data?.display_name ?? '·';
 
+  // A partner with no place left (no break, or the cap, CIR-10): say so calmly and offer no search.
+  const noPlace = format === 'partner' && !looking && !paused && state?.room_for_another === false;
   let status = t('people.finding.idle');
-  if (offline) status = t('people.finding.offline');
+  if (noPlace) status = state.at_cap ? t('people.finding.atCap') : t('people.finding.hasPartner');
+  else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');
   else if (looking && state.nobody_fits) status = t('people.finding.nobody');
   else if (looking) status = t('people.finding.looking');
@@ -80,7 +83,7 @@ export function FindingScreen() {
       testID="finding-screen"
       footer={
         <View style={styles.footer}>
-          {!looking && !paused ? (
+          {noPlace ? null : !looking && !paused ? (
             <Button
               label={format === 'circle' ? t('people.finding.startCircle') : t('people.finding.startPartner')}
               variant="you"

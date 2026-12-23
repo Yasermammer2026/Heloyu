@@ -12,6 +12,7 @@ export { default as Bell } from 'lucide-react-native/icons/bell';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as Compass } from 'lucide-react-native/icons/compass';
+export { default as Coffee } from 'lucide-react-native/icons/coffee';
 export { default as DoorOpen } from 'lucide-react-native/icons/door-open';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';

@@ -121,3 +121,50 @@ test('no English or Arabic Spark text says that only you see it', () => {
   assert.ok(promises.length > 0);
   for (const [, value] of promises) assert.match(value, /Matching never reads chats/);
 });
+
+// CIR-10 (decided by the owner): no text tells a person that their partner may meet, or has met, someone
+// new, nor the opposite ("you are their only partner"). Texts about meeting someone new speak only to the
+// reader. The Arabic word «استراحة» means only the partner break.
+test('no English or Arabic text says the other partner may meet, or has met, someone new', () => {
+  const entries = (o: object, p = ''): [string, string][] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === 'string' ? [[p + k, v] as [string, string]] : entries(v as object, `${p}${k}.`),
+    );
+  const aboutTheOther = [
+    /\b(they|partner|{{name}})\b[^.]*\b(may|can|could|might|will|is going to)\b[^.]*\bmeet\b/i,
+    /\b(has|have|already) met\b/i,
+    /\bmet someone\b/i,
+    /\b(only|sole) partner\b/i,
+    /(شريكك|{{name}})[^.]*(يتعرّف|تتعرّف|تعرّف|التقى|التقت|يلتقي|تلتقي)/,
+    /(يتعرّف|تتعرّف|التقى|التقت|يلتقي|تلتقي)[^.]*(شريكك|{{name}})/,
+    /(الشريك|شريكك|شريكه|شريكها) الوحيد/,
+  ];
+  // The patterns do catch what they are for.
+  for (const bad of [
+    'Your partner may meet someone new.',
+    '{{name}} has met someone new.',
+    'You are their only partner.',
+    'قد يتعرّف شريكك إلى أحد جديد.',
+    '{{name}} التقى بشخص آخر.',
+    'أنت شريكه الوحيد.',
+  ]) {
+    assert.ok(
+      aboutTheOther.some((pattern) => pattern.test(bad)),
+      `the guard misses "${bad}"`,
+    );
+  }
+  for (const [language, resources] of [
+    ['en', en],
+    ['ar', ar],
+  ] as const) {
+    for (const [key, value] of entries(resources)) {
+      for (const pattern of aboutTheOther)
+        assert.doesNotMatch(value, pattern, `${language} ${key}: "${value}"`);
+    }
+  }
+  const breaks = entries(ar).filter(([, value]) => value.includes('استراحة'));
+  assert.ok(breaks.length > 0);
+  for (const [key] of breaks) {
+    assert.match(key, /(Break|break)/, `ar ${key}: «استراحة» is only for the partner break`);
+  }
+});

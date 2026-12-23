@@ -25,7 +25,7 @@ import {
   seatTone,
   useNavBarSpace,
 } from '@/ui';
-import { ChevronRight, GraduationCap, MessageCircle, type IconComponent } from '@/ui/icons';
+import { ChevronRight, Coffee, GraduationCap, MessageCircle, type IconComponent } from '@/ui/icons';
 
 type Hero =
   | { kind: 'notReady' }
@@ -40,7 +40,8 @@ type Hero =
 /**
  * People, the home screen (V3 pp. 12–13, brief 5.3.8): "Hi Lina" and one large hero card for the most
  * important thing now (a waiting introduction, else your partner, else your circle, else looking, else
- * "Meet someone"). Everything else sits smaller and quieter below.
+ * a partner on a break, else "Meet someone"). Everything else sits smaller and quieter below: up to five
+ * partners, active ones first and the ones on a break quieter (CIR-10).
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -63,9 +64,10 @@ export function HomeScreen() {
   }
   const name = profile.data?.display_name ?? null;
   const formats = matching.data?.formats ?? [];
-  const partnerRoom = rooms.data?.find((room) => room.kind === 'partner');
+  const partnerRooms = (rooms.data ?? []).filter((room) => room.kind === 'partner').slice(0, 5);
   const circleRoom = rooms.data?.find((room) => room.kind === 'circle');
-  const hero = pickHero(matching.data, partnerRoom, circleRoom, questions.data?.ready_for_matching ?? true);
+  const hero = pickHero(matching.data, partnerRooms, circleRoom, questions.data?.ready_for_matching ?? true);
+  const partnerState = formats.find((state) => state.format === 'partner');
   const membership = campus.data && campusActive(campus.data) ? campus.data.membership : null;
   const paused = settings.data?.matching_paused ?? false;
 
@@ -96,16 +98,22 @@ export function HomeScreen() {
       )}
 
       <View style={styles.quiet}>
-        {partnerRoom && hero.kind !== 'partner' ? (
-          <Row
-            icon={MessageCircle}
-            title={t('people.home.alsoPartner', {
-              name: isolated(nameOf(partnerRoom.others[0] ?? { display_name: null }, '')),
-            })}
-            onPress={() => router.push(`/room/${partnerRoom.id}`)}
-            testID="home-partner-row"
-          />
-        ) : null}
+        {partnerRooms
+          .filter((room) => !(hero.kind === 'partner' && hero.room.id === room.id))
+          .map((room) => {
+            const name = isolated(nameOf(room.others[0] ?? { display_name: null }, ''));
+            const resting = isResting(room);
+            return (
+              <Row
+                key={room.id}
+                icon={resting ? Coffee : MessageCircle}
+                title={t(resting ? 'people.home.alsoPartnerBreak' : 'people.home.alsoPartner', { name })}
+                quiet={resting}
+                onPress={() => router.push(`/room/${room.id}`)}
+                testID={resting ? `home-partner-row-break-${room.id}` : 'home-partner-row'}
+              />
+            );
+          })}
         {circleRoom && hero.kind !== 'circle' ? (
           <Row
             icon={MessageCircle}
@@ -135,6 +143,11 @@ export function HomeScreen() {
             testID="home-campus"
           />
         ) : null}
+        {partnerState?.at_cap ? (
+          <Text variant="note" tone="muted" testID="home-at-cap">
+            {t('people.home.atCap')}
+          </Text>
+        ) : null}
         {paused ? (
           <Text variant="note" tone="muted" testID="home-paused">
             {t('home.introductions.paused')}
@@ -154,20 +167,27 @@ export function HomeScreen() {
   );
 }
 
+/** A partnership on a break, by either person (CIR-10). */
+function isResting(room: RoomListItem): boolean {
+  return room.on_break || room.partner_on_break;
+}
+
 function pickHero(
   matching: { available: boolean; formats: FormatState[] } | undefined,
-  partner: RoomListItem | undefined,
+  partners: RoomListItem[],
   circle: RoomListItem | undefined,
   ready: boolean,
 ): Hero {
   const formats = matching?.formats ?? [];
   const offered = formats.find((state) => state.introduction !== null);
   if (offered) return { kind: 'introduction', state: offered };
-  if (partner) return { kind: 'partner', room: partner };
+  const active = partners.find((room) => !isResting(room));
+  if (active) return { kind: 'partner', room: active };
   if (circle) return { kind: 'circle', room: circle };
-  if (!ready) return { kind: 'notReady' };
   const waiting = formats.find((state) => state.state === 'waiting');
-  if (waiting) return { kind: 'looking', state: waiting };
+  if (ready && waiting) return { kind: 'looking', state: waiting };
+  if (partners[0]) return { kind: 'partner', room: partners[0] }; // on a break: shown calmly, room open
+  if (!ready) return { kind: 'notReady' };
   const paused = formats.find((state) => state.state === 'paused');
   if (paused) return { kind: 'paused', state: paused };
   if (matching && !matching.available) return { kind: 'unavailable' };
@@ -226,7 +246,11 @@ function HeroCard({ hero, myName }: { hero: Hero; myName: string }) {
         />
       );
       title = t('people.home.hero.partnerTitle', { name: isolated(theirName) });
-      body = t('people.home.hero.partnerBody');
+      body = hero.room.on_break
+        ? t('people.home.hero.myBreakBody')
+        : hero.room.partner_on_break
+          ? t('people.home.hero.theirBreakBody', { name: isolated(theirName) })
+          : t('people.home.hero.partnerBody');
       action = {
         label: t('people.home.hero.partnerOpen'),
         onPress: () => router.push(`/room/${hero.room.id}`),
@@ -312,8 +336,20 @@ function FormatRow({ state, hero }: { state: FormatState; hero: Hero }) {
   const { t } = useTranslation();
   const router = useRouter();
   if (hero.kind === 'introduction' && hero.state.format === state.format) return null;
-  if (state.state === 'matched' || state.introduction) return null;
+  if (state.introduction) return null;
   const circle = state.format === 'circle';
+  if (state.state === 'matched') {
+    // A partner on a break leaves a place: "Meet someone new" (CIR-10). Otherwise nothing to search for.
+    if (circle || !state.room_for_another) return null;
+    return (
+      <Row
+        icon={MessageCircle}
+        title={t('people.home.meetNewPartner')}
+        onPress={() => router.push('/finding?format=partner')}
+        testID="home-format-partner"
+      />
+    );
+  }
   const title =
     state.state === 'waiting'
       ? circle
@@ -336,12 +372,15 @@ function Row({
   icon: Icon,
   title,
   detail,
+  quiet = false,
   onPress,
   testID,
 }: {
   icon: IconComponent;
   title: string;
   detail?: string;
+  /** Quieter: a partnership on a break. */
+  quiet?: boolean;
   onPress: () => void;
   testID: string;
 }) {
@@ -354,7 +393,9 @@ function Row({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Icon color={color.textMuted} size={size.icon} />
       <View style={styles.flex}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text variant={quiet ? 'body' : 'bodyStrong'} tone={quiet ? 'muted' : 'default'}>
+          {title}
+        </Text>
         {detail ? (
           <Text variant="note" tone="muted" numberOfLines={1}>
             {detail}

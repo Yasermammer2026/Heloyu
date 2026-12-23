@@ -258,3 +258,86 @@ test('Arabic: translated, with names isolated and Arabic plurals', async () => {
   });
   expect(screen.getByTestId('home-circle-row')).toHaveTextContent('الحلقة · 3 أشخاص');
 });
+
+describe('a partner break (CIR-10)', () => {
+  const OMAR = person({ user_id: 'omar', display_name: 'Omar' });
+
+  test('an active partner is the hero; one on a break sits quieter below', async () => {
+    mocked.matching.mockResolvedValue(
+      matching([{ chosen: true, state: 'matched', room_for_another: false }]),
+    );
+    mocked.rooms.mockResolvedValue([
+      roomItem({ id: 'room-o', others: [OMAR] }),
+      roomItem({ on_break: true }),
+    ]);
+    await show();
+    expect(await screen.findByTestId('home-hero-partner')).toHaveTextContent(
+      /You and .*Omar.*Your room is open/,
+    );
+    expect(screen.getByTestId('home-partner-row-break-room-1')).toHaveTextContent(
+      /Partner · .*Maya.* · on a break/,
+    );
+    expect(screen.queryByTestId('home-format-partner')).toBeNull(); // no place: nothing to search for
+  });
+
+  test('only a break: the hero says so calmly, and "Meet someone new" is offered', async () => {
+    mocked.matching.mockResolvedValue(matching([{ chosen: true, state: 'matched', room_for_another: true }]));
+    mocked.rooms.mockResolvedValue([roomItem({ on_break: true })]);
+    await show();
+    expect(await screen.findByTestId('home-hero-partner')).toHaveTextContent(
+      /You’re on a break\. Your room stays open\./,
+    );
+    await fireEvent.press(screen.getByTestId('home-format-partner'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/finding?format=partner');
+  });
+
+  test('the partner’s break: their name, and nothing about anyone else', async () => {
+    mocked.matching.mockResolvedValue(matching([{ chosen: true, state: 'matched', room_for_another: true }]));
+    mocked.rooms.mockResolvedValue([roomItem({ partner_on_break: true })]);
+    await show();
+    expect(await screen.findByTestId('home-hero-partner')).toHaveTextContent(/Maya.* is taking a break/);
+    expect(screen.queryByText(/(may|has|is) (meet|met|meeting)|only partner/i)).toBeNull();
+  });
+
+  test('looking during a break: the search is the hero, the partner a quiet row', async () => {
+    mocked.matching.mockResolvedValue(matching([{ chosen: true, state: 'waiting', waiting_since: 't' }]));
+    mocked.rooms.mockResolvedValue([roomItem({ on_break: true })]);
+    await show();
+    expect(await screen.findByTestId('home-hero-looking')).toBeOnTheScreen();
+    expect(screen.getByTestId('home-partner-row-break-room-1')).toBeOnTheScreen();
+  });
+
+  test('at the cap: up to five partners, a calm line, and no search', async () => {
+    mocked.matching.mockResolvedValue(
+      matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: true }]),
+    );
+    mocked.rooms.mockResolvedValue(
+      Array.from({ length: 6 }, (_, index) =>
+        roomItem({
+          id: `room-${index}`,
+          others: [person({ user_id: `p${index}`, display_name: `P${index}` })],
+          on_break: true,
+        }),
+      ),
+    );
+    await show();
+    expect(await screen.findByTestId('home-at-cap')).toHaveTextContent(
+      'You have as many partners as Heloyu allows for now.',
+    );
+    expect(screen.getAllByTestId(/^home-partner-row-break-/)).toHaveLength(4); // five, one of them the hero
+    expect(screen.queryByTestId('home-format-partner')).toBeNull();
+  });
+
+  test('Arabic: the quiet row and the hero use «استراحة»', async () => {
+    await switchToArabic();
+    mocked.matching.mockResolvedValue(
+      matching([{ chosen: true, state: 'matched', room_for_another: false }]),
+    );
+    mocked.rooms.mockResolvedValue([
+      roomItem({ id: 'room-o', others: [OMAR] }),
+      roomItem({ partner_on_break: true }),
+    ]);
+    await show();
+    expect(await screen.findByTestId('home-partner-row-break-room-1')).toHaveTextContent(/في استراحة/);
+  });
+});

@@ -340,6 +340,108 @@ export const PEOPLE_STATES: PeopleState[] = [
       );
     },
   },
+  // CIR-10: a partner break, on either side, several partners, and the cap.
+  {
+    key: 'home-my-break',
+    title: 'People: you are on a break',
+    screen: HomeScreen,
+    place: 'people',
+    seed: (set) => {
+      base(set, { matching: matching([{ chosen: true, state: 'matched' }, { format: 'circle' }]) });
+      set(['rooms'], [roomItem({ on_break: true })]);
+    },
+  },
+  {
+    key: 'home-their-break',
+    title: 'People: your partner is on a break',
+    screen: HomeScreen,
+    place: 'people',
+    seed: (set) => {
+      base(set, { matching: matching([{ chosen: true, state: 'matched' }, { format: 'circle' }]) });
+      set(['rooms'], [roomItem({ partner_on_break: true })]);
+    },
+  },
+  {
+    key: 'home-partners',
+    title: 'People: a partner, and one on a break',
+    screen: HomeScreen,
+    place: 'people',
+    seed: (set) => {
+      base(set, {
+        matching: matching([
+          { chosen: true, state: 'matched', room_for_another: false },
+          { format: 'circle' },
+        ]),
+      });
+      set(['rooms'], [roomItem({ id: 'room-k', others: [KARIM] }), roomItem({ on_break: true })]);
+    },
+  },
+  {
+    key: 'home-at-cap',
+    title: 'People: as many partners as allowed',
+    screen: HomeScreen,
+    place: 'people',
+    seed: (set) => {
+      base(set, {
+        matching: matching([
+          { chosen: true, state: 'matched', room_for_another: false, at_cap: true },
+          { format: 'circle' },
+        ]),
+      });
+      set(
+        ['rooms'],
+        [KARIM, INES, SALMA, person(), person({ user_id: 'omar', display_name: 'Omar' })].map((who, index) =>
+          roomItem({
+            id: `room-${index}`,
+            others: [who],
+            on_break: index > 0,
+            partner_on_break: index === 0,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    key: 'finding-at-cap',
+    title: 'Finding: as many partners as allowed',
+    screen: FindingScreen,
+    seed: (set) =>
+      base(set, {
+        matching: matching([
+          { chosen: true, state: 'matched', room_for_another: false, at_cap: true },
+          { format: 'circle', chosen: true },
+        ]),
+      }),
+  },
+  {
+    key: 'room-my-break',
+    title: 'Room: you are on a break',
+    screen: RoomScreen,
+    seed: inRoom({ ...PARTNER_ROOM, on_break: true }),
+  },
+  {
+    key: 'room-their-break',
+    title: 'Room: your partner is on a break',
+    screen: RoomScreen,
+    seed: inRoom({ ...PARTNER_ROOM, partner_on_break: true }),
+  },
+  {
+    key: 'talk-breaks',
+    title: 'Talk: partners on a break',
+    screen: TalkScreen,
+    place: 'talk',
+    seed: (set) => {
+      base(set);
+      set(
+        ['rooms'],
+        [
+          roomItem({ id: 'room-k', others: [KARIM] }),
+          roomItem({ on_break: true }),
+          roomItem({ id: 'room-s', others: [SALMA], partner_on_break: true }),
+        ],
+      );
+    },
+  },
   { key: 'explore', title: 'Explore', screen: ExploreScreen, place: 'explore', seed: (set) => base(set) },
   {
     key: 'hello-empty',

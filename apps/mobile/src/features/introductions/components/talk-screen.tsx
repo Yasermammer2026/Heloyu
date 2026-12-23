@@ -21,7 +21,8 @@ import { ConversationArt } from '@/ui/illustrations';
 import { useRooms } from '../data';
 import { isolated, nameOf } from '../people';
 
-/** Talk (brief 5.3.11): the real rooms as large, easy rows with people's bubbles. */
+/** Talk (brief 5.3.11): the real rooms as large, easy rows with people's bubbles. Partners come first, the
+ * ones on a break quieter after the others (CIR-10; the server orders them), then circles. */
 export function TalkScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -79,9 +80,16 @@ export function TalkScreen() {
 function RoomRow({ room, onPress }: { room: RoomListItem; onPress: () => void }) {
   const { t } = useTranslation();
   const partner = room.kind === 'partner';
+  const resting = partner && (room.on_break || room.partner_on_break);
   const names = room.others.map((person) => nameOf(person, '·'));
   const title = partner ? isolated(names[0] ?? '') : t('people.talk.circle');
-  const detail = partner ? t('people.talk.partner') : names.map(isolated).join(', ');
+  const detail = partner
+    ? room.on_break
+      ? t('people.talk.myBreak')
+      : room.partner_on_break
+        ? t('people.talk.theirBreak')
+        : t('people.talk.partner')
+    : names.map(isolated).join(', ');
   // The bubbles are decorative, so a test person's label is spoken with the name.
   const spoken = room.others.map((person, index) => {
     const name = isolated(names[index] ?? '');
@@ -99,7 +107,7 @@ function RoomRow({ room, onPress }: { room: RoomListItem; onPress: () => void })
         .join(', ')}
       onPress={onPress}
       testID={`talk-room-${room.id}`}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.row, resting && styles.resting, pressed && styles.pressed]}>
       <View style={styles.bubbles}>
         {room.others.slice(0, 3).map((person, index) => (
           <PersonBubble
@@ -149,6 +157,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border,
   },
+  resting: { backgroundColor: color.surfaceMuted, borderColor: color.surfaceMuted },
   bubbles: { flexDirection: 'row', alignItems: 'center' },
   overlap: { marginStart: -space.md },
   pressed: { opacity: 0.85 },

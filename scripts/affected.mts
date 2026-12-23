@@ -74,7 +74,7 @@ const SIGNED_IN = [
  * test enforces it); a folder missing at run time suggests every flow, so nothing goes untested.
  */
 /** The Phase 4 people flows: introductions, circles and rooms, driven by the test worker's matching pass. */
-const PEOPLE = ['people', 'people-not-now', 'people-circle'];
+const PEOPLE = ['people', 'people-not-now', 'people-circle', 'people-break', 'people-break-arabic'];
 
 export const FEATURE_FLOWS: Record<string, string[]> = {
   auth: SIGNED_IN,

@@ -21,9 +21,9 @@ import {
   Toggle,
   seatTone,
 } from '@/ui';
-import { ChevronLeft, Shield, VolumeX } from '@/ui/icons';
+import { ChevronLeft, Coffee, Shield, VolumeX } from '@/ui/icons';
 
-import { useRoom, useRoomPhoto, useSetClose } from '../data';
+import { useMatching, useRoom, useRoomPhoto, useSetBreak, useSetClose } from '../data';
 import { isolated, nameOf } from '../people';
 import { YourCallSheet } from './your-call-sheet';
 
@@ -158,6 +158,9 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
           </Text>
         </View>
       }>
+      {partner && (room.on_break || room.partner_on_break) ? (
+        <BreakLine room={room} name={first ? nameOf(first.person, ' ') : ''} />
+      ) : null}
       {room.muted ? (
         <View style={styles.muted} testID="room-muted">
           <VolumeX color={color.textMuted} size={20} />
@@ -197,6 +200,53 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * A calm line about a break (CIR-10): yours with "I'm back", or your partner's. Either way you may meet
+ * someone new if you have a place. No countdown, no reminder, and nothing about anyone else's partners.
+ */
+function BreakLine({ room, name }: { room: Room; name: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const matching = useMatching();
+  const setBreak = useSetBreak(room.id);
+  const partnerState = matching.data?.formats.find((state) => state.format === 'partner');
+  const canMeet = partnerState?.room_for_another ?? false;
+  return (
+    <View style={styles.rest} testID={room.on_break ? 'room-my-break' : 'room-their-break'}>
+      <View style={styles.restRow}>
+        <Coffee color={color.textMuted} size={20} />
+        <Text tone="muted" style={styles.flex} accessibilityLiveRegion="polite">
+          {room.on_break ? t('people.room.myBreak') : t('people.room.theirBreak', { name: isolated(name) })}
+        </Text>
+      </View>
+      {setBreak.isError ? (
+        <Text variant="note" tone="danger" accessibilityRole="alert" testID="room-break-error">
+          {t('people.failed')}
+        </Text>
+      ) : null}
+      <View style={styles.restActions}>
+        {room.on_break ? (
+          <Button
+            label={t('people.room.back')}
+            variant="secondary"
+            loading={setBreak.isPending}
+            onPress={() => setBreak.mutate(false)}
+            testID="room-break-back"
+          />
+        ) : null}
+        {canMeet ? (
+          <Button
+            label={t('people.room.meetNew')}
+            variant="ghost"
+            onPress={() => router.push('/finding?format=partner')}
+            testID="room-break-meet"
+          />
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -282,6 +332,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: space.sm + space.xs,
   },
+  rest: {
+    gap: space.sm,
+    backgroundColor: color.surfaceMuted,
+    borderRadius: radius.md,
+    padding: space.sm + space.xs,
+  },
+  restRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  restActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   members: { gap: space.xl },
   member: { gap: space.sm },
   line: { gap: space.xxs },

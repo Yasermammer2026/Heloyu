@@ -6,9 +6,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PersonSheet, ReportSheet } from '@/features/safety';
 import { Dialog, Sheet, Text } from '@/ui';
-import { Ban, Bell, DoorOpen, Flag, VolumeX, type IconComponent } from '@/ui/icons';
+import { Ban, Bell, Coffee, DoorOpen, Flag, Undo2, VolumeX, type IconComponent } from '@/ui/icons';
 
-import { useLeaveRoom, useMuteRoom } from '../data';
+import { useLeaveRoom, useMuteRoom, useSetBreak } from '../data';
+import { TakeBreakSheet } from './take-break-sheet';
 
 type Person = { user_id: string; display_name: string };
 
@@ -21,15 +22,18 @@ export type YourCallSheetProps = {
 };
 
 /**
- * "Your call" (V3 p. 19): Mute, Leave, Report and Block as four large tiles, each saying what it does
+ * "Your call" (V3 p. 19): Mute, Leave, Report and Block as large tiles, each saying what it does
  * before it happens. Mute acts at once (and is private); Leave asks once; Report and Block open the
- * existing safety sheets, with the room attached as the place.
+ * existing safety sheets, with the room attached as the place. A partner room adds "Take a break"
+ * between mute and leave (CIR-10): its sheet says what stays; "I'm back" ends it at once.
  */
 export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetProps) {
   const { t } = useTranslation();
   const mute = useMuteRoom(room.id);
   const leave = useLeaveRoom(room.id);
+  const setBreak = useSetBreak(room.id);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [breakSheet, setBreakSheet] = useState(false);
   const [choosing, setChoosing] = useState<'report' | 'block' | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [mode, setMode] = useState<'report' | 'block' | null>(null);
@@ -70,6 +74,25 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
           body: t('people.yourCall.muteBody'),
           onPress: () => mute.mutate(true),
         },
+    ...(partner
+      ? [
+          room.on_break
+            ? {
+                key: 'end-break',
+                icon: Undo2,
+                label: t('people.yourCall.endBreak'),
+                body: t('people.yourCall.endBreakBody'),
+                onPress: () => setBreak.mutate(false),
+              }
+            : {
+                key: 'take-break',
+                icon: Coffee,
+                label: t('people.yourCall.takeBreak'),
+                body: t('people.yourCall.takeBreakBody'),
+                onPress: () => setBreakSheet(true),
+              },
+        ]
+      : []),
     {
       key: 'leave',
       icon: DoorOpen,
@@ -95,12 +118,12 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
   ];
 
   const place = { context: 'room' as const, room_id: room.id };
-  const sheetOpen = visible && !confirmLeave && choosing === null && mode === null;
+  const sheetOpen = visible && !confirmLeave && !breakSheet && choosing === null && mode === null;
   return (
     <>
       <Sheet visible={sheetOpen} onClose={onClose} title={t('people.yourCall.title')} testID="your-call">
         <Text tone="muted">{t('people.yourCall.lead')}</Text>
-        {leave.isError || mute.isError ? (
+        {leave.isError || mute.isError || (setBreak.isError && !breakSheet) ? (
           <Text tone="danger" accessibilityRole="alert" testID="your-call-error">
             {t('people.failed')}
           </Text>
@@ -145,6 +168,20 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
           </Pressable>
         ))}
       </Sheet>
+      <TakeBreakSheet
+        visible={visible && breakSheet}
+        onClose={() => setBreakSheet(false)}
+        pending={setBreak.isPending}
+        failed={setBreak.isError}
+        onConfirm={() =>
+          setBreak.mutate(true, {
+            onSuccess: () => {
+              setBreakSheet(false);
+              onClose();
+            },
+          })
+        }
+      />
       <Dialog
         visible={visible && confirmLeave}
         title={t('people.yourCall.leaveConfirmTitle')}

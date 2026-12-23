@@ -1,0 +1,149 @@
+# People (Phase 4, v1.2 CIR-10, Arabic): a partner break. Lina and Omar become partners as in
+# `people.yaml`. Lina takes a break from "Your call" (the sheet says what stays and that Omar will see it), may
+# meet someone new, then Omar takes one on his phone; when Lina is back, her room says Omar is taking a break.
+# Talk shows the partnership as on a break. Nothing says that either may meet, or has met, someone new.
+appId: com.heloyu.app
+name: 'People: a partner break (Arabic)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+# Omar practises English and speaks Arabic, and is already looking for a partner.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Omar
+      START: partner
+- evalScript: ${output.partnerEmail = output.email}
+- evalScript: ${output.partnerPassword = output.password}
+# Lina practises Arabic and speaks English.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      LANGUAGE: ar
+# The app's language is the device's choice, not the account's: switch it on the welcome screen.
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-meet
+    timeout: 30000
+- assertVisible: 'التعرّف إلى أحد'
+- assertVisible:
+    id: nav-bar
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: finding-screen
+    timeout: 20000
+- assertVisible: 'نحن جاهزون متى شئت\.'
+- tapOn:
+    id: finding-start
+# The API queues a matching pass; the test worker makes the introduction and the app looks again while waiting.
+- extendedWaitUntil:
+    visible:
+      id: introduction-heading
+    timeout: 120000
+- assertVisible:
+    id: introduction-choices
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- assertVisible:
+    id: introduction-take-back
+# Omar says hello too.
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-opening-question
+    timeout: 20000
+- assertVisible: 'أنت و.*Omar.*'
+# Lina takes a break from "Your call": between mute and leave, with a sheet that says what stays.
+- tapOn:
+    id: room-shield
+- extendedWaitUntil:
+    visible:
+      id: your-call-take-break
+    timeout: 10000
+- tapOn:
+    id: your-call-take-break
+- extendedWaitUntil:
+    visible:
+      id: take-break
+    timeout: 10000
+- assertVisible: 'سيرى شريكك أنك في استراحة\.'
+- assertVisible: 'في هذه الأثناء، يمكنك أن تطلب التعرّف إلى أحد جديد\.'
+- tapOn:
+    id: take-break-confirm
+- extendedWaitUntil:
+    visible:
+      id: room-my-break
+    timeout: 20000
+- assertVisible: 'أنت في استراحة\.'
+- assertVisible:
+    id: room-break-meet
+# Omar takes a break too, on his phone. Lina comes back: her room now says Omar is taking a break.
+- runScript:
+    file: scripts/partner-break.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ON: 'true'
+- tapOn:
+    id: room-break-back
+- extendedWaitUntil:
+    visible:
+      id: room-their-break
+    timeout: 20000
+- assertVisible: '.*Omar.* في استراحة\.'
+- assertNotVisible: '.*الشريك الوحيد.*|.*شريكك الوحيد.*'
+# Meeting someone new is for Lina herself: it opens the search.
+- tapOn:
+    id: room-break-meet
+- extendedWaitUntil:
+    visible:
+      id: finding-start
+    timeout: 20000
+- tapOn:
+    id: finding-back
+# Talk shows the partnership as on a break.
+- extendedWaitUntil:
+    visible:
+      id: room-back
+    timeout: 20000
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: nav-talk
+    timeout: 20000
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible: '.*Omar.*، الشريك · في استراحة|.*Omar.*, الشريك · في استراحة'
+    timeout: 20000
