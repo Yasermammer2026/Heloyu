@@ -69,27 +69,25 @@ I did not run `make test-people` on your development data, as the brief asked.
 | `make test-admin` (Playwright) | 22 passed, twice in a row                                                                                      |
 | GitHub CI                      | see "CI" below                                                                                                 |
 
+**Device run and release gate (added 2026-12-23, after you freed memory):**
+
+- ✅ `make release-gate`, fresh, about 56 min, on `7edce4a`: `make check` (backend 863, mobile 530),
+  Playwright 22, and **all 14 Maestro flows passed**, including the new `people`, `people-not-now`,
+  `people-circle` and `questions`.
+- The first device runs found real bugs, now fixed with regression tests:
+  - Arabic counts used the wrong plural on phones («3 شخص»): the phone's JavaScript engine lacked plural
+    rules. A small JS polyfill fixes it;
+  - the introduction hid "you can help each other with your languages" (and the close-dialect note)
+    whenever something else was shared;
+  - "Not now" / "Say hello" (and the questions' buttons) were squeezed to half width, cutting "Say hello";
+  - the top of the two avatars on the introduction was clipped.
+    The other failures were in the test scripts, not the app. Details in `phase-4-status.md`.
+
 **Not run:**
 
-- **Maestro on the emulator.** The preflight found 2,070 MiB free on the Windows host and needs 3,072. WSL
-  holds 14.2 GB, about 9 GB of it file cache. I did not override the check. These flows were not run:
-  - the new `people`, `people-not-now` and `people-circle`;
-  - the updated `foundation`, `auth-email`, `auth-arabic`, `onboarding`, `campus`, `profile`, `questions`,
-    `safety` and `journey` (their home-screen steps changed).
-- **`make gate` and `make release-gate`.** They include those flows, so they were not run.
-- **The §5.7 visual review on the device** (screenshots, scores, rounds) and the screen gallery in
-  `~/heloyu-review/phase-4/`. There are no device screenshots and no final scores. The in-app gallery
-  (`/people-states`) exists and is tested in Jest.
+- **The §5.7 visual review on the device** (scored screenshots, rounds) and the gallery in
+  `~/heloyu-review/phase-4/`. The in-app gallery (`/people-states`) exists and is tested in Jest.
 - **The OpenAI evaluation.** There is no `OPENAI_API_KEY`.
-
-**One device attempt** got through the preflight: all three People flows stopped at their first step, because a
-helper script sent a POST with no body, which Maestro refuses. That is fixed (`6e38428`), but the rerun was refused
-for memory again, so the flows themselves are still unverified.
-
-**To free memory for the device run**, do one of these, then run `make test-mobile-e2e` and `make release-gate`:
-
-- close Chrome (about 1 GB), the ChatGPT app (about 0.7 GB) and spare VS Code windows (about 1.5 GB in total);
-- or drop the WSL file cache: `sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'`.
 
 **Times before and after slice 4.0:**
 

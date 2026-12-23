@@ -9,19 +9,19 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 
 ## Milestones
 
-| Slice                          | Status | Requirements                           | Notes                           |
-| ------------------------------ | ------ | -------------------------------------- | ------------------------------- |
-| Setup and baseline             | 🟡     | —                                      |                                 |
-| 4.0 Faster tests               | ✅     | TST-*                                  |                                 |
-| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen  |
-| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                 |
-| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending             |
-| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards             |
-| 4.4 Partner introductions      | 🟡     | MAT-01, MAT-02, MAT-07–10              | device flows not run (memory)   |
-| 4.5 Circles                    | 🟡     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows not run (memory)   |
-| 4.6 Rooms                      | 🟡     | CIR-01–05, ACC-10, SAF-02              | device flows not run (memory)   |
-| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done       |
-| 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | admin ✅; gates need the device |
+| Slice                          | Status | Requirements                           | Notes                                 |
+| ------------------------------ | ------ | -------------------------------------- | ------------------------------------- |
+| Setup and baseline             | 🟡     | —                                      |                                       |
+| 4.0 Faster tests               | ✅     | TST-*                                  |                                       |
+| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen        |
+| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                       |
+| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device ✅; OpenAI eval not run        |
+| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards                   |
+| 4.4 Partner introductions      | ✅     | MAT-01, MAT-02, MAT-07–10              | device flows passed                   |
+| 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                   |
+| 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                   |
+| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done             |
+| 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done |
 
 ## Baseline (before any Phase 4 change)
 
@@ -469,3 +469,34 @@ development. Unit and integration runs stay on the lighter stack.
   `foundation`, `auth-email`, `auth-arabic`, `onboarding`, `campus`, `profile`, `questions`, `safety`
   and `journey` flows (their home-screen steps changed), plus the §5.7 visual review on the device.
 - One device attempt did get through the preflight (3,353 MiB free at 03:56 UTC). All three People flows stopped at their first step: the ready-account script asked to be introduced with a body-less POST, which Maestro's HTTP client refuses. Fixed in `6e38428`. The rerun was refused again (2,011 MiB free), and the memory stayed between 640 and 2,600 MiB for the next 15 minutes, so the flows themselves are still unverified.
+
+### Device run and release gate (2026-12-23, after memory was freed)
+
+The owner closed other applications, and the preflight passed (3,102 MiB free).
+
+**What the device found, and the fixes** (each with a regression test first):
+
+- **Arabic plurals were wrong on the phone** («3 شخص» for «3 أشخاص»). Hermes has no full `Intl.PluralRules`,
+  so i18next knew only "one" and "other". Added `@formatjs/intl-pluralrules` (plain JS, OTA-safe) with
+  Arabic and English data, loaded before i18n (`src/providers/intl.ts`). The Jest test removes the
+  engine's plural rules to reproduce the phone, and fails without the polyfill.
+- **The introduction hid the languages line** whenever anything else was shared, which also hid the
+  close-dialect fact (brief §2.5). The language fact now always comes first.
+- **Choice pairs were half width** inside the row footer (introduction and questions); "Say hello" was cut.
+  They now fill the width. The pair hero's top was clipped by the scroll view; fixed.
+- **Flow fixes** (the app was right): the Arabic circle flow now switches the app to Arabic; flows scroll to
+  below-the-fold notes; answers are matched around their bidi isolates; the old home's "Profile and
+  settings" check now checks the People home; "Your call" and dialogs are closed or confirmed by id
+  (new `-close`, `-confirm`, `-cancel` ids).
+
+**Gates, all fresh on `7edce4a`:**
+
+- ✅ `make release-gate` (RELEASE=1, nothing reused), about 56 min:
+  - `make check`: backend 863 (97.40%), mobile 530 (93.28% statements), every critical area ≥ 90%;
+  - Playwright admin: 22 passed;
+  - Maestro: all 14 flows passed (`foundation`, `auth-arabic`, `auth-email`, `profile`, `people`, `journey`,
+    `safety`, `people-circle`, `design-system`, `people-not-now`, `language-switch`, `campus`,
+    `questions`, `onboarding`).
+
+**Still not done:** the §5.7 visual review (scored screenshots in rounds) and the gallery in
+`~/heloyu-review/phase-4/`; the OpenAI evaluation (no key).
