@@ -35,10 +35,12 @@ from heloyu.modules.profiles import me as profile_view
 from heloyu.modules.profiles.models import Preferences, UserLanguage, UserSettings
 from heloyu.modules.profiles.schemas import PersonOut
 from heloyu.modules.profiles.visibility import photo_visible
+from heloyu.modules.rooms.context import shared_contexts
 from heloyu.modules.rooms.models import CloseGrant, Room, RoomMember
 from heloyu.modules.rooms.schemas import (
     LearningOut,
     OpeningQuestionOut,
+    RoomContextOut,
     RoomListItemOut,
     RoomMemberOut,
     RoomOut,
@@ -106,6 +108,13 @@ async def _shows_time(session: AsyncSession, user_id: uuid.UUID) -> bool:
     return bool(row and row.share_local_time)
 
 
+async def shared_context(session: AsyncSession, viewer_id: uuid.UUID, room_id: uuid.UUID) -> RoomContextOut:
+    """What a room's members share (CIR-09), for later features: they ask for this and never query
+    profiles themselves. 404 unless the viewer is a current member; see `rooms/context.py`."""
+    room, _ = await _membership(session, room_id, viewer_id)
+    return (await shared_contexts(session, viewer_id, [room]))[room.id]
+
+
 async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID, locale: str) -> RoomOut:
     room, mine = await _membership(session, room_id, user_id)
     relationships = Relationships(session)
@@ -152,6 +161,7 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
         muted=mine.muted_at is not None,
         created_at=room.created_at,
         joined_at=mine.joined_at,
+        context=(await shared_contexts(session, user_id, [room]))[room.id],
     )
 
 
@@ -166,6 +176,7 @@ async def rooms_of(session: AsyncSession, user_id: uuid.UUID) -> list[RoomListIt
         )
     )
     relationships = Relationships(session)
+    contexts = await shared_contexts(session, user_id, [room for room, _ in rows])
     items: list[RoomListItemOut] = []
     for room, mine in rows:
         others: list[PersonOut] = []
@@ -186,6 +197,7 @@ async def rooms_of(session: AsyncSession, user_id: uuid.UUID) -> list[RoomListIt
                 others=others,
                 muted=mine.muted_at is not None,
                 created_at=room.created_at,
+                context=contexts[room.id],
             )
         )
     return items

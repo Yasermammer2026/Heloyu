@@ -1,7 +1,7 @@
 # ADR 0012: Rooms: who can see what, mute, leave, Close and reports
 
-- Status: accepted (Phase 4.6, 2026-12-23)
-- Requirements: CIR-01 to CIR-05, ACC-10, SAF-02
+- Status: accepted (Phase 4.6, 2026-12-23); extended for requirements v1.2 (CIR-09, 2026-12-23)
+- Requirements: CIR-01 to CIR-05, CIR-09, ACC-10, SAF-02
 - Builds on [ADR 0010](0010-introductions-and-concurrency.md) (rooms open in the same transaction as
   the final yes) and [ADR 0011](0011-circles.md) (circle seats and blocks)
 
@@ -49,9 +49,55 @@ access has to end the moment someone leaves, blocks, is restricted or deleted.
     `room_members`. Nothing here needs rewriting: membership, `left_at` and `muted_at` already say who
     may read and who wants to hear.
 
+11. **One shared context per room (CIR-09).** Later features (Phase 5 messages, Phase 6 Spark cards)
+    need to know what a room's members share, and must not each query profiles to find out. So there is
+    one service function, `rooms.service.shared_context` (batched as `rooms.context.shared_contexts`),
+    and both room responses carry it additively as `context`:
+    - **Contents (an explicit allowlist, extra fields forbidden):** the room id and kind, the room's
+      language code, the member ids with each one's target language and level, the interests that
+      **every** member the viewer may see chose, and the safe facts. A partner room's facts are the same
+      as its introduction's (languages, up to three interests, shared modes and times); a circle's are
+      only the same language and up to three shared interests (no modes or times for a group).
+    - **Never in it:** answers to the questions, "not sure" states, AI tags, scores, gender, country,
+      university, time zone. The queries read only languages, interests, ways of practice and usual
+      free times, so nothing else can leak. Withdrawing AI consent changes nothing in it, because no AI
+      tag was ever in it.
+    - **No learning goal.** The motivation answers are questions about you, which only their owner
+      sees, and AI motivations are AI tags. The free-text "reason" line is already shown in the room
+      under its own visibility tier. So the context leaves goals out; a later feature that needs one
+      must first make a goal that members may see.
+    - **Who counts.** A member counts only while the viewer may see them: an active account and no block
+      either way with the viewer. A restricted, deleted or blocked member is left out of the members, the
+      shared interests and the facts. Interests have no visibility tier of their own: one is revealed only
+      when every counted member chose it, which is the existing rule for match facts.
+    - **Always fresh.** Computed from PostgreSQL on every read, after `_membership`, and never stored or
+      cached, so an edited interest, a member joining or leaving, a block or a restriction shows on the
+      next read. The room list loads every room's context with the same number of queries.
+12. **Extension points for room activities (described, not built).** No empty tables, flags or
+    endpoints exist for features that don't exist yet. When they come:
+    - A room activity (a message, a Spark card, a scenario) is a row that points at `rooms.id`. The room
+      id is stable across mute, leave and refill, so an activity never needs to move. If it has a human
+      author, it also points at `(room_id, user_id)` in `room_members`, so it can say whether its author
+      is still a member.
+    - A per-room, per-member permission (for example agreeing to Assist mode, or letting a go-deeper
+      question read recent messages) is checked in the service right after `_membership`, from a row
+      keyed by `(room_id, user_id)` next to `room_members`, and is read on every request like Close.
+      Leaving the room ends it with the membership.
+    - **Spark is never a member.** Spark has no row in `room_members`, has no person or avatar, and is
+      not counted in `member_count`.
+    - **Not every entry has a human sender.** Requirements v1.2 §7.2 (clarified 23 December 2026): Spark
+      topics and go-deeper questions appear in the shared room as labelled cards every member sees, for
+      example "You both like travel and nature. Where would you dream of living?". The Phase 5 message
+      design must allow an entry posted by Spark (no sender user id, an explicit `author_kind`) and must
+      not assume every entry has a member behind it. Such a card uses only `shared_context`, never raw
+      profile data.
+
 ## Consequences
 
 - One rule (`_membership`) guards every room route; the tests walk every route for outsiders, former,
   blocked, restricted and deleted members.
 - A circle member who is restricted still holds their seat (no automatic removal, ADR 0011 rule 8)
   but is invisible until the restriction ends. If it ends, they reappear as before.
+- The shared context is read through `_membership` like everything else in a room, so the same tests for
+  outsiders, former, blocked, restricted and deleted members cover it. Its own tests are in
+  `tests/integration/test_room_context.py`.

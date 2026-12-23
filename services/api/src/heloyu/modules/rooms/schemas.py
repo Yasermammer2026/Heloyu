@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from heloyu.modules.introductions.schemas import FactOut
 from heloyu.modules.languages.schemas import LanguageOut
 from heloyu.modules.profiles.schemas import PersonOut
 
@@ -32,6 +33,34 @@ class RoomMemberOut(BaseModel):
     )
 
 
+class ContextMemberOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: uuid.UUID
+    learning: LearningOut | None = Field(description="Their target language and level.")
+
+
+class RoomContextOut(BaseModel):
+    """What a room's members share (CIR-09), for later features to build on (Phase 5 messages, Phase 6
+    Spark cards). Computed from current data on every read; never stored. An explicit allowlist: never
+    answers to the questions, "not sure" states, AI tags, scores, gender, country, university, time zone
+    or a learning goal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    room_id: uuid.UUID
+    kind: RoomKind
+    language_code: str = Field(description="The room's language (a partner room: one of the two).")
+    members: list[ContextMemberOut] = Field(
+        description="Current members the viewer may see, viewer included."
+    )
+    shared_interests: list[str] = Field(description="Interest codes every one of those members chose.")
+    facts: list[FactOut] = Field(
+        description="Safe reasons they share: a partner room as its introduction explains it; a circle only "
+        "the same language and shared interests."
+    )
+
+
 class RoomOut(BaseModel):
     id: uuid.UUID
     kind: RoomKind
@@ -46,6 +75,7 @@ class RoomOut(BaseModel):
     muted: bool
     created_at: datetime
     joined_at: datetime
+    context: RoomContextOut
 
 
 class RoomListItemOut(BaseModel):
@@ -55,6 +85,7 @@ class RoomListItemOut(BaseModel):
     others: list[PersonOut]
     muted: bool
     created_at: datetime
+    context: RoomContextOut
 
 
 class MuteIn(BaseModel):

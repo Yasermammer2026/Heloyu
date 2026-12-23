@@ -827,6 +827,14 @@ test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave'
     ai_supported: true,
     level_scale: 'cefr',
   };
+  const context = {
+    room_id: 'r 1',
+    kind: 'partner',
+    language_code: 'ar',
+    members: [{ user_id: 'u-2', learning: { code: 'en', level: 'b1' } }],
+    shared_interests: ['food'],
+    facts: [{ kind: 'interest', value: 'food' }],
+  };
   const room = {
     id: 'r 1',
     kind: 'partner',
@@ -838,6 +846,7 @@ test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave'
     muted: false,
     created_at: '2026-12-23T10:00:00Z',
     joined_at: '2026-12-23T10:00:00Z',
+    context,
   };
   const { calls, fetchSpy } = recorder(
     json(200, [
@@ -848,6 +857,7 @@ test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave'
         others: [person],
         muted: false,
         created_at: room.created_at,
+        context,
       },
     ]),
     json(200, room),

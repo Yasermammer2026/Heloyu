@@ -365,6 +365,24 @@ export const roomMemberSchema = z.object({
   time_zone: z.string().nullable(),
 });
 export type RoomMember = z.infer<typeof roomMemberSchema>;
+/**
+ * What a room's members share (CIR-09), computed on every read: member ids with target language and
+ * level, interests every member you may see chose, and safe facts. Never private answers or AI tags.
+ */
+export const roomContextSchema = z.object({
+  room_id: z.string(),
+  kind: matchFormatSchema,
+  language_code: z.string(),
+  members: z.array(
+    z.object({
+      user_id: z.string(),
+      learning: z.object({ code: z.string(), level: z.string().nullable() }).nullable(),
+    }),
+  ),
+  shared_interests: z.array(z.string()),
+  facts: z.array(factSchema),
+});
+export type RoomContext = z.infer<typeof roomContextSchema>;
 export const roomSchema = z.object({
   id: z.string(),
   kind: matchFormatSchema,
@@ -376,6 +394,7 @@ export const roomSchema = z.object({
   muted: z.boolean(),
   created_at: z.string(),
   joined_at: z.string(),
+  context: roomContextSchema,
 });
 export type Room = z.infer<typeof roomSchema>;
 export const roomListItemSchema = z.object({
@@ -385,6 +404,7 @@ export const roomListItemSchema = z.object({
   others: z.array(personSchema),
   muted: z.boolean(),
   created_at: z.string(),
+  context: roomContextSchema,
 });
 export type RoomListItem = z.infer<typeof roomListItemSchema>;
 export type Hello = z.infer<typeof helloSchema>;

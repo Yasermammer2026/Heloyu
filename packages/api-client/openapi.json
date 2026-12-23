@@ -12121,6 +12121,30 @@
         "required": ["kind", "version", "source", "granted_at", "revoked_at", "optional"],
         "title": "ConsentOut"
       },
+      "ContextMemberOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "learning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearningOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their target language and level."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["user_id", "learning"],
+        "title": "ContextMemberOut"
+      },
       "CountOut": {
         "properties": {
           "key": {
@@ -14375,6 +14399,54 @@
         "required": ["reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "RestrictionOut"
       },
+      "RoomContextOut": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Room Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Kind"
+          },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code",
+            "description": "The room's language (a partner room: one of the two)."
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ContextMemberOut"
+            },
+            "type": "array",
+            "title": "Members",
+            "description": "Current members the viewer may see, viewer included."
+          },
+          "shared_interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Interests",
+            "description": "Interest codes every one of those members chose."
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "type": "array",
+            "title": "Facts",
+            "description": "Safe reasons they share: a partner room as its introduction explains it; a circle only the same language and shared interests."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["room_id", "kind", "language_code", "members", "shared_interests", "facts"],
+        "title": "RoomContextOut",
+        "description": "What a room's members share (CIR-09), for later features to build on (Phase 5 messages, Phase 6\nSpark cards). Computed from current data on every read; never stored. An explicit allowlist: never\nanswers to the questions, \"not sure\" states, AI tags, scores, gender, country, university, time zone\nor a learning goal."
+      },
       "RoomListItemOut": {
         "properties": {
           "id": {
@@ -14406,10 +14478,13 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "context": {
+            "$ref": "#/components/schemas/RoomContextOut"
           }
         },
         "type": "object",
-        "required": ["id", "kind", "member_count", "others", "muted", "created_at"],
+        "required": ["id", "kind", "member_count", "others", "muted", "created_at", "context"],
         "title": "RoomListItemOut"
       },
       "RoomMemberOut": {
@@ -14502,6 +14577,9 @@
             "type": "string",
             "format": "date-time",
             "title": "Joined At"
+          },
+          "context": {
+            "$ref": "#/components/schemas/RoomContextOut"
           }
         },
         "type": "object",
@@ -14515,7 +14593,8 @@
           "opening_question",
           "muted",
           "created_at",
-          "joined_at"
+          "joined_at",
+          "context"
         ],
         "title": "RoomOut"
       },

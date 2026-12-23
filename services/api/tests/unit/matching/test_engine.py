@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from heloyu.modules.matching.engine import availability
-from heloyu.modules.matching.engine.explain import shared_facts
+from heloyu.modules.matching.engine.explain import group_facts, shared_facts
 from heloyu.modules.matching.engine.filters import REASONS, eligible, helps, why_not
 from heloyu.modules.matching.engine.person import Lang, Person
 from heloyu.modules.matching.engine.rank import rank, wait_bonus
@@ -362,3 +362,23 @@ def test_a_test_person_meets_only_the_account_it_was_made_for() -> None:
     # Two test people never become partners, even for the same account.
     twin = dataclasses.replace(A, id=uuid.UUID(int=4343), fictional=True, test_for=A.id)
     assert why_not(twin, made_for_a) == "fictional"
+
+
+def test_group_facts_are_the_language_and_up_to_three_interests_everyone_chose() -> None:
+    facts = group_facts(
+        [
+            frozenset({"food", "music", "books", "films", "travel"}),
+            frozenset({"food", "music", "books", "films", "travel", "history"}),
+            frozenset({"travel", "music", "food", "films", "books"}),
+        ]
+    )
+    assert [(fact.kind, fact.value) for fact in facts] == [
+        ("same_language", None),
+        ("interest", "books"),
+        ("interest", "films"),
+        ("interest", "food"),
+    ]
+    assert [(f.kind, f.value) for f in group_facts([frozenset({"food"}), frozenset({"music"})])] == [
+        ("same_language", None)
+    ]
+    assert [(f.kind, f.value) for f in group_facts([])] == [("same_language", None)]

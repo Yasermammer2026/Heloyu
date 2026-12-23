@@ -4,6 +4,7 @@ import type {
   Matching,
   Person,
   Room,
+  RoomContext,
   RoomListItem,
   RoomMember,
 } from '@heloyu/api-client';
@@ -69,6 +70,18 @@ export function introduction(overrides: Partial<Introduction> = {}): Introductio
   };
 }
 
+export function roomContext(overrides: Partial<RoomContext> = {}): RoomContext {
+  return {
+    room_id: 'room-1',
+    kind: 'partner',
+    language_code: 'ar',
+    members: [],
+    shared_interests: [],
+    facts: [],
+    ...overrides,
+  };
+}
+
 export function roomItem(overrides: Partial<RoomListItem> = {}): RoomListItem {
   return {
     id: 'room-1',
@@ -77,6 +90,7 @@ export function roomItem(overrides: Partial<RoomListItem> = {}): RoomListItem {
     others: [person()],
     muted: false,
     created_at: '2026-12-23T09:00:00Z',
+    context: roomContext(),
     ...overrides,
   };
 }
@@ -111,6 +125,7 @@ export function room(overrides: Partial<Room> = {}): Room {
     muted: false,
     created_at: '2026-12-23T09:00:00Z',
     joined_at: '2026-12-23T09:00:00Z',
+    context: roomContext(),
     ...overrides,
   };
 }

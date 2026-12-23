@@ -32,3 +32,10 @@ def shared_facts(a: Person, b: Person, format: str = "partner") -> list[Fact]:
     facts += [Fact("mode", mode) for mode in sorted(a.modes & b.modes)]
     facts += [Fact("time", time) for time in sorted(a.usually_free & b.usually_free)]
     return facts
+
+
+def group_facts(interests: list[frozenset[str]]) -> list[Fact]:
+    """A circle room (CIR-09): the language they all practise and up to three interests every one of them
+    chose. Nothing else: no modes or times for a group."""
+    shared = frozenset.intersection(*interests) if interests else frozenset()
+    return [Fact("same_language")] + [Fact("interest", code) for code in sorted(shared)[:MAX_INTERESTS]]

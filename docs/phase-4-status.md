@@ -395,7 +395,7 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
 [ADR 0012](decisions/0012-rooms.md) (context, extension points).
 
 **Criteria** (written before the code; tests in `tests/integration/test_introductions.py`,
-`test_circles.py`, `test_rooms.py`, `tests/unit/test_room_context.py`, localization tests):
+`test_circles.py`, `test_room_context.py`, `tests/unit/matching/test_engine.py`, localization tests):
 
 1. ⏳ Introduction facts are recomputed from current data on every read and returned only while the viewer
    may still see the others. After a decline, expiry, block, leave or ended partnership, `facts` is empty.
