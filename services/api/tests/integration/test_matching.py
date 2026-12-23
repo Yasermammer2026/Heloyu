@@ -30,7 +30,11 @@ from heloyu.modules.safety.models import Block
 from tests.support.accounts import LEGAL, bearer, register_and_verify
 from tests.support.onboarding import PROFILE
 
-pytestmark = [pytest.mark.integration, pytest.mark.covers("matching", "questions", "enrichment", "safety")]
+pytestmark = [
+    pytest.mark.usefixtures("retire_new_people"),
+    pytest.mark.integration,
+    pytest.mark.covers("matching", "questions", "enrichment", "safety"),
+]
 
 NOT_SURE = {"state": "not_sure", "revision": 0}
 QUESTIONS = ("about_you", "talk_style", "enjoy_talking", "partner_qualities", "motivation", "frequency")

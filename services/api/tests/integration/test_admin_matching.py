@@ -7,11 +7,11 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 from redis.asyncio import Redis
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from heloyu.core.config import Settings
-from heloyu.modules.accounts.models import AccountStatus, User
+from heloyu.modules.accounts.models import User
 from heloyu.modules.admin.matching import shown
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.introductions.models import MatchRequest
@@ -22,7 +22,11 @@ from tests.integration.test_matching import matchable, uid
 from tests.support.accounts import bearer
 from tests.support.staff import staff_session
 
-pytestmark = [pytest.mark.integration, pytest.mark.covers("admin", "staff", "introductions", "audit")]
+pytestmark = [
+    pytest.mark.usefixtures("retire_new_people"),
+    pytest.mark.integration,
+    pytest.mark.covers("admin", "staff", "introductions", "audit"),
+]
 
 
 @pytest.fixture
@@ -38,17 +42,10 @@ async def redis(test_settings: Settings) -> Any:
 
 
 @pytest.fixture(autouse=True)
-async def leave_no_trace(sessions: async_sessionmaker[AsyncSession]) -> Any:
-    """These tests make many matchable people and set the switches. Afterwards their people leave matching
-    (ranking keeps the best 50, so they would crowd out the pairs later tests look for) and the switch rows
-    go, so every later test starts with matching and AI help running, as on a new database."""
-    async with sessions() as db:
-        started = await db.scalar(select(func.now()))
+async def switches_back_to_default(sessions: async_sessionmaker[AsyncSession]) -> Any:
+    """Every later test starts with matching and AI help running and no switch rows, as on a new database."""
     yield
     async with sessions() as db:
-        await db.execute(
-            update(User).where(User.created_at >= started).values(status=AccountStatus.RESTRICTED)
-        )
         await db.execute(delete(FeatureSwitch))
         await db.commit()
 

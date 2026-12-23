@@ -43,6 +43,7 @@ from tests.support.accounts import bearer
 from tests.support.mailpit import messages_to
 
 pytestmark = [
+    pytest.mark.usefixtures("retire_new_people"),
     pytest.mark.integration,
     pytest.mark.covers("introductions", "matching", "safety", "privacy", "profiles"),
 ]

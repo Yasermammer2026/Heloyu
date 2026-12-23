@@ -34,6 +34,7 @@ from tests.integration.test_photos import jpeg, upload
 from tests.support.accounts import bearer
 
 pytestmark = [
+    pytest.mark.usefixtures("retire_new_people"),
     pytest.mark.integration,
     pytest.mark.covers("introductions", "safety", "profiles", "privacy"),
 ]

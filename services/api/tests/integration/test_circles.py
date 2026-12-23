@@ -29,7 +29,11 @@ from tests.integration.test_introductions import only_these_wait, state
 from tests.integration.test_matching import matchable, uid
 from tests.support.accounts import bearer
 
-pytestmark = [pytest.mark.integration, pytest.mark.covers("introductions", "matching", "safety")]
+pytestmark = [
+    pytest.mark.usefixtures("retire_new_people"),
+    pytest.mark.integration,
+    pytest.mark.covers("introductions", "matching", "safety"),
+]
 
 Person = dict[str, Any]
 

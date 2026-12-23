@@ -97,6 +97,30 @@ async def engine(test_settings: Settings) -> AsyncIterator[AsyncEngine]:
 
 
 @pytest.fixture
+async def retire_new_people(engine: AsyncEngine) -> AsyncIterator[None]:
+    """After the test, the accounts it created leave matching (status restricted). Ranking keeps only the
+    best 50, and each worker's database keeps every earlier test's people: without this, the pair a later
+    test looks for can be crowded out of the top 50 by equally good leftovers, more so on fewer workers.
+    Use it in modules whose tests make matchable people."""
+    async with engine.connect() as connection:
+        started = await connection.scalar(text("SELECT now()"))
+    yield
+    async with engine.begin() as connection:
+        await connection.execute(
+            text(
+                "UPDATE match_requests SET state = 'cancelled', paused_reason = NULL"
+                " WHERE state IN ('waiting', 'paused')"
+                " AND user_id IN (SELECT id FROM users WHERE created_at >= :started)"
+            ),
+            {"started": started},
+        )  # a pass takes the longest-waiting 200 first: leftovers would fill it
+        await connection.execute(
+            text("UPDATE users SET status = 'restricted' WHERE created_at >= :started AND status = 'active'"),
+            {"started": started},
+        )
+
+
+@pytest.fixture
 async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     """A session whose work is always rolled back, so tests leave no rows behind."""
     async with engine.connect() as connection:

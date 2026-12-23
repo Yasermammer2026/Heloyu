@@ -825,7 +825,7 @@ async def matching_out(
             current == "waiting"
             and available
             and ready
-            and not await search.ranked_for(session, redis, user_id, format, now, pool="waiting")
+            and not await _anyone_waiting_fits(session, redis, user_id, format, now)
         ):
             nobody_fits = True
             suggestions = _suggestions(format, chosen, preferences.scope if preferences else "world")
@@ -843,6 +843,16 @@ async def matching_out(
             )
         )
     return MatchingOut(available=available, ready=ready, formats=formats)
+
+
+async def _anyone_waiting_fits(
+    session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str, now: datetime
+) -> bool:
+    """A cached empty answer can be stale: the cache keys on the person's own inputs, so it can't know
+    that someone who fits just started waiting. "Nobody fits" is said only after a fresh look."""
+    if await search.ranked_for(session, redis, user_id, format, now, pool="waiting"):
+        return True
+    return bool(await search.ranked_for(session, redis, user_id, format, now, pool="waiting", fresh=True))
 
 
 def _suggestions(format: str, chosen: set[str], scope: str) -> list[Suggestion]:
