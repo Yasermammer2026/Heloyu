@@ -140,7 +140,7 @@ test-env-up: ## Start the isolated test stack (test Postgres, Redis, API) and le
 	KEEP_TEST_ENV=1 $(WITH_TEST_ENV) true
 
 test-env-down: ## Stop the isolated test stack and discard its data
-	$(TEST_COMPOSE) down -v --remove-orphans
+	$(TEST_COMPOSE) --profile e2e down -v --remove-orphans
 
 test-db-reset: ## Reset the TEST database and Redis (guarded: refuses any non-test target)
 	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run python -m tests.support.reset_db
@@ -218,10 +218,10 @@ mobile-preflight: ## Check adb, the emulator and the dev build in seconds, befor
 
 # End-to-end suites always run fresh: they are never stamped or reused.
 test-mobile-e2e: mobile-preflight ## Maestro flows on the emulator against the test API (FLOWS="a b", TAGS=, E2E_CLEAN=1)
-	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 scripts/mobile-e2e.sh
+	TEST_E2E=1 $(WITH_TEST_ENV) env PREFLIGHT_DONE=1 scripts/mobile-e2e.sh
 
 test-admin: admin-build ## Admin dashboard end-to-end tests (Playwright) against the test API
-	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
+	TEST_E2E=1 $(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
 
 _admin-e2e: test-db-reset
 	@# The test environment lets the staff tests create staff and fictional reports (test stack only, guarded).
@@ -230,7 +230,7 @@ _admin-e2e: test-db-reset
 # One test stack for both suites. They run one after the other (each after a guarded test-db-reset), because
 # future flows change state. Nothing overlaps the Metro bundle or the device run (that starved the emulator).
 test-e2e: mobile-preflight ## All end-to-end tests (admin, then mobile on the emulator), always fresh
-	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" \
+	TEST_E2E=1 $(WITH_TEST_ENV) env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" \
 		scripts/mobile-e2e.sh
 
 test: ## Full regression suite that needs no emulator (unit + integration; reuses a passed check)
@@ -275,7 +275,9 @@ gate: mobile-preflight ## Tier 3 (milestone): check + every end-to-end suite, on
 release-gate: ## Release: like gate, but every gate runs fresh (no reuse)
 	$(MAKE) --no-print-directory gate RELEASE=1
 
+# The gate's stack ran check without the test worker (integration tests bring their own); end to end needs it.
 test-e2e-on-stack:
+	$(TEST_COMPOSE) --profile e2e up -d --wait --quiet-pull worker-test beat-test
 	env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" scripts/mobile-e2e.sh
 
 openapi: ## Regenerate the API contract snapshot used by packages/api-client

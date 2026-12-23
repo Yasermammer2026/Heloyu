@@ -250,9 +250,14 @@ async def test_unknown_universities_are_refused_and_nothing_is_sent(api: AsyncCl
 async def test_one_university_address_backs_one_account(api: AsyncClient, uni: Uni) -> None:
     first, second = await register_and_verify(api), await register_and_verify(api)
     address = f"shared{uuid.uuid4().hex[:6]}@{uni.domain}"
-    await join(api, first, address)
+    assert (await send_code(api, first, address)).status_code == 202
+    first_code = (await wait_for_mail(address))[0].code
+    assert (await verify(api, first, first_code)).status_code == 200
     await send_code(api, second, address)
-    code = (await wait_for_mail(address, count=2))[0].code
+    # Both codes go to the same address and can arrive within the same instant, so "newest first" is not a
+    # reliable order: take the code that isn't the first account's.
+    mails = await wait_for_mail(address, count=2)
+    code = next(mail.code for mail in mails if mail.code != first_code)
     taken = await verify(api, second, code)
     assert (taken.status_code, taken.json()["error"]["code"]) == (409, "email_in_use")
     # Once the first account leaves, the address is free again.

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs a command with the isolated test stack (compose.test.yaml) up, then tears the stack down again,
 # whether the command passed, failed or was interrupted. A stack that was already running is left running.
-# KEEP_TEST_ENV=1 keeps a stack this script started (for debugging).
+# KEEP_TEST_ENV=1 keeps a stack this script started (for debugging). TEST_E2E=1 (the end-to-end targets) also
+# starts the test worker and beat (compose profile e2e); any other run stops them, because unit and integration
+# tests start their own in-process worker on the same test broker.
 # Usage: scripts/with-test-env.sh <command> [args...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,6 +12,9 @@ cd "$(dirname "$0")/.."
 : "${TEST_ADMIN_PORT:?}" "${TEST_ADMIN_DOWN_PORT:?}"
 : "${TEST_AUTH_PORT:?}" "${TEST_MAILPIT_PORT:?}" "${TEST_SMTP_PORT:?}" "${TEST_OAUTH_MOCK_PORT:?}" "${TEST_S3_PORT:?}"
 compose=(docker compose -f compose.test.yaml -p heloyu-test)
+# Every service, the e2e profile included: for down, logs and stop.
+all=("${compose[@]}" --profile e2e)
+e2e=${TEST_E2E:-0}
 
 # Test ports must differ from each other and from every development port.
 declare -A seen=()
@@ -46,21 +51,26 @@ cleanup() {
     local dir
     dir=".cache/test-logs/$(date +%Y%m%d-%H%M%S)"
     mkdir -p "$dir"
-    for service in api-test auth-test; do
-      "${compose[@]}" logs --no-color --timestamps "$service" >"$dir/$service.log" 2>&1 || true
+    for service in api-test auth-test worker-test; do
+      "${all[@]}" logs --no-color --timestamps "$service" >"$dir/$service.log" 2>&1 || true
     done
     echo "Test service logs kept in $dir" >&2
   fi
   if [[ $started == 1 && ${KEEP_TEST_ENV:-0} != 1 ]]; then
     echo "Stopping the test environment…"
-    "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+    "${all[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
   fi
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-"${compose[@]}" up -d --build --wait --quiet-pull
+if [[ $e2e == 1 ]]; then
+  "${all[@]}" up -d --build --wait --quiet-pull
+else
+  "${compose[@]}" up -d --build --wait --quiet-pull
+  "${all[@]}" stop worker-test beat-test >/dev/null 2>&1 || true
+fi
 
 # Docker Desktop can silently skip publishing a port that the host is using (e.g. as an ephemeral port).
 for pair in "postgres=$TEST_POSTGRES_PORT" "redis=$TEST_REDIS_PORT" "api=$TEST_API_PORT" "auth=$TEST_AUTH_PORT" \
