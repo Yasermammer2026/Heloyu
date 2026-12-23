@@ -94,6 +94,10 @@ two people who no longer fit.
       no longer shared disappears on the next read, for both people. A circle introduction says only
       "same language", as before.
 
+    The other people in an introduction are shown, and their photos served, only while their account is
+    active, the same rule as in rooms (ADR 0012 rule 2): a restricted partner disappears from the
+    introduction too, with no facts.
+
     The snapshot is therefore unnecessary and is dropped (migration 0014): keeping a copy of shared
     interests that nothing reads would be data kept without a purpose. The downgrade re-adds the column
     with an empty list in each row; the old snapshots are not recoverable, by design.

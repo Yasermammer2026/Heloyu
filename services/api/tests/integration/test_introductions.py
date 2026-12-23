@@ -1452,3 +1452,36 @@ async def test_facts_are_gone_once_the_relationship_ends(
         assert response.status_code == 204
     for who in (lina, omar):
         assert await facts_seen(api, who, introduction_id) == []
+
+
+@pytest.mark.parametrize("stage", ["offered", "accepted"])
+async def test_a_restricted_person_is_hidden_from_the_introduction_as_in_the_room(
+    api: AsyncClient,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+    stage: str,
+) -> None:
+    lina, omar, introduction_id = await introduced(api, sessions, redis, test_settings)
+    assert (await upload(api, omar, jpeg())).status_code == 200
+    shown = await api.put("/v1/me/visibility/photo", json={"visibility": "matches"}, headers=bearer(omar))
+    assert shown.status_code in (200, 204), shown.text
+    if stage == "accepted":
+        await answer(api, lina, introduction_id, "accept")
+        await answer(api, omar, introduction_id, "accept")
+    path = f"/v1/introductions/{introduction_id}/people/{uid(omar)}/photo"
+    assert (await api.get(path, headers=bearer(lina))).status_code == 200
+    async with sessions() as db:
+        user = await db.get(User, uid(omar))
+        assert user is not None
+        await safety.restrict(
+            db, user, reason=ReportCategory.HARASSMENT, message=None, ends_at=None, staff_id=None
+        )
+        await db.commit()
+    view = await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(lina))
+    assert view.status_code == 200, view.text
+    body = view.json()
+    assert body["people"] == []
+    assert body["facts"] == []
+    assert str(uid(omar)) not in view.text
+    assert (await api.get(path, headers=bearer(lina))).status_code == 404

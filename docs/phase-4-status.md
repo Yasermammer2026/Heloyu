@@ -428,7 +428,11 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
   without the fix. It also asked for tests of a hidden partner, a circle with one visible member, a
   member without an active learning language, deletion and restriction for introduction facts, and a
   room list with two kinds of room. All added. An unreachable branch excluded from coverage was removed.
-- Not changed, on purpose: a forming circle's introduction still says "same language" while it names
+- The owner then decided that introductions hide restricted people the same way rooms do: a
+  restricted person is left out of `people`, the facts and the photo of an introduction (regression
+  test `test_a_restricted_person_is_hidden_from_the_introduction_as_in_the_room`, which failed for an
+  accepted introduction before the fix; an offered one was already cancelled by the restriction).
+- Not changed, on purpose (agreed with the owner): a forming circle's introduction still says "same language" while it names
   nobody. It holds nothing about any person, and naming nobody until the circle opens is the 4.5 rule.
 - `BASE=4166d86 make test-changed` (before the review fixes): 10 steps passed; backend unit 381,
   integration 506, api-client 37, localization 8, contract 3, mobile 530. Two backend tests
