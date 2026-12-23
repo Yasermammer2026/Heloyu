@@ -106,6 +106,11 @@ describe('ChoicePair', () => {
     expect(quiet.onPress).not.toHaveBeenCalled();
   });
 
+  test('fills the width it is given, even in a row (Screen footers are rows), so labels are never cut', async () => {
+    await render(<ChoicePair quiet={quiet} main={main} testID="pair" />);
+    expect(screen.getByTestId('pair')).toHaveStyle({ width: '100%' });
+  });
+
   test('with large text they stack, main first, so neither label is squeezed', async () => {
     dimensions.mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: LARGE_TEXT_SCALE });
     await render(<ChoicePair quiet={quiet} main={main} />);

@@ -18,8 +18,19 @@ export function nameOf(person: { display_name: string | null }, fallback: string
   return person.display_name?.trim() || fallback;
 }
 
-/** Up to three shared facts in words; a language fact only when nothing else is shared. */
-export function factLines(facts: Fact[], t: TFunction, interests: Named[] | undefined): string[] {
+const SHARED = ['interest', 'time', 'mode'];
+
+/**
+ * Up to three facts in words: the language fact first (always, so a close dialect is never hidden),
+ * then what else they share. `namedLanguages` drops the plain "each other's language" line when the
+ * screen says it with the language names instead.
+ */
+export function factLines(
+  facts: Fact[],
+  t: TFunction,
+  interests: Named[] | undefined,
+  namedLanguages = false,
+): string[] {
   const value = (fact: Fact): string => {
     if (!fact.value) return '';
     if (fact.kind === 'interest')
@@ -28,8 +39,11 @@ export function factLines(facts: Fact[], t: TFunction, interests: Named[] | unde
     if (fact.kind === 'time') return t(`onboarding.rhythm.times.${fact.value}`).toLowerCase();
     return fact.value;
   };
-  const shared = facts.filter((fact) => ['interest', 'time', 'mode'].includes(fact.kind));
-  const chosen = (shared.length ? shared : facts).slice(0, 3);
+  const language = facts.filter(
+    (fact) => !SHARED.includes(fact.kind) && !(namedLanguages && fact.kind === 'each_others_language'),
+  );
+  const shared = facts.filter((fact) => SHARED.includes(fact.kind));
+  const chosen = [...language, ...shared].slice(0, 3);
   return chosen
     .map((fact) => t(`people.introduction.fact.${fact.kind}`, { value: value(fact), defaultValue: '' }))
     .filter(Boolean);

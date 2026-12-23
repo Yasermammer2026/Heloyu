@@ -1,3 +1,5 @@
+import './intl';
+
 import {
   getDirection,
   initI18n,

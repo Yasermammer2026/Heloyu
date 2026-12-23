@@ -27,6 +27,12 @@ tags: [people]
       TARGET: ar
       NAME: Lina
       LANGUAGE: ar
+# The app's language is the device's choice, not the account's: switch it on the welcome screen.
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
 - runFlow:
     file: subflows/sign-in.yaml
     env:

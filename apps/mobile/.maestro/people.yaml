@@ -89,6 +89,13 @@ tags: [people]
     timeout: 10000
 - tapOn:
     id: your-call-mute
+# The tile turns into Unmute at once, so it can be undone; closing the sheet shows the room's note.
+- extendedWaitUntil:
+    visible:
+      id: your-call-unmute
+    timeout: 10000
+- tapOn:
+    id: your-call-close
 - extendedWaitUntil:
     visible:
       id: room-muted

@@ -205,6 +205,10 @@ describe('an introduction', () => {
       '\u2068Lina\u2069, meet \u2068Maya\u2069.',
     );
     expect(screen.getByTestId('introduction-facts')).toHaveTextContent(/You both like Food and cooking/);
+    // The languages come first even when something else is shared too.
+    expect(screen.getByTestId('introduction-languages')).toHaveTextContent(
+      'You can help each other with \u2068عربي\u2069 and \u2068English\u2069.',
+    );
     expect(screen.getByTestId('introduction-hello')).toHaveTextContent(
       /I love questions that have no answer/,
     );
@@ -214,6 +218,22 @@ describe('an introduction', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeOnTheScreen();
     // Only a test person carries the Test label (see below).
     expect(screen.queryByLabelText(/a test person/)).toBeNull();
+  });
+
+  test('a close dialect is always said, even when other things are shared', async () => {
+    mocked.introduction.mockResolvedValue(
+      introduction({
+        facts: [
+          { kind: 'related_dialect', value: null },
+          { kind: 'mode', value: 'text' },
+        ],
+      }),
+    );
+    await show(<IntroductionScreen />);
+    const facts = await screen.findByTestId('introduction-facts');
+    expect(facts).toHaveTextContent(/You speak close dialects/);
+    expect(facts).toHaveTextContent(/You both like text/);
+    expect(screen.queryByTestId('introduction-languages')).toBeNull();
   });
 
   test('Say hello, then wait; Take it back is there while you wait', async () => {

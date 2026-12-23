@@ -148,6 +148,10 @@ describe('your call', () => {
     await waitFor(() => expect(mocked.muteRoom).toHaveBeenCalledWith('room-1', true));
     expect(await screen.findByTestId('room-muted')).toHaveTextContent('Muted. Only you know.');
     expect(screen.getByTestId('your-call-unmute')).toBeOnTheScreen();
+    // The sheet's own close button (the device test closes it this way) leaves the room's note.
+    await fireEvent.press(screen.getByTestId('your-call-close'));
+    await waitFor(() => expect(screen.queryByTestId('your-call-unmute')).toBeNull());
+    expect(screen.getByTestId('room-muted')).toBeOnTheScreen();
   });
 
   test('Leave asks once, then the room is gone', async () => {

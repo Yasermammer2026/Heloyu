@@ -64,7 +64,8 @@ export function ChoicePair({ quiet, main, mainVariant = 'you', note, testID }: C
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
+  // Full width wherever it sits: Screen's footer is a row, where it would otherwise shrink to its labels.
+  wrap: { gap: space.sm, width: '100%' },
   row: { flexDirection: 'row', gap: space.sm },
   item: { flex: 1 },
   stacked: { gap: space.sm },

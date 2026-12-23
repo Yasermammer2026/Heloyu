@@ -188,9 +188,10 @@ function PartnerIntro({
   });
   const photo = useIntroductionPhoto(introduction.id, them.user_id, them.photo_shown);
   const theirName = nameOf(them, t('people.home.greetingNoName'));
-  const facts = factLines(introduction.facts, t, interests.data);
   const languages = myLanguages(onboarding.data);
-  const sharesNothing = !introduction.facts.some((fact) => ['interest', 'time', 'mode'].includes(fact.kind));
+  // "You can help each other with Arabic and English", with the names, whenever the match is exact.
+  const named = Boolean(languages) && introduction.facts.some((fact) => fact.kind === 'each_others_language');
+  const facts = factLines(introduction.facts, t, interests.data, named);
   return (
     <View style={styles.body}>
       <View style={styles.hero} testID="introduction-hero">
@@ -203,7 +204,7 @@ function PartnerIntro({
       <Text variant="display" accessibilityRole="header" testID="introduction-heading">
         {t('people.introduction.meet', { me: isolated(myName), them: isolated(theirName) })}
       </Text>
-      {sharesNothing && languages ? (
+      {named && languages ? (
         <Text tone="muted" testID="introduction-languages">
           {t('people.introduction.helpEachOther', {
             mine: isolated(languages.learning),
@@ -355,7 +356,8 @@ function Ended({ text, onBack, testID }: { text: string; onBack: () => void; tes
 const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -space.sm },
   body: { gap: space.lg },
-  hero: { alignItems: 'center', marginTop: -space.xl, paddingBottom: space.md },
+  // Up to the band's edge, no further: the scroll view clips anything pulled above its top.
+  hero: { alignItems: 'center', marginTop: -space.lg, paddingBottom: space.md },
   facts: { gap: space.xs },
   waiting: { gap: space.xs, paddingTop: space.sm },
   footer: { gap: space.sm },
