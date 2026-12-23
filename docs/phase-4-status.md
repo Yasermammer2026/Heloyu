@@ -1,7 +1,8 @@
 # Phase 4 status (living document)
 
 Updated after every slice. Brief: [phase-4-brief.md](phase-4-brief.md) (2026-12-22). Branch `phase-4` from `origin/main` at `5e27035`.
-Scope: Phase 4 of `Doc/requirements.md` v1.1 §15.2 (slices 4.1–4.7), plus 4.0 (faster tests) and 4.8 (local test people).
+Scope: Phase 4 of `Doc/requirements.md` **v1.2** (23 December 2026) §15.2 (slices 4.1–4.7), plus 4.0 (faster tests) and 4.8 (local test people).
+v1.2 adds two requirements to 4.6: **CIR-09** (shared context in rooms) and **CIR-10** (partner break). Everything else in v1.2 is Phase 5/6 or later and is not built here.
 
 **Resuming after an interruption:** reread the brief and this file, then continue from the first slice that is not ✅.
 
@@ -20,6 +21,8 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.4 Partner introductions      | ✅     | MAT-01, MAT-02, MAT-07–10              | device flows passed                   |
 | 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                   |
 | 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                   |
+| 4.6 v1.2: shared context       | ⏳     | CIR-09                                 | criteria below                        |
+| 4.6 v1.2: partner break        | ⏳     | CIR-10                                 | not started                           |
 | 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done             |
 | 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done |
 
@@ -383,6 +386,39 @@ questions in `content/opening-questions.json`. Rules and reasons: [ADR 0012](dec
     language and levels, local time when both show it), Your call (mute, leave, report, block; a
     failure says so), Talk and Explore. Reports from a room say where they happened. A settings switch
     shows your local time in rooms (off by default) [`profile.test.tsx`]. Maestro: **not run**.
+
+## 4.6 v1.2: shared context in rooms (CIR-09)
+
+**What it is:** stored match reasons are no longer permanent authorisation, and a room offers one typed,
+read-only, purpose-limited shared context for later features (Phase 5 messages, Phase 6 Spark cards).
+Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (facts) and
+[ADR 0012](decisions/0012-rooms.md) (context, extension points).
+
+**Criteria** (written before the code; tests in `tests/integration/test_introductions.py`,
+`test_circles.py`, `test_rooms.py`, `tests/unit/test_room_context.py`, localization tests):
+
+1. ⏳ Introduction facts are recomputed from current data on every read and returned only while the viewer
+   may still see the others. After a decline, expiry, block, leave or ended partnership, `facts` is empty.
+   The stored snapshot `introductions.facts` is dropped (migration 0014, reversible).
+2. ⏳ A shared interest that either person removes disappears from the facts and the room context on the
+   next read, for both people.
+3. ⏳ `RoomOut.context` and `RoomListItemOut.context` (additive): room id, kind, language code, member ids
+   with target language and level, interests that **all** current shown members chose, and safe match
+   facts (partner: languages, interests, modes, times; circle: same language and interests only).
+4. ⏳ Never in the context: answers to the questions, "not sure" states, AI tags, scores, gender, country,
+   university, time zone, learning goal (motivation answers are private). A strict key allowlist test
+   with marker text in private answers and AI tags.
+5. ⏳ A member counts only while shown to the viewer: a blocked (either way), restricted or deleted member's
+   interests are left out. Outsiders, former members, members of a closed room get 404; a restricted
+   account gets 403.
+6. ⏳ Computed from PostgreSQL on every read, behind `_membership`; nothing stored or cached. The room list
+   loads every room's context in batches: the same number of queries for one room as for two.
+7. ⏳ A circle member joining or leaving changes the shared interests. Withdrawing AI consent changes
+   nothing. The room id stays the same across mute, leave and refill.
+8. ⏳ Matching results are unchanged, matching makes no provider call and has no chat-derived input.
+9. ⏳ No EN or AR text says that Spark is seen only by you: Settings say "Optional AI help" /
+   «مساعدة اختيارية بالذكاء الاصطناعي» (a deliberate difference from Design V3 p. 27, recorded in
+   `docs/design.md`). "Matching never reads chats" stays.
 
 ## 4.8 Test people (local only)
 
