@@ -288,6 +288,70 @@ export const aiProfileSchema = z.object({
 });
 export type AiProfile = z.infer<typeof aiProfileSchema>;
 
+// --- partner introductions (Phase 4.4) ---------------------------------------------------------------
+export const matchFormatSchema = z.enum(['partner', 'circle']);
+export type MatchFormat = z.infer<typeof matchFormatSchema>;
+export type MatchingAction = 'start' | 'pause' | 'resume' | 'cancel';
+export const myResponseSchema = z.enum(['pending', 'accepted', 'declined']);
+export const introductionSummarySchema = z.object({
+  id: z.string(),
+  format: matchFormatSchema,
+  expires_at: z.string(),
+  my_response: myResponseSchema,
+});
+export const roomSummarySchema = z.object({ id: z.string(), kind: matchFormatSchema, joined_at: z.string() });
+export const suggestionSchema = z.enum(['widen_scope', 'other_format', 'language_waitlist']);
+export type MatchingSuggestion = z.infer<typeof suggestionSchema>;
+export const formatStateSchema = z.object({
+  format: matchFormatSchema,
+  chosen: z.boolean(),
+  state: z.enum(['idle', 'waiting', 'paused', 'matched']),
+  paused_reason: z.enum(['self', 'expired_twice']).nullable(),
+  waiting_since: z.string().nullable(),
+  /** True only when it's true that nobody fits yet; never a count. */
+  nobody_fits: z.boolean(),
+  suggestions: z.array(suggestionSchema),
+  introduction: introductionSummarySchema.nullable(),
+  room: roomSummarySchema.nullable(),
+});
+export type FormatState = z.infer<typeof formatStateSchema>;
+export const matchingSchema = z.object({
+  available: z.boolean(),
+  ready: z.boolean(),
+  formats: z.array(formatStateSchema),
+});
+export type Matching = z.infer<typeof matchingSchema>;
+export const personSchema = z.object({
+  user_id: z.string(),
+  display_name: z.string().nullable(),
+  hello: z.string().nullable(),
+  photo_shown: z.boolean(),
+  lines: z.array(z.object({ field: z.string(), value: z.string() })),
+});
+export type Person = z.infer<typeof personSchema>;
+export const factSchema = z.object({ kind: z.string(), value: z.string().nullable() });
+export type Fact = z.infer<typeof factSchema>;
+export const introductionSchema = z.object({
+  id: z.string(),
+  format: matchFormatSchema,
+  state: z.enum(['offered', 'accepted', 'declined', 'expired', 'cancelled']),
+  my_response: myResponseSchema,
+  created_at: z.string(),
+  expires_at: z.string(),
+  facts: z.array(factSchema),
+  people: z.array(personSchema),
+  room_id: z.string().nullable(),
+  /** A forming circle only: how many said yes so far, never who. Null for partners. */
+  said_yes: z.number().int().nullable(),
+  size: z.number().int(),
+  /** An invitation to a free seat in a circle that is already open. */
+  seat: z.boolean(),
+  circle_members: z.number().int().nullable(),
+});
+export type Introduction = z.infer<typeof introductionSchema>;
+export const helloSchema = z.object({ text: z.string().nullable() });
+export type Hello = z.infer<typeof helloSchema>;
+
 export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
 export type QuietHours = z.infer<typeof quietHoursSchema>;
 export const notificationsSchema = z.object({
@@ -549,6 +613,46 @@ export const endpoints = {
     response: null,
   },
   updateSettings: { method: 'patch', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  matching: { method: 'get', path: '/v1/me/matching', status: 200, response: matchingSchema },
+  changeMatching: {
+    method: 'post',
+    path: '/v1/me/matching/{format}/{action}',
+    status: 200,
+    response: matchingSchema,
+  },
+  introduction: {
+    method: 'get',
+    path: '/v1/introductions/{introduction_id}',
+    status: 200,
+    response: introductionSchema,
+  },
+  acceptIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/accept',
+    status: 200,
+    response: introductionSchema,
+  },
+  declineIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/decline',
+    status: 200,
+    response: introductionSchema,
+  },
+  withdrawIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/withdraw',
+    status: 200,
+    response: introductionSchema,
+  },
+  introductionPhoto: {
+    method: 'get',
+    path: '/v1/introductions/{introduction_id}/people/{user_id}/photo',
+    status: 200,
+    response: null,
+  }, // image/webp bytes
+  endPartnership: { method: 'post', path: '/v1/me/partnership/end', status: 204, response: null },
+  hello: { method: 'get', path: '/v1/me/hello', status: 200, response: helloSchema },
+  saveHello: { method: 'put', path: '/v1/me/hello', status: 200, response: helloSchema },
   uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
   photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
   deletePhoto: { method: 'delete', path: '/v1/me/photo', status: 204, response: null },
@@ -762,6 +866,9 @@ export function createApiClient({
     return response;
   }
 
+  const introductionPath = (path: string, id: string) =>
+    path.replace('{introduction_id}', encodeURIComponent(id));
+
   async function call<T>(
     method: Method,
     path: string,
@@ -874,6 +981,37 @@ export function createApiClient({
       call<undefined>('put', suggestionPath(e.restoreSuggestion.path, category, value), null, { auth: true }),
     updateSettings: (body: SettingsBody) =>
       call('patch', e.updateSettings.path, settingsSchema, { body, auth: true }),
+    matching: () => call('get', e.matching.path, matchingSchema, { auth: true }),
+    changeMatching: (format: MatchFormat, action: MatchingAction) =>
+      call(
+        'post',
+        e.changeMatching.path.replace('{format}', format).replace('{action}', action),
+        matchingSchema,
+        { auth: true },
+      ),
+    introduction: (id: string) =>
+      call('get', introductionPath(e.introduction.path, id), introductionSchema, { auth: true }),
+    acceptIntroduction: (id: string) =>
+      call('post', introductionPath(e.acceptIntroduction.path, id), introductionSchema, { auth: true }),
+    declineIntroduction: (id: string) =>
+      call('post', introductionPath(e.declineIntroduction.path, id), introductionSchema, { auth: true }),
+    /** "Take it back": a yes becomes undecided again while the introduction is open. */
+    withdrawIntroduction: (id: string) =>
+      call('post', introductionPath(e.withdrawIntroduction.path, id), introductionSchema, { auth: true }),
+    /** Another participant's photo bytes (WebP), only while their photo tier allows it. */
+    introductionPhoto: async (id: string, userId: string): Promise<ArrayBuffer> =>
+      (
+        await authorised(
+          'get',
+          introductionPath(e.introductionPhoto.path, id).replace('{user_id}', encodeURIComponent(userId)),
+          { auth: true },
+        )
+      ).arrayBuffer(),
+    endPartnership: () => call<undefined>('post', e.endPartnership.path, null, { auth: true }),
+    hello: () => call('get', e.hello.path, helloSchema, { auth: true }),
+    /** Empty or null removes it. 422 `contact_details` / `too_long` / `hidden_characters` on `text`. */
+    saveHello: (text: string | null) =>
+      call('put', e.saveHello.path, helloSchema, { body: { text }, auth: true }),
     /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */
     uploadPhoto: (form: FormData) =>
       call('put', e.uploadPhoto.path, photoSchema, { form, auth: true, timeoutMs: UPLOAD_TIMEOUT_MS }),

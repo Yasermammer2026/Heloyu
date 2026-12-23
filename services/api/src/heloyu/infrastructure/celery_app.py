@@ -12,6 +12,7 @@ celery_app = Celery(
         "heloyu.modules.health.tasks",
         "heloyu.modules.privacy.tasks",
         "heloyu.modules.enrichment.tasks",
+        "heloyu.modules.introductions.tasks",
     ],
 )
 celery_app.conf.update(
@@ -28,5 +29,7 @@ celery_app.conf.update(
         "system-heartbeat": {"task": "system.heartbeat", "schedule": 300.0},
         "privacy-sweep": {"task": "privacy.sweep", "schedule": 3600.0},
         "enrichment-sweep": {"task": "enrichment.sweep", "schedule": 300.0},
+        "introductions-match": {"task": "introductions.match", "schedule": 60.0},
+        "introductions-notify": {"task": "introductions.notify", "schedule": 60.0},
     },
 )

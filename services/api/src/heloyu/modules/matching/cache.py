@@ -24,10 +24,11 @@ logger = logging.getLogger(__name__)
 
 TTL_SECONDS = 120
 FORMATS = ("partner", "circle")
+POOLS = ("all", "waiting")  # everyone who could fit, or only people waiting to be introduced
 
 
-def key(user_id: uuid.UUID, format: str) -> str:
-    return f"match:{RULES_VERSION}:v{VOCABULARY_VERSION}:{format}:{user_id}"
+def key(user_id: uuid.UUID, format: str, pool: str = "all") -> str:
+    return f"match:{RULES_VERSION}:v{VOCABULARY_VERSION}:{format}:{pool}:{user_id}"
 
 
 def inputs_digest(person: Person) -> str:
@@ -41,9 +42,9 @@ def inputs_digest(person: Person) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-async def read(redis: Redis, person: Person, format: str) -> list[Ranked] | None:
+async def read(redis: Redis, person: Person, format: str, pool: str = "all") -> list[Ranked] | None:
     try:
-        raw = await redis.get(key(person.id, format))
+        raw = await redis.get(key(person.id, format, pool))
     except RedisError:
         logger.warning("matching cache unavailable; computing directly")
         return None
@@ -58,7 +59,7 @@ async def read(redis: Redis, person: Person, format: str) -> list[Ranked] | None
         return None  # anything unexpected is a miss, never an error
 
 
-async def write(redis: Redis, person: Person, format: str, ranked: list[Ranked]) -> None:
+async def write(redis: Redis, person: Person, format: str, ranked: list[Ranked], pool: str = "all") -> None:
     value = json.dumps(
         {
             "inputs": inputs_digest(person),
@@ -66,14 +67,14 @@ async def write(redis: Redis, person: Person, format: str, ranked: list[Ranked])
         }
     )
     try:
-        await redis.set(key(person.id, format), value, ex=TTL_SECONDS)
+        await redis.set(key(person.id, format, pool), value, ex=TTL_SECONDS)
     except RedisError:
         logger.warning("matching cache unavailable; result not cached")
 
 
 async def forget(redis: Redis, *user_ids: uuid.UUID) -> None:
     """Drops cached rankings of these people (after a block, a pause, a new partnership...)."""
-    keys = [key(user_id, format) for user_id in user_ids for format in FORMATS]
+    keys = [key(user_id, format, pool) for user_id in user_ids for format in FORMATS for pool in POOLS]
     if not keys:
         return
     try:

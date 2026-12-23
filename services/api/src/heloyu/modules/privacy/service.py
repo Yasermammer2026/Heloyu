@@ -31,6 +31,7 @@ from heloyu.integrations.auth_provider import (
 from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRecord, User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.audit.service import record
+from heloyu.modules.introductions import service as introductions
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy.inventory import ABOUT_THEM, OWNED
 from heloyu.modules.privacy.models import AccountDeletion, DataExport, DeletionStatus, ExportStatus
@@ -318,6 +319,7 @@ async def request_deletion(
     )
     session.add(deletion)
     user.status = AccountStatus.DELETION_PENDING
+    await introductions.withdraw(session, redis, user.id, now)  # open offers end; the others keep their place
     record(
         session,
         "privacy.deletion_requested",
@@ -379,6 +381,7 @@ async def complete_deletion(
         )
         if key
     ]
+    await introductions.on_deletion(session, user.id)
     for owned in (*OWNED, *ABOUT_THEM):
         if owned.on_delete == "delete":
             await session.execute(delete(owned.model).where(owned.column == user.id))

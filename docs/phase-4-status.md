@@ -17,8 +17,8 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                |
 | 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending            |
 | 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards            |
-| 4.4 Partner introductions      | ⏳     | MAT-01, MAT-02, MAT-07–10              |                                |
-| 4.5 Circles                    | ⏳     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 |                                |
+| 4.4 Partner introductions      | 🟡     | MAT-01, MAT-02, MAT-07–10              | backend done; screens with 4.6 |
+| 4.5 Circles                    | 🟡     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | backend done; screens with 4.6 |
 | 4.6 Rooms                      | ⏳     | CIR-01–05, ACC-10, SAF-02              |                                |
 | 4.8 Test people (local only)   | ⏳     | —                                      | built with 4.4–4.6             |
 | 4.7 Quality and release gate   | ⏳     | REL-_, TST-_                           |                                |
@@ -237,5 +237,114 @@ Commit `d6005c9`.
 - Women-only (55%) and night-shift (56%) people match at about the overall rate (56%), so the filters aren't starving them at these shares.
 - The two weightings match the same number of people. "Practical" gains 2 points of shared hours for 0.4 points of baseline score. Neither is called final (MAT-06).
 - The real levers are supply (the language waiting list and opening languages only with enough speakers) and circles for the oversupplied side.
+
+## 4.4 Partner introductions (MAT-01, MAT-02, MAT-07 to MAT-10)
+
+**What it is:** `modules/introductions/` (requests, offers, answers, expiry, endings, the e-mail, the
+relationship provider, your hello) and `modules/rooms/` (rooms, members, Close grants), with migration 0011. Design and the reasons behind it: [ADR 0010](decisions/0010-introductions-and-concurrency.md).
+
+**Order of work, changed on purpose:** the app screens for 4.4 to 4.6 share the navigation bar and the
+room, and "Open your room" (4.4) needs the room screen (4.6). So every backend slice is built, tested
+and committed first, and the screens follow together against the finished API, with the §5.7 review.
+Nothing is reported as done before its screens and device runs are.
+
+**Criteria** (tests in `tests/integration/test_introductions.py` unless named):
+
+1. ✅ One state machine (`offered → accepted | declined | expired | cancelled`), nothing after a closed
+   state, enforced in code and by a check constraint [closed introduction never moves].
+2. ✅ Both say yes independently. The first yes is not observable: the other person's views are
+   identical before and after it. "Take it back" returns a yes to undecided, also unobservable. A "Not
+   now" ends it for both without saying who or why, and the ended introduction shows nobody.
+3. ✅ The final yes rechecks every hard filter in PostgreSQL and opens the room and members in the same
+   transaction. A changed preference cancels instead [final-yes recheck].
+4. ✅ Database constraints back each rule: one open request and one open introduction per person and
+   format, one active partner room per person, one room per introduction. Locks in one order. Races on
+   separate connections: two final yeses → one room; yes against "Not now" → declined, no room; one
+   person offered two partners at once → one; three devices asking → one request.
+5. ✅ Idempotent: asking, pausing, resuming, stopping, ending nothing, the same answer again, taking
+   back twice. A different answer after closing is 409 `introduction_closed`.
+6. ✅ Expiry by server time when read or acted on (48 h, proposed). A late answer is refused with 409
+   `introduction_expired` and the expiry stands, but counts as an answer for the gentle pause.
+7. ✅ "Not now" and expiry: 90-day cooldown (proposed); both keep their place (`waiting_since`). Two
+   expiries in a row pause with reason `expired_twice`; resuming resets. "Never" always wins over a
+   cooldown, and a longer cooldown over a shorter one.
+8. ✅ Stop (cancels the open introduction; no cooldown), pause, resume, end a partnership (room closed,
+   never introduced again, either may ask anew).
+9. ✅ Nobody fits: said only when true, never a count, with choices that could change it (wider scope
+   if not World, the other format if not chosen, the language waiting list). Nothing is changed for them.
+10. ✅ Safety in the same transaction (brief §2.4): a block cancels open introductions, closes a shared
+    partner room, revokes Close both ways and records "never"; unblocking restores nothing. A
+    restriction and a deletion request cancel open introductions (others keep their place). A completed
+    deletion closes partner rooms and leaves circles (`test_privacy` inventory covers the new tables).
+11. ✅ Real relationships (brief §2.3): self, close (grant and a shared room), match (open introduction
+    or shared room), none; a block overrides. Lines, hello and photo follow the owner's tiers. Photo
+    route `private, no-store`; 404 for outsiders, for one's own, after an ending, with no photo, with a
+    missing object.
+12. ✅ The e-mail (brief §2.11): "Someone would like to say hello", EN/AR, no name, language, place or
+    id (checked in Mailpit). After quiet hours in the person's zone; never if turned off (at the offer or
+    later); claimed before sending, so at most once; nothing for an introduction that ended; failures of
+    the auth server or a missing address send nothing.
+13. ✅ Your hello: optional, up to 140 characters, tidied, Arabic kept; links, e-mails, phones and
+    handles refused with `contact_details`, plus `too_long` and `hidden_characters`.
+14. ✅ `MATCHING_ENABLED` (on in development and test, off in production unless set) and the staff
+    switch stop asking and offering; stopping still works. Matching writes limited to 60 an hour.
+15. ✅ Worker: `introductions.match` (sweep, then a pass, skipped while paused) and
+    `introductions.notify`, every minute in beat. The pass searches only people who are waiting.
+16. ⏳ Screens (hello, finding, introduction, it's a yes, People home, navigation), EN/AR, Maestro and
+    the §5.7 review: with 4.6.
+
+**Found and fixed while building 4.4:**
+
+- The candidate search read at most 2,000 people in id order. Repeated local runs filled the test
+  database past that, and a new partner fell outside the window. In production a popular language
+  would have hidden people the same way. The matching pass now searches only people who are waiting,
+  filtered in SQL before the limit. Rankings for 4.3's analysis keep the old behaviour, recorded here.
+- Two devices asking at the same moment broke the whole transaction instead of only the losing insert:
+  the new row had been added outside its savepoint. The same mistake was in `offer`. Both fixed, with
+  a race test.
+- People who had never opened Settings have no settings row, and the e-mail treated that as "no quiet
+  hours", so it could arrive in the middle of the night. A missing row now means the defaults (quiet
+  22:00 to 08:00). Found by reading the code; a regression test failed first, then passed.
+- The e-mail task first reused the shared auth-server client, which can belong to another event loop.
+  It now builds its own. (I first suspected the privacy sweep of the same fault; it isn't affected,
+  because its client resets itself when closed.)
+
+## 4.5 Circles (MAT-03, MAT-15, CIR-02, CIR-04, CIR-05)
+
+**What it is:** `modules/introductions/circles.py` and `modules/matching/engine/circles.py`, on 4.4's
+tables (an introduction may point at an open circle's room: a seat). Rules and reasons:
+[ADR 0011](decisions/0011-circles.md). The 4.4 and 4.5 backend went into one commit: circles share the
+service, its locks and its endings, and splitting the history would have meant committing code that
+didn't run.
+
+**Criteria** (tests in `tests/integration/test_circles.py` and `tests/unit/matching/test_circles.py`):
+
+1. ✅ Same exact target language, levels at most two steps apart (unknown fits anyone), and **every
+   pair** passing blocks, comfort and scope: at the offer, at the final yes, and for each newcomer
+   against every member. A pair that fits the first person but not each other is refused.
+2. ✅ A strong speaker (C1 or C2) is preferred, never required.
+3. ✅ While it forms: "2 of 3 said yes", no names, no people, photos 404. Opens when all three say yes,
+   with the room created in the same transaction (capacity 5); members then see each other as allowed.
+4. ✅ Seats are offered one at a time, to someone who fits every member. The invitation shows how many
+   are in the circle now, so the app can say it may grow to five.
+5. ✅ Two people accepting the last seat at once: exactly one joins, the other's invitation is cancelled
+   and they keep their place (separate connections).
+6. ✅ "Not now" ends the offer for all, keeps their places, and keeps nobody apart. Someone who declined
+   a seat isn't offered that circle again during the cooldown.
+7. ✅ A block inside a circle (proposed): the blocker leaves and is first in line for another; the
+   blocked person stays; the others see "left". A seat invitation between them is cancelled. A block
+   outside the circle leaves invitations alone.
+8. ✅ No automatic removal; below three the circle stays open and refills.
+9. ✅ Denials: someone no longer ready, a closed circle, a full circle, nobody left in it, a newcomer
+   who stopped fitting before the yes, the wrong language, not waiting, and the database index when a
+   check is bypassed.
+10. ⏳ Circle screens and Maestro flow ("a circle reaching 3"): with 4.6.
+
+**Found and fixed while building 4.5:**
+
+- The matching passes read cached rankings. The cache keys on a person's own inputs, so a ranking
+  cached a moment before someone new started waiting stayed empty for up to two minutes. Partners only
+  worked because the newcomer's own fresh search found the earlier person. Passes now always compute
+  fresh and refresh the cache; screens may still read it.
 
 _Further slices' criteria are added when each slice starts._

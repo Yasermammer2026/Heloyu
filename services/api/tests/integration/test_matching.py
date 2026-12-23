@@ -22,6 +22,7 @@ from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts.models import User
 from heloyu.modules.enrichment import providers
 from heloyu.modules.enrichment.models import ProfileEnrichment
+from heloyu.modules.introductions import service as introductions  # registers the waiting pool
 from heloyu.modules.matching import cache, search, service
 from heloyu.modules.matching.engine import rank as rank_module
 from heloyu.modules.questions.service import ready_for_matching, ready_many
@@ -330,8 +331,14 @@ async def test_the_cache_holds_ids_and_scores_only_and_is_used_until_inputs_chan
     async with AsyncSession(engine) as db:
         await search.ranked_for(db, redis, uid(lina), "partner")
     assert len(calls) == 2
+    async with AsyncSession(engine) as db:  # the "waiting" pool is cached apart from everyone
+        assert service.POOLS["waiting"] is introductions.waiting_pool
+        await search.ranked_for(db, redis, uid(lina), "partner", pool="waiting")
+    assert await redis.get(cache.key(uid(lina), "partner", "waiting")) is not None
+    await cache.forget(redis)  # nobody: nothing to drop, no error
     await cache.forget(redis, uid(lina))
     assert await redis.get(cache.key(uid(lina), "partner")) is None
+    assert await redis.get(cache.key(uid(lina), "partner", "waiting")) is None
 
 
 async def test_a_cached_ranking_never_overrides_the_database(

@@ -4,6 +4,7 @@ Visibility is enforced here, on the server: `preview` returns exactly what the p
 and no other-person endpoint exists until relationships arrive in Phase 4.
 """
 
+import uuid
 from datetime import date, time
 
 from sqlalchemy import select
@@ -22,6 +23,8 @@ from heloyu.modules.profiles.models import FieldVisibility, Preferences, Profile
 from heloyu.modules.profiles.schemas import (
     MyProfileOut,
     Notifications,
+    PersonLineOut,
+    PersonOut,
     PreviewOut,
     ProfileLineOut,
     QuietHours,
@@ -50,9 +53,13 @@ NOTIFICATIONS = {
 }
 
 
-async def _tiers(session: AsyncSession, user: User) -> dict[str, str]:
-    rows = await session.scalars(select(FieldVisibility).where(FieldVisibility.user_id == user.id))
+async def tiers(session: AsyncSession, user_id: uuid.UUID) -> dict[str, str]:
+    rows = await session.scalars(select(FieldVisibility).where(FieldVisibility.user_id == user_id))
     return {row.field: row.tier for row in rows}
+
+
+async def _tiers(session: AsyncSession, user: User) -> dict[str, str]:
+    return await tiers(session, user.id)
 
 
 async def _values(session: AsyncSession, user: User) -> dict[str, str | None]:
@@ -220,3 +227,22 @@ async def _set_rhythm(session: AsyncSession, user: User, data: SettingsIn) -> No
         if data.scope == Scope.COUNTRY.value and not profile.home_country:
             raise invalid({"home_country": ["required_for_country_scope"]})
         preferences.scope = data.scope
+
+
+async def seen_by(
+    session: AsyncSession, owner: User, relationship: Relationship, *, blocked: bool
+) -> PersonOut:
+    """Another person, exactly as `relationship` may see them: the lines and photo their tiers allow."""
+    profile = await session.get(Profile, owner.id)
+    tiers = await _tiers(session, owner)
+    shown = visible_lines(await _values(session, owner), tiers, relationship, blocked=blocked)
+    photo = photo_visible(tiers, relationship, blocked=blocked) and (
+        await media.current_photo(session, owner.id) is not None
+    )
+    return PersonOut(
+        user_id=owner.id,
+        display_name=profile.display_name if profile else None,
+        hello=profile.hello if profile else None,
+        photo_shown=photo,
+        lines=[PersonLineOut(field=field, value=value) for field, value in shown.items()],
+    )

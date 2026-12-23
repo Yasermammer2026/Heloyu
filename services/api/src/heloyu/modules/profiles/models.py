@@ -46,6 +46,8 @@ class Profile(Base):
     reason: Mapped[str | None] = mapped_column(String(140))  # "Why <language>?"
     three_words: Mapped[str | None] = mapped_column(String(60))
     gender: Mapped[str | None] = mapped_column(String(16))
+    # "Your hello" (Phase 4.4): optional, shown only to people they're introduced to or share a room with.
+    hello: Mapped[str | None] = mapped_column(String(140))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

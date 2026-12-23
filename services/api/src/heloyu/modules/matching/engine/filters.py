@@ -2,7 +2,12 @@
 wants more people widens their own choices (scope, format) themselves."""
 
 from heloyu.modules.matching.engine.person import Lang, Person
-from heloyu.modules.matching.engine.rules import EXACT_LANGUAGE, RELATED_LANGUAGE
+from heloyu.modules.matching.engine.rules import (
+    CIRCLE_LEVEL_SPREAD,
+    EXACT_LANGUAGE,
+    LEVEL_ORDER,
+    RELATED_LANGUAGE,
+)
 
 # In this order, so the reason given for a pair is deterministic.
 REASONS = (
@@ -13,6 +18,7 @@ REASONS = (
     "excluded",
     "language_closed",
     "language",
+    "level",
     "format",
     "capacity",
     "mode",
@@ -37,6 +43,13 @@ def helps(speaker: Person, learner: Person) -> float:
 
 def _dialect_of(spoken: Lang, target: Lang) -> bool:
     return target.parent_id is None and spoken.parent_id == target.id
+
+
+def levels_fit(a: Person, b: Person) -> bool:
+    """For circles: target levels at most CIRCLE_LEVEL_SPREAD steps apart; an unknown level fits anyone."""
+    if a.target_level not in LEVEL_ORDER or b.target_level not in LEVEL_ORDER:
+        return True
+    return abs(LEVEL_ORDER.index(a.target_level) - LEVEL_ORDER.index(b.target_level)) <= CIRCLE_LEVEL_SPREAD
 
 
 def _comfortable(person: Person, other: Person) -> bool:
@@ -73,6 +86,8 @@ def why_not(a: Person, b: Person, format: str = "partner") -> str | None:
             return "language"
     elif a.target.id != b.target.id:  # a circle shares its exact target language, dialects included
         return "language"
+    elif not levels_fit(a, b):
+        return "level"
     if format not in a.formats or format not in b.formats:
         return "format"
     if format not in a.free_formats or format not in b.free_formats:

@@ -101,6 +101,14 @@ class Settings(BaseSettings):
         default=500, ge=0, le=100_000, description="Calls per day, all people."
     )
 
+    # Introductions (Phase 4.4). Matching is on in development and test and off in production until rooms
+    # can carry messages (Phase 5, brief §2.10); unset means "on unless production". The numbers are the
+    # proposed defaults (DEC-01, DEC-03), all configurable.
+    matching_enabled: bool | None = None
+    introduction_ttl_hours: int = Field(default=48, ge=1, le=24 * 14)
+    introduction_cooldown_days: int = Field(default=90, ge=1, le=3650)
+    introduction_expiries_before_pause: int = Field(default=2, ge=1, le=10)
+
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
@@ -118,6 +126,12 @@ class Settings(BaseSettings):
         if self.ai_profile_provider == "openai" and not self.openai_api_key.get_secret_value():
             raise ValueError("AI_PROFILE_PROVIDER=openai needs OPENAI_API_KEY")
         return self
+
+    @property
+    def matching_on(self) -> bool:
+        if self.matching_enabled is not None:
+            return self.matching_enabled
+        return self.environment != "production"
 
     @property
     def is_production(self) -> bool:

@@ -361,6 +361,86 @@ test('AI profile help: read, opt in and out, remove and restore a suggestion', a
   );
 });
 
+test('introductions: read and change matching, answer, fetch a photo and end a partnership', async () => {
+  const idle = {
+    format: 'partner',
+    chosen: true,
+    state: 'waiting',
+    paused_reason: null,
+    waiting_since: '2026-12-22T10:00:00Z',
+    nobody_fits: false,
+    suggestions: [],
+    introduction: {
+      id: 'i-1',
+      format: 'partner',
+      expires_at: '2026-12-24T10:00:00Z',
+      my_response: 'pending',
+    },
+    room: null,
+  };
+  const matching = { available: true, ready: true, formats: [idle] };
+  const introduction = {
+    id: 'i-1',
+    format: 'partner',
+    state: 'offered',
+    my_response: 'accepted',
+    created_at: '2026-12-22T10:00:00Z',
+    expires_at: '2026-12-24T10:00:00Z',
+    facts: [{ kind: 'interest', value: 'food' }],
+    people: [{ user_id: 'u-2', display_name: 'Omar', hello: 'Hi', photo_shown: true, lines: [] }],
+    room_id: null,
+    said_yes: null,
+    size: 2,
+    seat: false,
+    circle_members: null,
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, matching),
+    json(200, matching),
+    json(200, introduction),
+    json(200, introduction),
+    json(200, { ...introduction, state: 'declined', my_response: 'declined', people: [] }),
+    json(200, { ...introduction, my_response: 'pending' }),
+    new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+    new Response(null, { status: 204 }),
+    json(200, { text: null }),
+    json(200, { text: 'Hi' }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.matching()).formats[0]?.introduction?.id, 'i-1');
+  assert.equal((await client.changeMatching('partner', 'pause')).ready, true);
+  assert.equal((await client.introduction('i-1')).facts[0]?.value, 'food');
+  assert.equal((await client.acceptIntroduction('i-1')).my_response, 'accepted');
+  assert.equal((await client.declineIntroduction('i-1')).people.length, 0);
+  assert.equal((await client.withdrawIntroduction('i-1')).my_response, 'pending');
+  assert.equal((await client.introductionPhoto('i-1', 'u-2')).byteLength, 3);
+  assert.equal(await client.endPartnership(), undefined);
+  assert.equal((await client.hello()).text, null);
+  assert.equal((await client.saveHello('Hi')).text, 'Hi');
+  assert.deepEqual(
+    calls.map((call) => [call.init?.method, call.url.replace('http://api.test', '')]),
+    [
+      ['GET', '/v1/me/matching'],
+      ['POST', '/v1/me/matching/partner/pause'],
+      ['GET', '/v1/introductions/i-1'],
+      ['POST', '/v1/introductions/i-1/accept'],
+      ['POST', '/v1/introductions/i-1/decline'],
+      ['POST', '/v1/introductions/i-1/withdraw'],
+      ['GET', '/v1/introductions/i-1/people/u-2/photo'],
+      ['POST', '/v1/me/partnership/end'],
+      ['GET', '/v1/me/hello'],
+      ['PUT', '/v1/me/hello'],
+    ],
+  );
+  assert.ok(
+    calls.every((call) => (call.init?.headers as Record<string, string>).Authorization === 'Bearer token'),
+  );
+});
+
 test('safety and privacy calls use their paths, bodies and the bearer token', async () => {
   const none = () => new Response(null, { status: 204 });
   const restriction = { restriction: null };

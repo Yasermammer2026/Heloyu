@@ -10,11 +10,11 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable, Collection
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.infrastructure.models import utcnow
-from heloyu.modules.accounts.models import ConsentKind, ConsentRecord
+from heloyu.modules.accounts.models import ConsentKind, ConsentRecord, User
 from heloyu.modules.enrichment.models import ProfileEnrichment
 from heloyu.modules.enrichment.service import effective
 from heloyu.modules.languages.models import Language, MatchingStatus
@@ -42,6 +42,10 @@ Exclusions = Callable[
 ]
 Capacity = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UUID, set[str]]]]
 Waiting = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UUID, datetime]]]
+# Who may be searched at all, by name ("waiting": people who asked to be introduced, from 4.4). The
+# pool is applied in SQL before the candidate limit, so a large population never hides anyone waiting.
+Pool = Callable[[str], Select[uuid.UUID]]
+POOLS: dict[str, Pool] = {}
 EXCLUSIONS: list[Exclusions] = []
 FULL_FORMATS: list[Capacity] = []  # formats a person has no room for
 WAITING: list[Waiting] = []
@@ -150,6 +154,7 @@ async def load_people(
         )
     )
     campus: dict[uuid.UUID, uuid.UUID] = dict(memberships.all())
+    fictional = set(await session.scalars(select(User.id).where(User.id.in_(ids), User.is_fictional)))
     excluded = await _blocks(session, ids)
     for extra in EXCLUSIONS:
         for user_id, others in (await extra(session, ids, now)).items():
@@ -196,14 +201,18 @@ async def load_people(
             partner_preferences=frozenset(ai.get("partner_preferences", [])),
             ready=user_id in ready,
             paused=user_id in paused,
+            fictional=user_id in fictional,
             excluded=frozenset(excluded[user_id]),
             waiting_since=waiting.get(user_id),
         )
     return people
 
 
-async def candidate_ids(session: AsyncSession, person: Person, format: str) -> list[uuid.UUID]:
-    """A broad, cheap first pass in SQL by language; the engine applies every hard filter afterwards."""
+async def candidate_ids(
+    session: AsyncSession, person: Person, format: str, pool: str = "all"
+) -> list[uuid.UUID]:
+    """A broad, cheap first pass in SQL by language (and pool); the engine applies every hard filter
+    afterwards."""
     family = _family()
     learners = select(UserLanguage.user_id).join(Language, Language.id == UserLanguage.language_id)
     if format == "partner":
@@ -213,7 +222,10 @@ async def candidate_ids(session: AsyncSession, person: Person, format: str) -> l
         found = learn_what_i_speak.intersect(speak_what_i_learn).subquery()
     else:
         found = learners.where(UserLanguage.is_active, family == person.target.family()).subquery()
-    rows = await session.scalars(select(found.c.user_id).order_by(found.c.user_id).limit(CANDIDATE_LIMIT + 1))
+    query = select(found.c.user_id)
+    if pool != "all":
+        query = query.where(found.c.user_id.in_(POOLS[pool](format)))
+    rows = await session.scalars(query.order_by(found.c.user_id).limit(CANDIDATE_LIMIT + 1))
     return [user_id for user_id in rows if user_id != person.id][:CANDIDATE_LIMIT]
 
 

@@ -12,6 +12,7 @@ from heloyu.infrastructure.models import utcnow
 from heloyu.infrastructure.ratelimit import Limit, enforce
 from heloyu.modules.accounts.models import AccountStatus, User
 from heloyu.modules.audit.service import ActorType, record
+from heloyu.modules.introductions import service as introductions
 from heloyu.modules.profiles.models import Profile
 from heloyu.modules.safety import policies
 from heloyu.modules.safety.models import (
@@ -65,6 +66,9 @@ async def block(session: AsyncSession, redis: Redis, blocker: User, user_id: uui
     if await session.get(Block, (blocker.id, person.id)) is not None:
         return  # already blocked: nothing changes, nothing is recorded twice
     session.add(Block(blocker_id=blocker.id, blocked_id=person.id))
+    # In this same transaction (brief §2.4): open introductions cancelled, a shared partnership ended,
+    # Close access withdrawn both ways, never introduced again. Unblocking restores none of it.
+    await introductions.after_block(session, redis, blocker.id, person.id)
     record(
         session,
         "safety.blocked",
@@ -271,6 +275,9 @@ async def restrict(
     )
     session.add(restriction)
     user.status = AccountStatus.RESTRICTED
+    # Open introductions end (the others keep their place) and their requests stop; lifting the
+    # restriction restores neither: they ask again. Rooms stay, unreachable while restricted.
+    await introductions.withdraw(session, None, user.id)
     if case is not None:
         session.add(_event(case, "restriction_applied", actor_type="staff", actor_id=staff_id, note=reason))
     record(

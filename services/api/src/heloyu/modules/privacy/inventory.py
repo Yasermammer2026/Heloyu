@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Table
 from heloyu.infrastructure.db import Base
 from heloyu.modules.accounts.models import ConsentRecord
 from heloyu.modules.enrichment.models import ProfileEnrichment
+from heloyu.modules.introductions.models import IntroductionParticipant, MatchRequest, PairExclusion
 from heloyu.modules.languages.models import WaitlistEntry
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy.models import AccountDeletion, DataExport
@@ -23,6 +24,7 @@ from heloyu.modules.profiles.models import (
     UserSettings,
 )
 from heloyu.modules.questions.models import ProfileAnswer
+from heloyu.modules.rooms.models import CloseGrant, RoomMember
 from heloyu.modules.safety.models import (
     Appeal,
     Block,
@@ -70,6 +72,11 @@ OWNED: tuple[Owned, ...] = (
     Owned(UniversityMembership, "user_id", exclude=frozenset({"email_hash"})),
     Owned(InviteAttribution, "user_id"),
     Owned(MediaObject, "owner_id", exclude=frozenset({"storage_key"})),
+    # Matching: their own requests and answers, the rooms they joined, the Close access they gave.
+    Owned(MatchRequest, "user_id"),
+    Owned(IntroductionParticipant, "user_id", exclude=frozenset({"notify_after"})),
+    Owned(RoomMember, "user_id"),
+    Owned(CloseGrant, "owner_id"),
     Owned(Block, "blocker_id"),
     Owned(Appeal, "user_id", exclude=frozenset({"decided_by"})),
     Owned(SupportRequest, "user_id"),
@@ -86,6 +93,10 @@ OWNED: tuple[Owned, ...] = (
 # such as who reported or blocked them); on deletion blocks of them go, safety records stay pseudonymous.
 ABOUT_THEM: tuple[Owned, ...] = (
     Owned(Block, "blocked_id", export=False),
+    # Who may not be introduced to whom would reveal another person's "Not now" or block.
+    Owned(PairExclusion, "user_low", export=False),
+    Owned(PairExclusion, "user_high", export=False),
+    Owned(CloseGrant, "viewer_id", export=False),
     Owned(Report, "subject_id", on_delete="keep", export=False),
     Owned(ModerationCase, "subject_id", on_delete="keep", export=False),
 )

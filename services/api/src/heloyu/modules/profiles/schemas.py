@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -143,6 +144,21 @@ class PreviewOut(BaseModel):
     display_name: str | None
     photo_shown: bool = Field(description="Whether this viewer would see the photo.")
     lines: list[ProfileLineOut]
+
+
+class PersonLineOut(BaseModel):
+    field: str
+    value: str
+
+
+class PersonOut(BaseModel):
+    """Someone you were introduced to or share a room with: only what their visibility choices allow."""
+
+    user_id: uuid.UUID
+    display_name: str | None
+    hello: str | None
+    photo_shown: bool
+    lines: list[PersonLineOut]
 
 
 class QuietHours(BaseModel):
