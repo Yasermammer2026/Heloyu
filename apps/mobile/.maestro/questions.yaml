@@ -21,7 +21,7 @@ tags: [questions, smoke]
     visible: 'A few questions first'
     timeout: 30000
 - tapOn:
-    id: home-questions
+    id: home-hero-action
 # Question 1: an example answer, edited, saved as a draft while typing.
 - extendedWaitUntil:
     visible: 'How would you describe yourself, and how you like to talk\?'
@@ -56,7 +56,7 @@ tags: [questions, smoke]
     env:
       STATUS: 'A few questions first'
 - tapOn:
-    id: home-questions
+    id: home-hero-action
 - extendedWaitUntil:
     visible: 'Welcome back'
     timeout: 20000
@@ -86,12 +86,12 @@ tags: [questions, smoke]
 - tapOn:
     id: question-next
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 20000
 - assertNotVisible: 'A few questions first'
 # How we match you: the owner's summary; a line can be removed and the removal undone.
 - tapOn:
-    id: home-settings
+    id: open-profile
 - scrollUntilVisible:
     element:
       id: row-how-we-match

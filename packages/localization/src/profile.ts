@@ -60,6 +60,10 @@ export const profileEn = {
       save: 'Save',
     },
     larger: { title: 'Larger text', body: 'Aa → Aa' },
+    localTime: {
+      title: 'Show my local time in rooms',
+      body: 'Only people who show theirs see yours. A time zone says roughly where you are.',
+    },
     notifications: {
       title: 'Notifications',
       count: '{{on}} of {{total}} on',
@@ -149,6 +153,10 @@ export const profileAr: Shape<typeof profileEn> = {
       save: 'حفظ',
     },
     larger: { title: 'نص أكبر', body: 'Aa ← Aa' },
+    localTime: {
+      title: 'إظهار وقتي المحلي في الغرف',
+      body: 'لا يراه إلا من يُظهر وقته أيضًا. المنطقة الزمنية تدلّ تقريبًا على مكانك.',
+    },
     notifications: {
       title: 'الإشعارات',
       count: '{{on}} من {{total}} مفعّلة',

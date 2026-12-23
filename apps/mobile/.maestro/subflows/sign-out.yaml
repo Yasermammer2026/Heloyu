@@ -5,7 +5,7 @@ appId: com.heloyu.app
 # The header's settings button is on screen at any size (the profile card can sit below the fold on short
 # screens); it opens the same profile and settings page.
 - tapOn:
-    id: home-settings
+    id: open-profile
 - extendedWaitUntil:
     visible:
       id: profile-screen

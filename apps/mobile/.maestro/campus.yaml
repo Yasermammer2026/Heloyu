@@ -68,5 +68,5 @@ tags: [campus, smoke]
 - tapOn:
     id: campus-done
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000

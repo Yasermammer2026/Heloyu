@@ -205,6 +205,15 @@ describe('settings (V3 p. 27)', () => {
     await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ larger_text: true }));
   });
 
+  test('local time in rooms is off by default and says who would see it', async () => {
+    await show(<ProfileScreen />);
+    const toggle = await screen.findByRole('switch', { name: 'Show my local time in rooms' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByTestId('local-time')).toHaveTextContent(/Only people who show theirs see yours/);
+    await fireEvent.press(toggle);
+    await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ share_local_time: true }));
+  });
+
   test('notifications open to five switches and save the whole set', async () => {
     await show(<ProfileScreen />);
     const toggle = await screen.findByTestId('notifications-toggle');

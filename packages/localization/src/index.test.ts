@@ -14,10 +14,26 @@ test('resolveLanguage picks the first supported preference', () => {
   assert.equal(resolveLanguage(['de-DE']), 'en');
 });
 
-test('Arabic resources cover every English key', () => {
+const PLURAL = /_(zero|one|two|few|many|other)$/;
+const EXTRA = /_(zero|two|few|many)$/;
+const ARABIC_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+
+test('Arabic resources cover every English key, plus only the extra Arabic plural forms', () => {
   const keys = (o: object, p = ''): string[] =>
     Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [p + k] : keys(v as object, `${p}${k}.`)));
-  assert.deepEqual(keys(ar).sort(), keys(en).sort());
+  const english = new Set(keys(en));
+  const arabic = keys(ar);
+  for (const key of english) assert.ok(arabic.includes(key), `${key} is missing in Arabic`);
+  for (const key of arabic.filter((k) => !english.has(k))) {
+    assert.ok(EXTRA.test(key) && english.has(key.replace(EXTRA, '_other')), `${key} is not an English key`);
+  }
+  // Every English plural is given all six Arabic forms: a missing "two" would fall back to "other".
+  for (const key of english) {
+    if (!key.endsWith('_other')) continue;
+    const base = key.slice(0, -'_other'.length);
+    for (const form of ARABIC_FORMS)
+      assert.ok(arabic.includes(`${base}_${form}`), `${base}_${form} is missing in Arabic`);
+  }
 });
 
 test('initI18n is ready synchronously and switches language', async () => {
@@ -43,11 +59,33 @@ test('Arabic strings keep the same {{placeholders}} as English, and none are emp
     Object.entries(o).flatMap(([k, v]) =>
       typeof v === 'string' ? [[p + k, v] as [string, string]] : flat(v as object, `${p}${k}.`),
     );
-  const arabic = new Map(flat(ar));
-  const placeholders = (s: string) => (s.match(/{{\s*\w+\s*}}/g) ?? []).sort();
-  for (const [key, english] of flat(en)) {
-    const translated = arabic.get(key) ?? '';
+  const english = new Map(flat(en));
+  const placeholders = (s: string): string[] => [...(s.match(/{{\s*\w+\s*}}/g) ?? [])].sort();
+  for (const [key, translated] of flat(ar)) {
     assert.ok(translated.trim().length > 0, `${key} is empty in Arabic`);
-    assert.deepEqual(placeholders(translated), placeholders(english), key);
+    if (PLURAL.test(key)) {
+      // A plural form may leave out {{count}} where Arabic says the number in words (واحد، شخصان),
+      // but never adds a placeholder English doesn't have.
+      const source = english.get(key.replace(PLURAL, '_other')) ?? '';
+      const allowed = placeholders(source);
+      for (const p of placeholders(translated)) assert.ok(allowed.includes(p), `${key} adds ${p}`);
+      const rest = (list: string[]) => list.filter((p) => !/{{\s*count\s*}}/.test(p));
+      assert.deepEqual(rest(placeholders(translated)), rest(allowed), key);
+    } else {
+      assert.deepEqual(placeholders(translated), placeholders(english.get(key) ?? ''), key);
+    }
   }
+});
+
+test('Arabic picks its own plural forms; English its two', async () => {
+  const { createInstance } = await import('i18next');
+  const i18n = initI18n(createInstance(), 'ar');
+  const t = (count: number) => i18n.t('people.room.members', { count });
+  assert.equal(t(1), 'شخص واحد');
+  assert.equal(t(2), 'شخصان');
+  assert.match(t(3), /^3 أشخاص$/);
+  assert.match(t(11), /^11 شخصًا$/);
+  await i18n.changeLanguage('en');
+  assert.equal(t(1), '1 person');
+  assert.equal(t(2), '2 people');
 });

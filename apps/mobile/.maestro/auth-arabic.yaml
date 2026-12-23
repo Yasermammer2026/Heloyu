@@ -46,7 +46,7 @@ tags: [auth, i18n, rtl]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only; Arabic names are covered by the component and API tests
-      HOME: 'التعارف يبدأ قريبًا'
+      HOME: 'تحيّتك'
 - assertVisible: 'الملف الشخصي والإعدادات'
 - runFlow:
     file: subflows/sign-out.yaml

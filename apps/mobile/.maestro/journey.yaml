@@ -64,7 +64,7 @@ tags: [journey]
 - tapOn:
     id: campus-done
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000
 # Profile: show Age to matches, and see it in the match preview.
 - tapOn:
@@ -92,8 +92,8 @@ tags: [journey]
 - pressKey: back
 - pressKey: back
 # Report Maya, block Omar.
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: open-safety-demo
     timeout: 20000
 - tapOn:

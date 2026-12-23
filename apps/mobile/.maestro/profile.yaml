@@ -18,7 +18,7 @@ tags: [profile, smoke]
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000
 - tapOn:
     id: open-profile
@@ -116,7 +116,7 @@ tags: [profile, smoke]
 - runFlow:
     file: subflows/reopen-app.yaml
     env:
-      STATUS: 'Introductions open soon'
+      STATUS: 'Your hello'
 - tapOn:
     id: open-profile
 - extendedWaitUntil:

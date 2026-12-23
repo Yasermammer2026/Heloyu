@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { api } from '@/lib/api';
+import { toDataUri } from '@/lib/photo';
 import { useTextScale } from '@/ui';
 
 export const PROFILE_KEY = ['my-profile'] as const;
@@ -96,22 +97,12 @@ export type PickedPhoto = { uri: string; mimeType?: string | null; fileName?: st
 
 const photoKey = (photo: Photo) => ['my-photo', photo.updated_at] as const;
 
-/** ArrayBuffer → base64 without Node's Buffer (Hermes has btoa). */
-function toBase64(bytes: ArrayBuffer): string {
-  const view = new Uint8Array(bytes);
-  let binary = '';
-  for (let start = 0; start < view.length; start += 0x8000) {
-    binary += String.fromCharCode(...view.subarray(start, start + 0x8000));
-  }
-  return btoa(binary);
-}
-
 /** The person's own photo as a data URI. It is private, so it comes through the API with their token
  * (never a public URL); the cache key changes whenever the photo does. */
 export function usePhotoUri(photo: Photo | null) {
   return useQuery({
     queryKey: photo ? photoKey(photo) : ['my-photo', 'none'],
-    queryFn: async () => `data:image/webp;base64,${toBase64(await api.photo())}`,
+    queryFn: async () => toDataUri(await api.photo()),
     enabled: photo !== null,
     staleTime: Infinity,
   });

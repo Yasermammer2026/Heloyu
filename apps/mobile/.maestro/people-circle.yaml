@@ -1,0 +1,108 @@
+# People (Phase 4, Arabic): a circle reaching three. Two people practising Arabic are already looking for a circle;
+# Lina joins from the Arabic app, everyone says hello, and the circle opens with its room (RTL throughout).
+appId: com.heloyu.app
+name: 'People: a circle reaching three (Arabic)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Karim
+      START: circle
+- evalScript: ${output.firstEmail = output.email}
+- evalScript: ${output.firstPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Salma
+      START: circle
+- evalScript: ${output.secondEmail = output.email}
+- evalScript: ${output.secondPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      LANGUAGE: ar
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-meet
+    timeout: 30000
+- assertVisible: 'التعرّف إلى أحد'
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: finding-format-circle
+    timeout: 20000
+- tapOn:
+    id: finding-format-circle
+- assertVisible: 'نبحث عن حلقتك'
+- tapOn:
+    id: finding-start
+# Lina's preferences gain circles, then the matching pass forms a circle of three.
+- extendedWaitUntil:
+    visible:
+      id: introduction-said-yes
+    timeout: 120000
+- assertVisible: 'قال 0 من 3 نعم'
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.firstEmail}
+      PASSWORD: ${output.firstPassword}
+      ANSWER: accept
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.secondEmail}
+      PASSWORD: ${output.secondPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- assertVisible: 'حلقتك مفتوحة'
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-opening-question
+    timeout: 20000
+- assertVisible: 'حلقتك'
+- assertVisible: '3 أشخاص'
+- assertVisible: 'الرسائل قادمة\. ستبقى غرفتكم هنا\.'
+# Leaving asks once; the circle carries on for the others.
+- tapOn:
+    id: room-shield
+- tapOn:
+    id: your-call-leave
+- extendedWaitUntil:
+    visible:
+      id: leave-dialog
+    timeout: 10000
+- assertVisible: 'لن تتمكن من العودة إلى هذه الحلقة\.'
+- tapOn: 'مغادرة'
+- extendedWaitUntil:
+    visible: 'تحيّتك'
+    timeout: 20000
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible:
+      id: talk-empty
+    timeout: 20000

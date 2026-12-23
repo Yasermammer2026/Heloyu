@@ -6,6 +6,7 @@ import { safetyAr, safetyEn } from './safety.ts';
 import { onboardingAr, onboardingEn } from './onboarding.ts';
 import { aiProfileAr, aiProfileEn } from './ai-profile.ts';
 import { questionsAr, questionsEn } from './questions.ts';
+import { peopleAr, peopleEn } from './people.ts';
 import type { Shape } from './shape.ts';
 
 /** Foundation and design-system strings, plus product copy per feature (auth.ts, …). */
@@ -23,6 +24,7 @@ export const en = {
     auth: authEn,
     onboarding: onboardingEn,
     questions: questionsEn,
+    people: peopleEn,
     aiProfile: aiProfileEn,
     campus: campusEn,
     home: homeEn,
@@ -173,6 +175,7 @@ export const ar: Shape<typeof en> = {
     auth: authAr,
     onboarding: onboardingAr,
     questions: questionsAr,
+    people: peopleAr,
     aiProfile: aiProfileAr,
     campus: campusAr,
     home: homeAr,

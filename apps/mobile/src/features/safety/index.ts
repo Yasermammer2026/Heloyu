@@ -4,7 +4,7 @@ export { DeleteAccountDialog } from './components/delete-account-dialog';
 export { DeletionScreen } from './components/deletion-screen';
 export { ExportSheet } from './components/export-sheet';
 export { PersonSheet } from './components/person-sheet';
-export { ReportSheet } from './components/report-sheet';
+export { ReportSheet, type ReportPlace } from './components/report-sheet';
 export { RestrictedScreen } from './components/restricted-screen';
 export { SupportSheet } from './components/support-sheet';
 export { watchAccountStatus } from './data';

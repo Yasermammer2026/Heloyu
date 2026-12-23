@@ -73,16 +73,21 @@ const SIGNED_IN = [
  * Which Maestro flows exercise each mobile feature folder. Every folder in `src/features/` must be listed (a script
  * test enforces it); a folder missing at run time suggests every flow, so nothing goes untested.
  */
+/** The Phase 4 people flows: introductions, circles and rooms, driven by the test worker's matching pass. */
+const PEOPLE = ['people', 'people-not-now', 'people-circle'];
+
 export const FEATURE_FLOWS: Record<string, string[]> = {
   auth: SIGNED_IN,
-  home: SIGNED_IN,
+  home: [...SIGNED_IN, ...PEOPLE],
   onboarding: ['onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
   campus: ['campus', 'journey'],
   profile: ['profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
-  safety: ['safety', 'journey', 'profile'],
+  safety: ['safety', 'journey', 'profile', 'people'],
   questions: ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
   // Shown in onboarding after the questions and inside How we match you.
   'ai-profile': ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
+  // Introductions, rooms, Talk, Explore and your hello; the People home and its rooms show in every signed-in flow.
+  introductions: [...PEOPLE, ...SIGNED_IN],
 };
 
 /** Route files and folders under `src/app/` (prefix match), most specific first. Unlisted routes suggest every flow. */
@@ -91,7 +96,11 @@ export const ROUTE_FLOWS: [prefix: string, flows: string[] | 'feature:auth' | 'a
   ['(app)/onboarding', FEATURE_FLOWS.onboarding ?? []],
   ['(app)/campus', FEATURE_FLOWS.campus ?? []],
   ['invite/', FEATURE_FLOWS.campus ?? []],
-  ['(app)/home', SIGNED_IN],
+  ['(app)/(places)/', [...SIGNED_IN, ...PEOPLE]],
+  ['(app)/finding', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/introduction/', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/room/', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/hello', FEATURE_FLOWS.introductions ?? []],
   ['(app)/profile', FEATURE_FLOWS.profile ?? []],
   ['(app)/questions', FEATURE_FLOWS.questions ?? []],
   ['(app)/how-we-match', FEATURE_FLOWS.questions ?? []],

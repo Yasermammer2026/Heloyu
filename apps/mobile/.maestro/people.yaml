@@ -1,0 +1,132 @@
+# People (Phase 4, English): a partner introduction made by the real matching pass on the test worker, Say hello,
+# the other person's yes (through the test API, as they would answer on their phone), It's a yes, the room with its
+# opening question and honest next line, a private mute, Talk, then Block from "Your call".
+appId: com.heloyu.app
+name: 'People: partner introduction to an open room, mute and block (English)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+# Omar practises English and speaks Arabic, and is already looking for a partner.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Omar
+      START: partner
+- evalScript: ${output.partnerEmail = output.email}
+- evalScript: ${output.partnerPassword = output.password}
+# Lina practises Arabic and speaks English.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-meet
+    timeout: 30000
+- assertVisible: 'Meet someone'
+- assertVisible:
+    id: nav-bar
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: finding-screen
+    timeout: 20000
+- assertVisible: 'Ready when you are\.'
+- tapOn:
+    id: finding-start
+# The API queues a matching pass; the test worker makes the introduction and the app looks again while waiting.
+- extendedWaitUntil:
+    visible:
+      id: introduction-heading
+    timeout: 120000
+- assertVisible: '.*Lina.*, meet .*Omar.*\.'
+- assertVisible: 'You can help each other with your languages|You can help each other with .*'
+- assertVisible:
+    id: introduction-choices
+- assertNotVisible: '.*unread.*|Talk now'
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- assertVisible:
+    id: introduction-take-back
+# Omar says hello too.
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- assertVisible: 'You both said hello'
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-opening-question
+    timeout: 20000
+- assertVisible: 'You and .*Omar.*'
+- assertVisible: 'Messages come next\. Your room will be here\.'
+# Mute is private and immediate.
+- tapOn:
+    id: room-shield
+- extendedWaitUntil:
+    visible:
+      id: your-call
+    timeout: 10000
+- tapOn:
+    id: your-call-mute
+- extendedWaitUntil:
+    visible:
+      id: room-muted
+    timeout: 10000
+- assertVisible: 'Muted\. Only you know\.'
+# Talk lists the room, saying it is muted.
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: nav-talk
+    timeout: 20000
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible: '.*Omar.*, Partner, Muted'
+    timeout: 20000
+- tapOn: '.*Omar.*, Partner, Muted'
+- extendedWaitUntil:
+    visible:
+      id: room-opening-question
+    timeout: 20000
+# Block from "Your call": the room is gone and Talk is quiet again.
+- tapOn:
+    id: room-shield
+- tapOn:
+    id: your-call-block
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 10000
+- tapOn:
+    id: person-confirm
+- extendedWaitUntil:
+    visible: 'Your hello'
+    timeout: 20000
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible: 'Quiet, for now\.'
+    timeout: 20000

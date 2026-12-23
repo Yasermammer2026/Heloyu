@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 
 import { resetSessionForTests, startSession } from '@/features/auth/session';
 import { api } from '@/lib/api';
+import { matching, person, roomItem } from '@/test-support/people';
 import { switchToArabic } from '@/test-support/rtl';
 
 import { HomeScreen } from '..';
@@ -19,6 +20,9 @@ jest.mock('@/lib/api', () => ({
     campus: jest.fn(),
     settings: jest.fn(),
     questions: jest.fn(),
+    matching: jest.fn(),
+    rooms: jest.fn(),
+    hello: jest.fn(),
   },
 }));
 const mocked = jest.mocked(api);
@@ -83,62 +87,149 @@ beforeEach(async () => {
   mocked.campus.mockResolvedValue(NO_CAMPUS);
   mocked.settings.mockResolvedValue(SETTINGS);
   mocked.questions.mockResolvedValue({ version: 1, questions: [], answers: [], ready_for_matching: true });
+  mocked.matching.mockResolvedValue(matching());
+  mocked.rooms.mockResolvedValue([]);
+  mocked.hello.mockResolvedValue({ text: null });
 });
 
-test('greets the person and summarises what they told us, nothing more', async () => {
+test('"Hi Lina" and one hero: with nothing going on, Meet someone', async () => {
   await show();
-  expect(await screen.findByTestId('home-greeting')).toHaveTextContent(/Hello, .*Lina.*\./);
-  expect(await screen.findByTestId('home-language')).toHaveTextContent(/عربي/);
-  expect(screen.getByTestId('home-language')).toHaveTextContent(/Arabic/);
-  expect(screen.getByTestId('home-language')).toHaveTextContent(/I get by/);
-  // Regression: the native name keeps its own direction but sits at the card's start edge, beside the
-  // other lines, rather than jumping to the far side when its script runs the other way.
-  expect(screen.getByText(/عربي/)).toHaveStyle({ textAlign: 'left', writingDirection: 'rtl' });
-  // Honest about what isn't built yet, and no promise of a notification.
-  expect(screen.getByTestId('home-introductions')).toHaveTextContent(/Introductions open soon/);
-  expect(screen.getByTestId('home-introductions')).not.toHaveTextContent(/notify|let you know/i);
-  // Lines filled in: home and days of four editable lines (age and university are not counted).
-  expect(
-    screen.getByRole('button', { name: /Profile and settings, Lines filled in: 2 of 4/ }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByTestId('home-greeting')).toHaveTextContent(/Hi .*Lina/);
+  expect(await screen.findByTestId('home-hero-meet')).toHaveTextContent(/Meet someone/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/finding');
+  // Nothing invented: no unread counts, no "talk now", no times.
+  expect(screen.queryByText(/unread|Talk now|free now/i)).toBeNull();
   expect(screen.queryByTestId('home-campus')).toBeNull();
   expect(screen.queryByTestId('home-paused')).toBeNull();
 });
 
-test('profile and settings are one tap away, from the card and the header', async () => {
+test('a waiting introduction comes first, ahead of an open room', async () => {
+  mocked.matching.mockResolvedValue(
+    matching([
+      {
+        format: 'partner',
+        chosen: true,
+        state: 'matched',
+        introduction: {
+          id: 'intro-9',
+          format: 'partner',
+          expires_at: '2026-12-25T09:00:00Z',
+          my_response: 'pending',
+        },
+      },
+    ]),
+  );
+  mocked.rooms.mockResolvedValue([
+    roomItem({
+      kind: 'circle',
+      member_count: 3,
+      others: [person(), person({ user_id: 'k', display_name: 'كريم' })],
+    }),
+  ]);
   await show();
-  await fireEvent.press(await screen.findByTestId('open-profile'));
-  expect(mockRouter.push).toHaveBeenLastCalledWith('/profile');
-  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
-  expect(mockRouter.push).toHaveBeenCalledTimes(2);
+  expect(await screen.findByTestId('home-hero-introduction')).toHaveTextContent(
+    /Someone would like to say hello/,
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'See who' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/introduction/intro-9');
+  // The circle is still one tap away, smaller.
+  expect(screen.getByTestId('home-circle-row')).toHaveTextContent('Circle · 3 people');
 });
 
-test('an active university membership is shown; paused matching is said plainly', async () => {
-  mocked.campus.mockResolvedValue(MEMBER);
-  mocked.settings.mockResolvedValue({ matching_paused: true } as Settings);
+test('once you said hello, the hero says you are waiting for them', async () => {
+  mocked.matching.mockResolvedValue(
+    matching([
+      {
+        chosen: true,
+        state: 'matched',
+        introduction: {
+          id: 'intro-9',
+          format: 'partner',
+          expires_at: '2026-12-25T09:00:00Z',
+          my_response: 'accepted',
+        },
+      },
+    ]),
+  );
   await show();
-  expect(await screen.findByTestId('home-campus')).toHaveTextContent(/Campus · Kestrel/);
-  expect(await screen.findByTestId('home-paused')).toHaveTextContent(/Matching is paused/);
+  expect(await screen.findByTestId('home-hero-introduction')).toHaveTextContent(/You said hello/);
 });
 
-test('until the questions about you are answered, home asks for them first', async () => {
+test('your partner is the hero when there is no introduction; the room opens from it', async () => {
+  mocked.rooms.mockResolvedValue([roomItem()]);
+  await show();
+  expect(await screen.findByTestId('home-hero-partner')).toHaveTextContent(/You and .*Maya/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open your room' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/room/room-1');
+});
+
+test('a circle alone is the hero, with how many people are in it', async () => {
+  mocked.rooms.mockResolvedValue([
+    roomItem({
+      id: 'room-c',
+      kind: 'circle',
+      member_count: 4,
+      others: [person(), person({ user_id: 'b' }), person({ user_id: 'c' })],
+    }),
+  ]);
+  await show();
+  expect(await screen.findByTestId('home-hero-circle')).toHaveTextContent(/4 people in your circle/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open the circle' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/room/room-c');
+});
+
+test('looking: the hero says we are finding people and opens the finding screen', async () => {
+  mocked.matching.mockResolvedValue(
+    matching([{ format: 'circle', chosen: true, state: 'waiting', waiting_since: '2026-12-23T08:00:00Z' }]),
+  );
+  await show();
+  expect(await screen.findByTestId('home-hero-looking')).toHaveTextContent(/Finding your people/);
+  await fireEvent.press(screen.getByRole('button', { name: 'See where things are' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/finding?format=circle');
+});
+
+test('paused: says nobody new is introduced, and offers Resume', async () => {
+  mocked.matching.mockResolvedValue(matching([{ chosen: true, state: 'paused', paused_reason: 'self' }]));
+  await show();
+  expect(await screen.findByTestId('home-hero-paused')).toHaveTextContent(/Introductions are paused/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/finding?format=partner');
+});
+
+test('switched off for everyone: said plainly, with nothing to press', async () => {
+  mocked.matching.mockResolvedValue(matching([], { available: false }));
+  await show();
+  expect(await screen.findByTestId('home-hero-unavailable')).toHaveTextContent(/resting/);
+  expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+});
+
+test('until the questions about you are answered, the hero asks for them first', async () => {
   mocked.questions.mockResolvedValue({ version: 1, questions: [], answers: [], ready_for_matching: false });
   await show();
-  await fireEvent.press(await screen.findByRole('button', { name: /A few questions first/ }));
+  expect(await screen.findByTestId('home-hero-notReady')).toHaveTextContent(/A few questions first/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Answer them' }));
   expect(mockRouter.push).toHaveBeenCalledWith('/questions');
 });
 
-test('once ready, the questions card is gone', async () => {
+test('your hello, profile and campus are one tap away; paused matching is said plainly', async () => {
+  mocked.campus.mockResolvedValue(MEMBER);
+  mocked.settings.mockResolvedValue({ matching_paused: true } as Settings);
+  mocked.hello.mockResolvedValue({ text: 'Hola, I bake bread' });
   await show();
-  await screen.findByTestId('home-greeting');
-  await waitFor(() => expect(mocked.questions).toHaveBeenCalled());
-  expect(screen.queryByTestId('home-questions')).toBeNull();
+  expect(await screen.findByTestId('home-campus')).toHaveTextContent(/Campus · Kestrel/);
+  expect(await screen.findByTestId('home-paused')).toHaveTextContent(/Matching is paused/);
+  expect(await screen.findByTestId('home-hello')).toHaveTextContent(/Hola, I bake bread/);
+  await fireEvent.press(screen.getByTestId('home-hello'));
+  expect(mockRouter.push).toHaveBeenLastCalledWith('/hello');
+  await fireEvent.press(screen.getByRole('button', { name: 'Your profile' }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith('/profile');
 });
 
 test('without a name it still greets warmly', async () => {
   mocked.myProfile.mockResolvedValue({ ...PROFILE, display_name: null });
   await show();
-  expect(await screen.findByTestId('home-greeting')).toHaveTextContent('Hello, you.');
+  expect(await screen.findByTestId('home-greeting')).toHaveTextContent('Hi there');
 });
 
 test('a failed load offers a retry', async () => {
@@ -149,9 +240,21 @@ test('a failed load offers a retry', async () => {
   expect(await screen.findByTestId('home-greeting')).toBeOnTheScreen();
 });
 
-test('Arabic: translated, with the name isolated', async () => {
+test('Arabic: translated, with names isolated and Arabic plurals', async () => {
   await switchToArabic();
+  mocked.rooms.mockResolvedValue([
+    roomItem(),
+    roomItem({
+      id: 'room-c',
+      kind: 'circle',
+      member_count: 3,
+      others: [person({ user_id: 'b' }), person({ user_id: 'c' })],
+    }),
+  ]);
   await show();
-  expect(await screen.findByTestId('home-greeting')).toHaveTextContent('مرحبًا يا \u2068Lina\u2069.');
-  expect(screen.getByTestId('home-introductions')).toHaveTextContent(/التعارف يبدأ قريبًا/);
+  expect(await screen.findByTestId('home-greeting')).toHaveTextContent('أهلًا \u2068Lina\u2069');
+  expect(await screen.findByTestId('home-hero-partner')).toHaveTextContent('أنت و\u2068Maya\u2069', {
+    exact: false,
+  });
+  expect(screen.getByTestId('home-circle-row')).toHaveTextContent('الحلقة · 3 أشخاص');
 });

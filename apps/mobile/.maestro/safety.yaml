@@ -20,9 +20,13 @@ tags: [safety]
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000
 # Fictional people, then the p. 19 sheet: Report Maya (and block her too).
+- scrollUntilVisible:
+    element:
+      id: open-safety-demo
+    timeout: 20000
 - tapOn:
     id: open-safety-demo
 - tapOn:
@@ -158,5 +162,5 @@ tags: [safety]
 - tapOn:
     id: deletion-cancel
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000

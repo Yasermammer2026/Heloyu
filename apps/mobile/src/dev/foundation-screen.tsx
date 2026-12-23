@@ -49,6 +49,14 @@ export default function FoundationScreen() {
           testID="open-showcase"
         />
       ) : null}
+      {devToolsEnabled() ? (
+        <Button
+          label="Phase 4 states"
+          variant="secondary"
+          onPress={() => router.push('/people-states')}
+          testID="open-people-states"
+        />
+      ) : null}
     </Screen>
   );
 }

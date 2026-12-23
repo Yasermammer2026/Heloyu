@@ -1,3 +1,4 @@
+import type { FormatState, RoomListItem } from '@heloyu/api-client';
 import { color, elevation, radius, size, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -5,198 +6,357 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { campusActive, useCampus } from '@/features/campus';
+import { isolated, nameOf, useHello, useMatching, useRooms } from '@/features/introductions';
 import { useOnboarding } from '@/features/onboarding';
 import { useMyProfile, useSettings } from '@/features/profile';
 import { useQuestions } from '@/features/questions';
 import { devToolsEnabled } from '@/lib/dev-tools';
 import {
-  alignForDirection,
-  BidiText,
   Button,
-  IconButton,
-  isRTL,
+  CircleSeats,
+  PairHero,
+  PersonBubble,
   Screen,
   ScreenState,
   Skeleton,
   Text,
+  WaitingRings,
   mirrorStyle,
+  seatTone,
+  useNavBarSpace,
 } from '@/ui';
-import {
-  ChevronRight,
-  GraduationCap,
-  MessageCircleQuestion,
-  Pause,
-  Settings,
-  UserRound,
-  type IconComponent,
-} from '@/ui/icons';
-import { WaitingArt } from '@/ui/illustrations';
+import { ChevronRight, GraduationCap, MessageCircle, type IconComponent } from '@/ui/icons';
+
+type Hero =
+  | { kind: 'notReady' }
+  | { kind: 'unavailable' }
+  | { kind: 'introduction'; state: FormatState }
+  | { kind: 'partner'; room: RoomListItem }
+  | { kind: 'circle'; room: RoomListItem }
+  | { kind: 'looking'; state: FormatState }
+  | { kind: 'paused'; state: FormatState }
+  | { kind: 'meet' };
 
 /**
- * The signed-in home: a calm summary built only from what the person already told us. It promises
- * nothing that isn't built (introductions arrive in a later phase) and every action leads to an
- * existing screen.
+ * People, the home screen (V3 pp. 12–13, brief 5.3.8): "Hi Lina" and one large hero card for the most
+ * important thing now (a waiting introduction, else your partner, else your circle, else looking, else
+ * "Meet someone"). Everything else sits smaller and quieter below.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const navSpace = useNavBarSpace();
   const profile = useMyProfile();
-  const onboarding = useOnboarding();
-  const campus = useCampus();
-  const settings = useSettings();
+  const matching = useMatching();
+  const rooms = useRooms();
   const questions = useQuestions();
+  const campus = useCampus();
+  const hello = useHello();
+  const settings = useSettings();
 
-  if (profile.isError) {
+  if (profile.isError && !profile.data) {
     return (
       <Screen scroll={false} testID="home-screen">
         <ScreenState kind="error" onRetry={() => void profile.refetch()} />
       </Screen>
     );
   }
-
   const name = profile.data?.display_name ?? null;
-  const target = onboarding.data?.languages.targets.find((entry) => entry.active) ?? null;
+  const formats = matching.data?.formats ?? [];
+  const partnerRoom = rooms.data?.find((room) => room.kind === 'partner');
+  const circleRoom = rooms.data?.find((room) => room.kind === 'circle');
+  const hero = pickHero(matching.data, partnerRoom, circleRoom, questions.data?.ready_for_matching ?? true);
   const membership = campus.data && campusActive(campus.data) ? campus.data.membership : null;
-  const lines =
-    profile.data?.lines.filter((line) => line.field !== 'age' && line.field !== 'university') ?? [];
-  const filled = lines.filter((line) => line.value).length;
   const paused = settings.data?.matching_paused ?? false;
 
   return (
     <Screen testID="home-screen">
       <View style={styles.top}>
-        <Text variant="headline" accessibilityRole="header">
-          {t('appName')}
-        </Text>
-        <IconButton
-          icon={Settings}
-          accessibilityLabel={t('home.settings')}
-          onPress={() => router.push('/profile')}
-          testID="home-settings"
-        />
-      </View>
-
-      <View style={styles.greeting}>
         {profile.isPending ? (
-          <Skeleton width="70%" height={40} testID="home-greeting-loading" />
+          <Skeleton width="60%" height={40} testID="home-greeting-loading" />
         ) : (
-          <Text variant="display" accessibilityRole="header" testID="home-greeting">
-            {name ? t('home.greeting', { name: `\u2068${name}\u2069` }) : t('home.greetingNoName')}
+          <Text variant="display" accessibilityRole="header" testID="home-greeting" style={styles.flex}>
+            {name ? t('people.home.greeting', { name: isolated(name) }) : t('people.home.greetingNoName')}
           </Text>
         )}
-        <Text tone="muted">{t('home.lead')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('people.home.avatar')}
+          onPress={() => router.push('/profile')}
+          hitSlop={space.xs}
+          testID="open-profile">
+          <PersonBubble name={name ?? '·'} tone="you" size={size.avatar} decorative />
+        </Pressable>
       </View>
 
-      {target ? (
-        <View style={[styles.card, styles.youCard]} testID="home-language">
-          <Text variant="overline" tone="muted">
-            {t('home.learning')}
-          </Text>
-          <View style={styles.languageRow}>
-            <BidiText
-              variant="title"
-              text={target.language.native_name}
-              style={{ textAlign: alignForDirection(isRTL() ? 'rtl' : 'ltr') }}
-            />
-            {target.language.native_name !== target.language.name ? (
-              <Text tone="muted">{target.language.name}</Text>
-            ) : null}
-          </View>
-          <Text variant="label">{t(`onboarding.languages.level.${target.level}`)}</Text>
-        </View>
-      ) : onboarding.isPending ? (
-        <Skeleton height={112} radius={radius.lg} testID="home-language-loading" />
-      ) : null}
+      {matching.isPending || rooms.isPending ? (
+        <Skeleton height={320} radius={radius.lg} testID="home-hero-loading" />
+      ) : (
+        <HeroCard hero={hero} myName={name ?? ''} />
+      )}
 
-      {questions.data && !questions.data.ready_for_matching ? (
-        <HubRow
-          icon={MessageCircleQuestion}
-          title={t('questions.home.title')}
-          detail={t('questions.home.body')}
-          tint={color.youSurface}
-          onPress={() => router.push('/questions')}
-          testID="home-questions"
+      <View style={styles.quiet}>
+        {partnerRoom && hero.kind !== 'partner' ? (
+          <Row
+            icon={MessageCircle}
+            title={t('people.home.alsoPartner', {
+              name: isolated(nameOf(partnerRoom.others[0] ?? { display_name: null }, '')),
+            })}
+            onPress={() => router.push(`/room/${partnerRoom.id}`)}
+            testID="home-partner-row"
+          />
+        ) : null}
+        {circleRoom && hero.kind !== 'circle' ? (
+          <Row
+            icon={MessageCircle}
+            title={t('people.home.alsoCircle', { count: circleRoom.member_count })}
+            onPress={() => router.push(`/room/${circleRoom.id}`)}
+            testID="home-circle-row"
+          />
+        ) : null}
+        {formats
+          .filter((state) => state.chosen && !(hero.kind === 'looking' && hero.state.format === state.format))
+          .map((state) => (
+            <FormatRow key={state.format} state={state} hero={hero} />
+          ))}
+        <Row
+          icon={MessageCircle}
+          title={t('people.home.hello')}
+          detail={hello.data?.text ? isolated(hello.data.text) : t('people.home.helloEmpty')}
+          onPress={() => router.push('/hello')}
+          testID="home-hello"
         />
-      ) : null}
-
-      <View style={[styles.card, styles.raisedCard]} testID="home-introductions">
-        <WaitingArt width={160} />
-        <Text variant="headline" align="center">
-          {t('home.introductions.title')}
-        </Text>
-        <Text tone="muted" align="center">
-          {t('home.introductions.body')}
-        </Text>
+        {membership ? (
+          <Row
+            icon={GraduationCap}
+            title={t('home.campus.member', { university: membership.university.short_name })}
+            detail={t('home.campus.memberDetail')}
+            onPress={() => router.push('/profile')}
+            testID="home-campus"
+          />
+        ) : null}
         {paused ? (
-          <View style={styles.paused} testID="home-paused">
-            <Pause color={color.textMuted} size={size.icon} />
-            <Text variant="note" tone="muted" style={styles.flex}>
-              {t('home.introductions.paused')}
-            </Text>
-          </View>
+          <Text variant="note" tone="muted" testID="home-paused">
+            {t('home.introductions.paused')}
+          </Text>
+        ) : null}
+        {devToolsEnabled() ? (
+          <Button
+            label={t('safety.demo.title')}
+            variant="ghost"
+            onPress={() => router.push('/safety-demo')}
+            testID="open-safety-demo"
+          />
         ) : null}
       </View>
-
-      {membership ? (
-        <HubRow
-          icon={GraduationCap}
-          title={t('home.campus.member', { university: membership.university.short_name })}
-          detail={t('home.campus.memberDetail')}
-          tint={color.highlightSurface}
-          onPress={() => router.push('/profile')}
-          testID="home-campus"
-        />
-      ) : null}
-
-      <HubRow
-        icon={UserRound}
-        title={t('home.profile.title')}
-        detail={profile.data ? t('home.profile.lines', { filled, total: lines.length }) : undefined}
-        onPress={() => router.push('/profile')}
-        testID="open-profile"
-      />
-
-      {devToolsEnabled() ? (
-        <Button
-          label={t('safety.demo.title')}
-          variant="ghost"
-          onPress={() => router.push('/safety-demo')}
-          testID="open-safety-demo"
-        />
-      ) : null}
+      <View style={{ height: navSpace }} />
     </Screen>
   );
 }
 
-function HubRow({
+function pickHero(
+  matching: { available: boolean; formats: FormatState[] } | undefined,
+  partner: RoomListItem | undefined,
+  circle: RoomListItem | undefined,
+  ready: boolean,
+): Hero {
+  const formats = matching?.formats ?? [];
+  const offered = formats.find((state) => state.introduction !== null);
+  if (offered) return { kind: 'introduction', state: offered };
+  if (partner) return { kind: 'partner', room: partner };
+  if (circle) return { kind: 'circle', room: circle };
+  if (!ready) return { kind: 'notReady' };
+  const waiting = formats.find((state) => state.state === 'waiting');
+  if (waiting) return { kind: 'looking', state: waiting };
+  const paused = formats.find((state) => state.state === 'paused');
+  if (paused) return { kind: 'paused', state: paused };
+  if (matching && !matching.available) return { kind: 'unavailable' };
+  return { kind: 'meet' };
+}
+
+function HeroCard({ hero, myName }: { hero: Hero; myName: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const onboarding = useOnboarding();
+  const language =
+    onboarding.data?.languages.targets.find((entry) => entry.active)?.language.native_name ?? '';
+  let art: ReactNode = (
+    <WaitingRings size={200} active={hero.kind === 'looking'}>
+      <PersonBubble name={myName || '·'} tone="you" size={88} decorative />
+    </WaitingRings>
+  );
+  let title = t('people.home.hero.meetTitle');
+  let body = t('people.home.hero.meetBody');
+  let action: { label: string; onPress: () => void } | null = {
+    label: t('people.home.hero.meetOpen'),
+    onPress: () => router.push('/finding'),
+  };
+  switch (hero.kind) {
+    case 'introduction': {
+      const intro = hero.state.introduction;
+      const circle = hero.state.format === 'circle';
+      const mine = intro?.my_response === 'accepted';
+      title = mine
+        ? t('people.home.hero.waitingForThemTitle')
+        : circle
+          ? t('people.home.hero.circleInviteTitle')
+          : t('people.home.hero.introductionTitle');
+      body = mine
+        ? t('people.home.hero.waitingForThemBody')
+        : circle
+          ? t('people.home.hero.circleInviteBody', { language: isolated(language) })
+          : t('people.home.hero.introductionBody');
+      action = intro
+        ? {
+            label: t('people.home.hero.introductionOpen'),
+            onPress: () => router.push(`/introduction/${intro.id}`),
+          }
+        : null;
+      break;
+    }
+    case 'partner': {
+      const them = hero.room.others[0];
+      const theirName = them ? nameOf(them, ' ') : ' ';
+      art = (
+        <PairHero
+          me={{ name: myName || '·', tone: 'you' }}
+          them={{ name: theirName, tone: 'partner', test: them?.test }}
+          size={96}
+          entrance="none"
+        />
+      );
+      title = t('people.home.hero.partnerTitle', { name: isolated(theirName) });
+      body = t('people.home.hero.partnerBody');
+      action = {
+        label: t('people.home.hero.partnerOpen'),
+        onPress: () => router.push(`/room/${hero.room.id}`),
+      };
+      break;
+    }
+    case 'circle':
+      art = (
+        <CircleSeats
+          seats={[
+            { name: myName || '·', tone: 'you' },
+            ...hero.room.others.map((person, index) => ({
+              name: nameOf(person, ' '),
+              tone: seatTone(index + 1, true),
+              test: person.test,
+            })),
+          ]}
+          capacity={5}
+          size={64}
+          accessibilityLabel={t('people.circle.label', { count: hero.room.member_count })}
+        />
+      );
+      title = t('people.home.hero.circleTitle');
+      body = t('people.home.hero.circleBody', { count: hero.room.member_count });
+      action = {
+        label: t('people.home.hero.circleOpen'),
+        onPress: () => router.push(`/room/${hero.room.id}`),
+      };
+      break;
+    case 'looking':
+      title = t('people.home.hero.lookingTitle');
+      body = t('people.home.hero.lookingBody');
+      action = {
+        label: t('people.home.hero.lookingOpen'),
+        onPress: () => router.push(`/finding?format=${hero.state.format}`),
+      };
+      break;
+    case 'paused':
+      title = t('people.home.hero.pausedTitle');
+      body = t('people.home.hero.pausedBody');
+      action = {
+        label: t('people.finding.resume'),
+        onPress: () => router.push(`/finding?format=${hero.state.format}`),
+      };
+      break;
+    case 'notReady':
+      title = t('people.home.hero.notReadyTitle');
+      body = t('people.home.hero.notReadyBody');
+      action = { label: t('people.home.hero.notReadyOpen'), onPress: () => router.push('/questions') };
+      break;
+    case 'unavailable':
+      title = t('people.home.hero.unavailableTitle');
+      body = t('people.home.hero.unavailableBody');
+      action = null;
+      break;
+    case 'meet':
+      break;
+  }
+  return (
+    <View style={styles.hero} testID={`home-hero-${hero.kind}`}>
+      <View style={styles.art}>{art}</View>
+      <Text variant="headline" align="center" accessibilityRole="header">
+        {title}
+      </Text>
+      <Text tone="muted" align="center">
+        {body}
+      </Text>
+      {action ? (
+        <Button
+          label={action.label}
+          variant="you"
+          size="lg"
+          onPress={action.onPress}
+          fullWidth
+          testID="home-hero-action"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function FormatRow({ state, hero }: { state: FormatState; hero: Hero }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  if (hero.kind === 'introduction' && hero.state.format === state.format) return null;
+  if (state.state === 'matched' || state.introduction) return null;
+  const circle = state.format === 'circle';
+  const title =
+    state.state === 'waiting'
+      ? circle
+        ? t('people.home.alsoLooking')
+        : t('people.home.alsoLookingPartner')
+      : circle
+        ? t('people.home.meetCircle')
+        : t('people.home.meetPartner');
+  return (
+    <Row
+      icon={MessageCircle}
+      title={title}
+      onPress={() => router.push(`/finding?format=${state.format}`)}
+      testID={`home-format-${state.format}`}
+    />
+  );
+}
+
+function Row({
   icon: Icon,
   title,
   detail,
-  tint = color.surfaceMuted,
   onPress,
   testID,
 }: {
   icon: IconComponent;
   title: string;
   detail?: string;
-  tint?: string;
   onPress: () => void;
   testID: string;
-}): ReactNode {
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
-      <View style={[styles.mark, { backgroundColor: tint }]}>
-        <Icon color={color.text} size={size.iconLarge} />
-      </View>
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Icon color={color.textMuted} size={size.icon} />
       <View style={styles.flex}>
         <Text variant="bodyStrong">{title}</Text>
         {detail ? (
-          <Text variant="note" tone="muted">
+          <Text variant="note" tone="muted" numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
@@ -209,48 +369,28 @@ function HubRow({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginEnd: -space.sm },
-  greeting: { gap: space.xs, marginBottom: space.xs },
-  card: {
-    borderRadius: radius.lg,
-    padding: space.lg,
-    gap: space.sm,
-    backgroundColor: color.surface,
-    borderWidth: 1,
-    borderColor: color.border,
-  },
-  youCard: { backgroundColor: color.youSurface, borderColor: color.youSurface },
-  raisedCard: {
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  hero: {
     alignItems: 'center',
+    gap: space.sm,
+    padding: space.lg,
+    paddingTop: space.xl,
+    borderRadius: radius.lg,
+    backgroundColor: color.surface,
     shadowColor: elevation.card.shadowColor,
     shadowOpacity: elevation.card.shadowOpacity,
     shadowRadius: elevation.card.shadowRadius,
     shadowOffset: { width: 0, height: elevation.card.shadowOffsetY },
     elevation: elevation.card.elevation,
   },
-  languageRow: { gap: space.xxs },
-  paused: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    alignSelf: 'stretch',
-    backgroundColor: color.surfaceMuted,
-    borderRadius: radius.md,
-    padding: space.sm + space.xs,
-  },
+  art: { minHeight: 200, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  quiet: { gap: space.xs, marginTop: space.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingVertical: space.md,
-    minHeight: 72,
-  },
-  mark: {
-    width: size.touchTarget,
-    height: size.touchTarget,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minHeight: size.touchTarget + space.sm,
+    paddingVertical: space.sm,
   },
   pressed: { opacity: 0.85 },
   flex: { flex: 1 },

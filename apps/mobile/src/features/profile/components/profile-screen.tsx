@@ -362,6 +362,23 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           : null}
       </Card>
 
+      <Card style={styles.localTime} testID="local-time">
+        <View style={styles.notificationRow}>
+          <View style={styles.grow}>
+            <Text variant="label">{t('profile.settings.localTime.title')}</Text>
+            <Text variant="note" tone="muted">
+              {t('profile.settings.localTime.body')}
+            </Text>
+          </View>
+          <Toggle
+            value={settings.share_local_time}
+            onValueChange={(value) => save({ share_local_time: value })}
+            accessibilityLabel={t('profile.settings.localTime.title')}
+            testID="setting-local-time"
+          />
+        </View>
+      </Card>
+
       <ListGroup>
         <ListRow
           icon={UsersRound}
@@ -735,6 +752,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: space.sm,
   },
+  localTime: { gap: space.xs },
   notifications: { gap: space.sm },
   notificationsHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   notificationRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },

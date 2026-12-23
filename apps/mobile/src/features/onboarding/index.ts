@@ -3,4 +3,4 @@ export { LanguagesScreen } from './components/languages-screen';
 export { PromiseScreen } from './components/promise-screen';
 export { RhythmScreen } from './components/rhythm-screen';
 export { YouScreen } from './components/you-screen';
-export { stepHref, useOnboarding } from './data';
+export { ONBOARDING_KEY, stepHref, useOnboarding } from './data';

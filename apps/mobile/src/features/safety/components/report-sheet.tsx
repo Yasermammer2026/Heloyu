@@ -1,4 +1,4 @@
-import { REPORT_CATEGORIES, type ReportCategory } from '@heloyu/api-client';
+import { REPORT_CATEGORIES, type ReportBody, type ReportCategory } from '@heloyu/api-client';
 import { color, radius, space } from '@heloyu/design-tokens';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,10 +14,14 @@ export type ReportSheetProps = {
   person: { user_id: string; display_name: string } | null;
   onClose: () => void;
   onBlocked?: (userId: string) => void;
+  /** Where it happened (an introduction, a room or a hello); a profile when left out. */
+  place?: ReportPlace;
 };
 
+export type ReportPlace = Pick<ReportBody, 'context' | 'room_id' | 'introduction_id'>;
+
 /** What happened (one category, required), optional words, and whether to block too (SAF-03). */
-export function ReportSheet({ visible, person, onClose, onBlocked }: ReportSheetProps) {
+export function ReportSheet({ visible, person, onClose, onBlocked, place }: ReportSheetProps) {
   const { t } = useTranslation();
   const report = useReport();
   const [category, setCategory] = useState<ReportCategory | null>(null);
@@ -41,7 +45,13 @@ export function ReportSheet({ visible, person, onClose, onBlocked }: ReportSheet
     setProblem(null);
     const text = details.trim();
     report.mutate(
-      { user_id: person.user_id, category, also_block: alsoBlock, ...(text ? { details: text } : {}) },
+      {
+        ...place,
+        user_id: person.user_id,
+        category,
+        also_block: alsoBlock,
+        ...(text ? { details: text } : {}),
+      },
       {
         onSuccess: () => {
           setSent(true);

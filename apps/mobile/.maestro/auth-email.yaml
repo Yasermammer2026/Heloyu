@@ -19,7 +19,7 @@ tags: [auth, smoke]
     env:
       TARGET: ar
       NAME: Ada
-      HOME: 'Introductions open soon'
+      HOME: 'Your hello'
 - runFlow:
     file: subflows/sign-out.yaml
     env:
@@ -44,7 +44,7 @@ tags: [auth, smoke]
       EMAIL: ${output.email}
       PASSWORD: correct horse battery
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000
 - runFlow:
     file: subflows/sign-out.yaml

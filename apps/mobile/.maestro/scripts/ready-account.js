@@ -3,7 +3,8 @@
 // campus and journey keep driving those screens). Loopback test services only. Sets output.email/password.
 // Optional env: TARGET (language code to practise, default ar), NAME (default Lina), LANGUAGE (app, default en),
 // QUESTIONS ("not_sure", the default, answers the six questions about you with "Not sure yet" so the account is
-// ready for matching; "none" leaves them for the flow, like an account from before Phase 4).
+// ready for matching; "none" leaves them for the flow, like an account from before Phase 4), START ("partner" or
+// "circle": choose that format and start looking, so the account is someone the app user can be introduced to).
 var LOOPBACK = /^http:\/\/127\.0\.0\.1:\d+$/;
 if (!LOOPBACK.test(API_URL)) throw new Error('API_URL must be the local test API');
 if (!LOOPBACK.test(MAILPIT_URL)) throw new Error('MAILPIT_URL must be the local test Mailpit');
@@ -13,6 +14,10 @@ var name = typeof NAME === 'string' && NAME ? NAME : 'Lina';
 var language = typeof LANGUAGE === 'string' && LANGUAGE ? LANGUAGE : 'en';
 var questions = typeof QUESTIONS === 'string' && QUESTIONS ? QUESTIONS : 'not_sure';
 if (questions !== 'not_sure' && questions !== 'none') throw new Error('QUESTIONS must be not_sure or none');
+var start = typeof START === 'string' && START ? START : null;
+if (start !== null && start !== 'partner' && start !== 'circle')
+  throw new Error('START must be partner or circle');
+if (start !== null && questions !== 'not_sure') throw new Error('START needs the questions answered');
 
 function random(length) {
   var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -77,7 +82,7 @@ call('PUT', '/v1/me/profile', { display_name: name }, token);
 call(
   'PUT',
   '/v1/me/preferences',
-  { modes: ['text'], formats: ['partner'], timezone: 'Europe/Dublin' },
+  { modes: ['text'], formats: [start || 'partner'], timezone: 'Europe/Dublin' },
   token,
 );
 call(
@@ -92,6 +97,7 @@ if (questions === 'not_sure') {
     call('PUT', '/v1/me/questions/' + catalogue[i].code, { state: 'not_sure', revision: 0 }, token);
   }
 }
+if (start !== null) call('POST', '/v1/me/matching/' + start + '/start', undefined, token);
 call('POST', '/v1/auth/sign-out', {}, token);
 
 output.email = email;

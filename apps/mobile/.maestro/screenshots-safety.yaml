@@ -26,7 +26,11 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only
-      HOME: 'التعارف يبدأ قريبًا'
+      HOME: 'تحيّتك'
+- scrollUntilVisible:
+    element:
+      id: open-safety-demo
+    timeout: 20000
 - tapOn:
     id: open-safety-demo
 - tapOn:
