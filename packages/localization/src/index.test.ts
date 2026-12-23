@@ -89,3 +89,35 @@ test('Arabic picks its own plural forms; English its two', async () => {
   assert.equal(t(1), '1 person');
   assert.equal(t(2), '2 people');
 });
+
+// CIR-09 (requirements v1.2 §7.2): Spark's topics and go-deeper questions will be shared with the whole
+// room, so no text may promise that Spark is seen only by you. "Matching never reads chats" stays.
+test('no English or Arabic Spark text says that only you see it', () => {
+  const entries = (o: object, p = ''): [string, string][] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === 'string' ? [[p + k, v] as [string, string]] : entries(v as object, `${p}${k}.`),
+    );
+  const onlyYou = /only you|you alone|just you|أنت فقط|وحدك|لك فقط/i;
+  for (const [language, resources] of [
+    ['en', en],
+    ['ar', ar],
+  ] as const) {
+    const all = entries(resources);
+    const spark = all.filter(([key, value]) => /spark/i.test(key) || /spark|سبارك/i.test(value));
+    assert.ok(spark.length > 0, `${language}: no Spark text found`);
+    for (const [key, value] of spark) assert.doesNotMatch(value, onlyYou, `${language} ${key}: "${value}"`);
+  }
+  const settings = (resources: object) =>
+    entries(resources).filter(([key]) => key.endsWith('settings.spark.body'));
+  assert.deepEqual(
+    settings(en).map(([, value]) => value),
+    ['Optional AI help'],
+  );
+  assert.deepEqual(
+    settings(ar).map(([, value]) => value),
+    ['مساعدة اختيارية بالذكاء الاصطناعي'],
+  );
+  const promises = entries(en).filter(([key]) => key.endsWith('sparkBody'));
+  assert.ok(promises.length > 0);
+  for (const [, value] of promises) assert.match(value, /Matching never reads chats/);
+});

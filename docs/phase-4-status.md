@@ -416,7 +416,7 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
 7. ⏳ A circle member joining or leaving changes the shared interests. Withdrawing AI consent changes
    nothing. The room id stays the same across mute, leave and refill.
 8. ⏳ Matching results are unchanged, matching makes no provider call and has no chat-derived input.
-9. ⏳ No EN or AR text says that Spark is seen only by you: Settings say "Optional AI help" /
+9. ✅ No EN or AR text says that Spark is seen only by you: Settings say "Optional AI help" /
    «مساعدة اختيارية بالذكاء الاصطناعي» (a deliberate difference from Design V3 p. 27, recorded in
    `docs/design.md`). "Matching never reads chats" stays.
 

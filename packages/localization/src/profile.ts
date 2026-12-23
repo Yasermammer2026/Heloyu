@@ -48,7 +48,7 @@ export const profileEn = {
   settings: {
     title: 'Settings',
     pause: { title: 'Pause matching', body: 'Friends stay' },
-    spark: { title: 'Spark AI', body: 'Only you see it' },
+    spark: { title: 'Spark AI', body: 'Optional AI help' },
     quiet: {
       title: 'Quiet hours',
       range: '{{start}} – {{end}}',
@@ -141,7 +141,7 @@ export const profileAr: Shape<typeof profileEn> = {
   settings: {
     title: 'الإعدادات',
     pause: { title: 'إيقاف التطابق مؤقتًا', body: 'يبقى الأصدقاء' },
-    spark: { title: 'Spark AI', body: 'تراه أنت فقط' },
+    spark: { title: 'Spark AI', body: 'مساعدة اختيارية بالذكاء الاصطناعي' },
     quiet: {
       title: 'ساعات الهدوء',
       range: '{{start}} – {{end}}',
