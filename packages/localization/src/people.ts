@@ -261,7 +261,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
     pause: 'إيقاف مؤقت',
     stop: 'إيقاف البحث',
     offline: 'لا اتصال الآن. سنواصل البحث.',
-    start: 'ابدأ البحث',
+    start: 'بدء البحث',
     startPartner: 'البحث عن شريك',
     startCircle: 'الانضمام إلى حلقة',
     idle: 'نحن جاهزون متى شئت.',
@@ -306,7 +306,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
     takeBack: 'تراجع عن ذلك',
     expired: 'فات وقت هذا التعارف. سنواصل البحث.',
     gone: 'هذا التعارف لم يعد متاحًا.',
-    declined: 'اخترت ليس الآن. سنواصل البحث.',
+    declined: 'اخترت «ليس الآن». سنواصل البحث.',
     back: 'العودة إلى الناس',
     safety: 'خيارات الأمان',
     fact: {
@@ -403,7 +403,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
     remove: 'حذفها',
     left: 'بقي {{count}}',
     contact: 'احتفظ بوسائل التواصل لوقت لاحق. شاركها حين تكون مستعدًا، في غرفتكما.',
-    tooLong: 'اجعلها أقل من 140 حرفًا.',
+    tooLong: 'الحد الأقصى 140 حرفًا.',
     hidden: 'لا يمكن استخدام بعض الأحرف غير المرئية.',
   },
 };

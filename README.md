@@ -4,7 +4,7 @@ A small world of real people, met through language, one conversation at a time.
 
 Heloyu is a cross-platform language exchange app: partners and small circles practise together, with optional AI help. This repository holds the mobile app, the admin dashboard, the backend and local infrastructure.
 
-**Status: Phase 2, project foundation.** The toolchain is in place end to end; no product features yet.
+**Status: Phase 4, matching and rooms (in review).** Sign-in, onboarding, profiles, safety, Campus Connect and staff administration (Phases 1–3) are in place. Phase 4 adds the questions about you, optional AI help, the matching engine, partner introductions, circles and rooms, with a People / Talk / Explore navigation. Progress: [docs/phase-4-status.md](docs/phase-4-status.md).
 
 ## Quick start
 

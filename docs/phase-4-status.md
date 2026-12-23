@@ -9,19 +9,19 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 
 ## Milestones
 
-| Slice                          | Status | Requirements                           | Notes                          |
-| ------------------------------ | ------ | -------------------------------------- | ------------------------------ |
-| Setup and baseline             | 🟡     | —                                      |                                |
-| 4.0 Faster tests               | ✅     | TST-*                                  |                                |
-| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen |
-| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                |
-| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending            |
-| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards            |
-| 4.4 Partner introductions      | 🟡     | MAT-01, MAT-02, MAT-07–10              | backend done; screens with 4.6 |
-| 4.5 Circles                    | 🟡     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | backend done; screens with 4.6 |
-| 4.6 Rooms                      | 🟡     | CIR-01–05, ACC-10, SAF-02              | backend done; screens next     |
-| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done      |
-| 4.7 Quality and release gate   | ⏳     | REL-_, TST-_                           |                                |
+| Slice                          | Status | Requirements                           | Notes                           |
+| ------------------------------ | ------ | -------------------------------------- | ------------------------------- |
+| Setup and baseline             | 🟡     | —                                      |                                 |
+| 4.0 Faster tests               | ✅     | TST-*                                  |                                 |
+| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen  |
+| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                 |
+| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device runs pending             |
+| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards             |
+| 4.4 Partner introductions      | 🟡     | MAT-01, MAT-02, MAT-07–10              | device flows not run (memory)   |
+| 4.5 Circles                    | 🟡     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows not run (memory)   |
+| 4.6 Rooms                      | 🟡     | CIR-01–05, ACC-10, SAF-02              | device flows not run (memory)   |
+| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done       |
+| 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | admin ✅; gates need the device |
 
 ## Baseline (before any Phase 4 change)
 
@@ -105,7 +105,9 @@ Commit `d6005c9`.
 3. ✅ Animations that start on their own wait for the OS reduce-motion answer (`useMotionAllowed`, `useReduceMotionSetting`). The old hook answered "motion is fine" on the first frame, so an entrance could start for someone who had asked for less motion.
 4. ✅ Tokens: peach tone, person-tone order, `navInactive`; contrast pairs for the ink bar and every person tone, all ≥ 4.5:1.
 5. ✅ Showcase section "Introductions and circles" (EN/AR) with a test.
-6. 🟡 The dev state gallery is built screen by screen as each Phase 4 screen arrives.
+6. ✅ The dev state gallery (`/people-states`, development builds only) shows 29 People states with fictional
+   people and no API: home heroes, finding, introductions, rooms, Your call, Talk, Explore and the hello
+   [`src/dev/__tests__/people-states.test.tsx`, 30 tests: each renders, no loading state, no API call].
 
 `make check` passed fresh: 2 min 36 s; backend 577, mobile 408; coverage 96.96%.
 
@@ -290,8 +292,12 @@ Nothing is reported as done before its screens and device runs are.
     switch stop asking and offering; stopping still works. Matching writes limited to 60 an hour.
 15. ✅ Worker: `introductions.match` (sweep, then a pass, skipped while paused) and
     `introductions.notify`, every minute in beat. The pass searches only people who are waiting.
-16. ⏳ Screens (hello, finding, introduction, it's a yes, People home, navigation), EN/AR, Maestro and
-    the §5.7 review: with 4.6.
+16. 🟡 Screens: People home (meet, introduction, partner, circle, looking, paused, not ready,
+    unavailable), finding (both formats; choosing a new one saves it first), the introduction (shared
+    facts, time left by server time, yes / Not now / take back), it's a yes, your hello, and the
+    People / Talk / Explore bar. EN/AR copy without gendered imperatives and with all six Arabic plural
+    forms. Jest: `home.test.tsx` 13, `introduction.test.tsx` 17, `room.test.tsx` 20, `places.test.tsx` 2.
+    Maestro `people.yaml` and `people-not-now.yaml` written; **not run** (host memory, see 4.7).
 
 **Found and fixed while building 4.4:**
 
@@ -338,7 +344,8 @@ didn't run.
 9. ✅ Denials: someone no longer ready, a closed circle, a full circle, nobody left in it, a newcomer
    who stopped fitting before the yes, the wrong language, not waiting, and the database index when a
    check is bypassed.
-10. ⏳ Circle screens and Maestro flow ("a circle reaching 3"): with 4.6.
+10. 🟡 Circle screens (seats, "2 of 3 said yes", the room) with Jest tests; Maestro `people-circle.yaml`
+    (Arabic, a circle of three, leave) written; **not run** (host memory, see 4.7).
 
 **Found and fixed while building 4.5:**
 
@@ -372,7 +379,10 @@ questions in `content/opening-questions.json`. Rules and reasons: [ADR 0012](dec
 8. ✅ Reports can name the room, the introduction or the hello; the hello is kept as it read; a place
    neither shared is 404; staff see the evidence on the case only.
 9. ✅ Tables ready for Phase 5 messages; no messaging built.
-10. ⏳ Screens (People, Circle, Room with "Your call" tiles, Talk, Explore) and Maestro flows.
+10. 🟡 Screens: the room (members in their tones, the test label, hellos, the opening question,
+    language and levels, local time when both show it), Your call (mute, leave, report, block; a
+    failure says so), Talk and Explore. Reports from a room say where they happened. A settings switch
+    shows your local time in rooms (off by default) [`profile.test.tsx`]. Maestro: **not run**.
 
 ## 4.8 Test people (local only)
 
@@ -409,4 +419,52 @@ make test-people EMAIL=<your local account>  # adds the people; they start match
 make test-people-remove                     # shows what goes, asks "yes", then removes it
 ```
 
-_Further slices' criteria are added when each slice starts._
+## 4.7 Quality, admin and the release gate
+
+**Admin** (`modules/admin/matching.py`, `GET /admin/v1/matching`, `PUT /admin/v1/switches/{name}`, the
+admin Matching page):
+
+1. ✅ Aggregates only: queues per format with median and 90th-percentile waits (only with at least five
+   waiting), introductions in the last 7 days by format and state, open partner rooms, circles open and
+   full, seats, and AI help today (calls, errors, tokens in and out, jobs by state). Groups of 1 to 4
+   are hidden (`null`, shown as "Hidden"); test people are left out. No admin response carries a
+   sensitive key [`test_admin_matching.py`, 9 tests].
+2. ✅ Pause switches for matching and AI help, effective at once (a paused start is refused, the pass
+   does nothing), audited as `switch.changed` with old and new state and the reason (at most 200
+   characters). Unknown switches and bad bodies are 422.
+3. ✅ Role matrix extended: everyone with `overview` sees the page; a new `switches` permission goes to
+   operations and administrators (**proposed**, recorded in ADR 0007) [`test_permissions.py`, the
+   route matrix in `test_admin.py` for all four roles].
+4. ✅ Admin app: the Matching page, EN/AR, switch forms only for members who may use them; Playwright
+   `staff.spec.ts` (administrator pauses and resumes AI help and sees it audited; support sees no
+   switch; Arabic right to left). `make test-admin`: 22 passed, twice in a row.
+
+**Test stack:** `worker-test` and `beat-test` run under the `e2e` Compose profile, started only for
+Playwright and Maestro (`TEST_E2E=1`), so introductions expire and e-mails go out there as in
+development. Unit and integration runs stay on the lighter stack.
+
+**Found and fixed while finishing:**
+
+- "Nobody fits yet" could be wrong for up to two minutes: an empty search was cached, and someone who
+  fits could start waiting meanwhile. Local runs hid it because a leftover test worker ran the matching
+  pass; GitHub (no worker, two test processes) failed on it from `994dbef`. An empty cached answer is
+  now checked again fresh before saying it. The existing test was the regression test: it failed alone,
+  every time, then passed.
+- Integration tests left their matchable people waiting. Ranking keeps the best 50 and a pass takes
+  the 200 longest-waiting first, so on two workers (GitHub) leftovers crowded out the pairs later tests
+  looked for. Tests that make matchable people now cancel their requests and restrict those accounts
+  afterwards (`retire_new_people`). `PYTEST_WORKERS=2 make coverage-backend`: 863 passed.
+- A Playwright step clicked an action and checked only for the "Done" notice, which was already on the
+  page from the previous action. Each click now waits for its own server action to answer.
+- `test_campus` picked the first code e-mailed, which raced with the resend; it now takes the newest.
+
+**Gates:**
+
+- ✅ `make check` fresh on `e75e2b8`'s parent tree: backend 863, mobile 527 (45 suites), coverage 97.40%
+  backend and 93.2% mobile, every critical area at or above 90%.
+- ✅ `make test-admin`: 22 passed (twice).
+- ⛔ `make test-mobile-e2e`, `make gate`, `make release-gate`: **not run.** The preflight found 2,070 MiB
+  free on the Windows host (it needs 3,072): WSL held 14.2 GB, about 9 GB of it file cache. The check
+  was not overridden. Not run, therefore: `people`, `people-not-now`, `people-circle`, and the updated
+  `foundation`, `auth-email`, `auth-arabic`, `onboarding`, `campus`, `profile`, `questions`, `safety`
+  and `journey` flows (their home-screen steps changed), plus the §5.7 visual review on the device.
