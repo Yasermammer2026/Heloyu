@@ -74,3 +74,20 @@ def test_a_newcomer_must_fit_every_member_whose_own_seat_doesnt_count_against_th
     assert why_not_joining(full, members) == "capacity"  # the newcomer needs a free circle place
     assert why_not_joining(newcomer, []) is None
     assert uuid.UUID(int=1020) == newcomer.id
+
+
+def test_test_people_share_a_circle_only_with_the_account_they_were_made_for() -> None:
+    owner, b, c, d = learners("a2", "a2", "a2", "a2")
+    first = dataclasses.replace(b, fictional=True, test_for=owner.id)
+    second = dataclasses.replace(c, fictional=True, test_for=owner.id)
+    assert why_not_together([owner, first, second]) is None
+    assert why_not_together([first, second, dataclasses.replace(d, fictional=True, test_for=owner.id)]) == (
+        "fictional"
+    )
+    assert why_not_together([owner, first, d]) == "fictional"  # d is real and not their account
+    assert why_not_joining(second, [owner, first]) is None
+    assert why_not_joining(second, [first, dataclasses.replace(d, fictional=True, test_for=owner.id)]) == (
+        "fictional"
+    )
+    unowned = dataclasses.replace(c, fictional=True, test_for=None)
+    assert why_not(unowned, dataclasses.replace(first, test_for=None), "circle") == "fictional"

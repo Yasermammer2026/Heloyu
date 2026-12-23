@@ -19,8 +19,8 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards            |
 | 4.4 Partner introductions      | 🟡     | MAT-01, MAT-02, MAT-07–10              | backend done; screens with 4.6 |
 | 4.5 Circles                    | 🟡     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | backend done; screens with 4.6 |
-| 4.6 Rooms                      | ⏳     | CIR-01–05, ACC-10, SAF-02              |                                |
-| 4.8 Test people (local only)   | ⏳     | —                                      | built with 4.4–4.6             |
+| 4.6 Rooms                      | 🟡     | CIR-01–05, ACC-10, SAF-02              | backend done; screens next     |
+| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done      |
 | 4.7 Quality and release gate   | ⏳     | REL-_, TST-_                           |                                |
 
 ## Baseline (before any Phase 4 change)
@@ -346,5 +346,67 @@ didn't run.
   cached a moment before someone new started waiting stayed empty for up to two minutes. Partners only
   worked because the newcomer's own fresh search found the earlier person. Passes now always compute
   fresh and refresh the cache; screens may still read it.
+
+## 4.6 Rooms (CIR-01 to CIR-05, ACC-10, SAF-02)
+
+**What it is:** `modules/rooms/` (service, routes, schemas) on the 4.4 tables, migration 0012 (private
+mute, the local-time choice, where a report was made and the hello as evidence), curated opening
+questions in `content/opening-questions.json`. Rules and reasons: [ADR 0012](decisions/0012-rooms.md).
+
+**Criteria** (tests in `tests/integration/test_rooms.py` and `tests/unit/test_opening_questions.py`):
+
+1. ✅ The room and memberships are created in the same transaction as the final yes (4.4, 4.5) and
+   survive sign-out and restart (they are rows; nothing is in memory).
+2. ✅ A room shows its current members as each one's tiers allow, their hellos, the opening question in
+   the viewer's language (the same question for everyone), the language, each member's level and the
+   real member count. No score, rules version or private answer.
+3. ✅ Local time only when both people chose to show it; off by default; turning it off hides both.
+4. ✅ Mute is private (the other member's view is unchanged) and idempotent.
+5. ✅ Leave ends access at once: a partner room closes for both and the pair is never introduced again;
+   a circle carries on, and the last one out closes it.
+6. ✅ Close granted and removed per person, honoured on the next read (Close-only lines and a
+   Close-tier photo appear and disappear); never to yourself, never to someone outside the room.
+7. ✅ Everyone outside the room gets 404 for every room route, photos included: strangers, former
+   members, both people after a partner block, the blocker in a circle, members of a closed room. A
+   restricted member gets 403 and is hidden from the others (photo 404); a deleted member is gone.
+8. ✅ Reports can name the room, the introduction or the hello; the hello is kept as it read; a place
+   neither shared is 404; staff see the evidence on the case only.
+9. ✅ Tables ready for Phase 5 messages; no messaging built.
+10. ⏳ Screens (People, Circle, Room with "Your call" tiles, Talk, Explore) and Maestro flows.
+
+## 4.8 Test people (local only)
+
+**What it is:** `modules/test_people/` (a `test_people` table, migration 0013), the engine rule in
+`engine/filters.py` and `engine/circles.py`, `python -m heloyu.cli test-people` and
+`test-people-remove`, and `make test-people EMAIL=` / `make test-people-remove` (run in the dev API
+container). Not run on the development data: see "How to try it" below.
+
+**Criteria** (tests in `tests/integration/test_test_people.py` and the engine unit tests):
+
+1. ✅ Twelve varied fictional people (EN and AR names, partner and circle sides, levels, time zones,
+   genders, one "women only" comfort choice), every question "Not sure yet", each asking to be
+   introduced. Running again adds nobody.
+2. ✅ Real matching rules, no shortcut. A test person meets only the account it was made for: a second
+   real account that would fit them never meets them, two test people never become partners, and a
+   circle with test people always includes their account (offer and every seat).
+3. ✅ In the same matching pass, those who say hello say it, one says "Not now", two never answer. A
+   pass also starts as soon as someone asks to be introduced, so it takes seconds, not a minute.
+4. ✅ `test: true` on every person shown (introductions, rooms); the app shows the "Test" label (EN/AR,
+   with the screens). No sign-in (no auth account), no e-mail, no photo, not in admin totals (fictional
+   accounts were already excluded), and they write nothing.
+5. ✅ Removal first shows what it will remove, then removes only the test people, the introductions and
+   rooms that exist only because of them; a room another real person is in is kept (only the test
+   people leave it); the account and its answers are unchanged.
+6. ✅ Both commands refuse anything but `ENVIRONMENT=development` on a local database (also refused on
+   the test stack, and for a remote host). Matching checks the environment again on every search: in
+   production a fictional person meets nobody even if the rows exist.
+
+**How to try it** (on your machine, when you choose):
+
+```bash
+make migrate                                # the dev database needs migrations 0009 to 0013
+make test-people EMAIL=<your local account>  # adds the people; they start matching at once
+make test-people-remove                     # shows what goes, asks "yes", then removes it
+```
 
 _Further slices' criteria are added when each slice starts._

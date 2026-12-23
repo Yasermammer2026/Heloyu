@@ -75,6 +75,7 @@ const SETTINGS: Settings = {
   spark: false,
   quiet_hours: { enabled: true, start: '22:00', end: '08:00' },
   larger_text: false,
+  share_local_time: false,
   notifications: {
     partner_messages: true,
     circle_replies: true,

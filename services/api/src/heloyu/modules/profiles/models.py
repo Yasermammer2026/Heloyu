@@ -168,4 +168,7 @@ class UserSettings(Base):
     notify_gathering_reminders: Mapped[bool] = mapped_column(default=True)
     notify_reading_nudges: Mapped[bool] = mapped_column(default=False)
     notify_new_introductions: Mapped[bool] = mapped_column(default=True)
+    # Show my local time to people I share a room with, when they show theirs too (brief 4.6). Off by
+    # default: a time zone narrows down where someone lives.
+    share_local_time: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     updated_at: Mapped[datetime] = updated_at()

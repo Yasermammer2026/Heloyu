@@ -327,6 +327,8 @@ export const personSchema = z.object({
   hello: z.string().nullable(),
   photo_shown: z.boolean(),
   lines: z.array(z.object({ field: z.string(), value: z.string() })),
+  /** A local test person (development only): show the "Test" label. */
+  test: z.boolean(),
 });
 export type Person = z.infer<typeof personSchema>;
 export const factSchema = z.object({ kind: z.string(), value: z.string().nullable() });
@@ -350,6 +352,41 @@ export const introductionSchema = z.object({
 });
 export type Introduction = z.infer<typeof introductionSchema>;
 export const helloSchema = z.object({ text: z.string().nullable() });
+
+// --- rooms (Phase 4.6) ---------------------------------------------------------------------------------
+export const openingQuestionSchema = z.object({ id: z.string(), text: z.string() });
+export const roomMemberSchema = z.object({
+  me: z.boolean(),
+  person: personSchema,
+  learning: z.object({ code: z.string(), level: z.string().nullable() }).nullable(),
+  /** Whether you granted this member Close. */
+  close: z.boolean(),
+  /** Their IANA zone, only when both of you chose to show your local time. */
+  time_zone: z.string().nullable(),
+});
+export type RoomMember = z.infer<typeof roomMemberSchema>;
+export const roomSchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  language: catalogueLanguageSchema,
+  member_count: z.number().int(),
+  capacity: z.number().int(),
+  members: z.array(roomMemberSchema),
+  opening_question: openingQuestionSchema,
+  muted: z.boolean(),
+  created_at: z.string(),
+  joined_at: z.string(),
+});
+export type Room = z.infer<typeof roomSchema>;
+export const roomListItemSchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  member_count: z.number().int(),
+  others: z.array(personSchema),
+  muted: z.boolean(),
+  created_at: z.string(),
+});
+export type RoomListItem = z.infer<typeof roomListItemSchema>;
 export type Hello = z.infer<typeof helloSchema>;
 
 export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
@@ -367,6 +404,8 @@ export const settingsSchema = z.object({
   spark: z.boolean(),
   quiet_hours: quietHoursSchema,
   larger_text: z.boolean(),
+  /** Show my local time in rooms, to people who show theirs too. Off by default. */
+  share_local_time: z.boolean(),
   notifications: notificationsSchema,
   frequency: frequencySchema.nullable(),
   scope: scopeSchema.nullable(),
@@ -378,6 +417,7 @@ export interface SettingsBody {
   spark?: boolean;
   quiet_hours?: QuietHours;
   larger_text?: boolean;
+  share_local_time?: boolean;
   notifications?: Notifications;
   frequency?: Frequency;
   scope?: Scope;
@@ -469,6 +509,11 @@ export type ReportBody = {
   category: ReportCategory;
   details?: string;
   also_block?: boolean;
+  /** Where you met them. A room or introduction must be one you both are or were in; "hello" keeps
+   * their hello as it read, and needs the room or introduction where you saw it. */
+  context?: 'profile' | 'introduction' | 'room' | 'hello';
+  room_id?: string;
+  introduction_id?: string;
 };
 export const appealSchema = z.object({
   status: z.enum(['submitted', 'upheld', 'overturned']),
@@ -652,6 +697,22 @@ export const endpoints = {
   }, // image/webp bytes
   endPartnership: { method: 'post', path: '/v1/me/partnership/end', status: 204, response: null },
   hello: { method: 'get', path: '/v1/me/hello', status: 200, response: helloSchema },
+  rooms: { method: 'get', path: '/v1/rooms', status: 200, response: z.array(roomListItemSchema) },
+  room: { method: 'get', path: '/v1/rooms/{room_id}', status: 200, response: roomSchema },
+  muteRoom: { method: 'put', path: '/v1/rooms/{room_id}/mute', status: 204, response: null },
+  leaveRoom: { method: 'post', path: '/v1/rooms/{room_id}/leave', status: 204, response: null },
+  setClose: {
+    method: 'put',
+    path: '/v1/rooms/{room_id}/people/{user_id}/close',
+    status: 204,
+    response: null,
+  },
+  roomPhoto: {
+    method: 'get',
+    path: '/v1/rooms/{room_id}/people/{user_id}/photo',
+    status: 200,
+    response: null,
+  }, // image/webp bytes
   saveHello: { method: 'put', path: '/v1/me/hello', status: 200, response: helloSchema },
   uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
   photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
@@ -868,6 +929,8 @@ export function createApiClient({
 
   const introductionPath = (path: string, id: string) =>
     path.replace('{introduction_id}', encodeURIComponent(id));
+  const roomPath = (path: string, id: string, userId?: string) =>
+    path.replace('{room_id}', encodeURIComponent(id)).replace('{user_id}', encodeURIComponent(userId ?? ''));
 
   async function call<T>(
     method: Method,
@@ -1012,6 +1075,22 @@ export function createApiClient({
     /** Empty or null removes it. 422 `contact_details` / `too_long` / `hidden_characters` on `text`. */
     saveHello: (text: string | null) =>
       call('put', e.saveHello.path, helloSchema, { body: { text }, auth: true }),
+    /** Your current rooms: your partner first, then your circle. */
+    rooms: () => call('get', e.rooms.path, e.rooms.response, { auth: true }),
+    /** 404 unless you are in it now. */
+    room: (id: string, locale: AppLanguage = 'en') =>
+      call('get', roomPath(e.room.path, id), roomSchema, { query: { locale }, auth: true }),
+    /** Private: nobody else learns it. */
+    muteRoom: (id: string, muted: boolean) =>
+      call<undefined>('put', roomPath(e.muteRoom.path, id), null, { body: { muted }, auth: true }),
+    /** Leaving a partner room ends the partnership; a circle carries on without you. */
+    leaveRoom: (id: string) => call<undefined>('post', roomPath(e.leaveRoom.path, id), null, { auth: true }),
+    /** Let this one person see your Close lines, or stop. */
+    setClose: (id: string, userId: string, close: boolean) =>
+      call<undefined>('put', roomPath(e.setClose.path, id, userId), null, { body: { close }, auth: true }),
+    /** A member's photo bytes (WebP), only while their photo tier allows it. */
+    roomPhoto: async (id: string, userId: string): Promise<ArrayBuffer> =>
+      (await authorised('get', roomPath(e.roomPhoto.path, id, userId), { auth: true })).arrayBuffer(),
     /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */
     uploadPhoto: (form: FormData) =>
       call('put', e.uploadPhoto.path, photoSchema, { form, auth: true, timeoutMs: UPLOAD_TIMEOUT_MS }),

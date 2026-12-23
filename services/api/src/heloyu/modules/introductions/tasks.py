@@ -10,6 +10,7 @@ from heloyu.infrastructure.email import sender_for
 from heloyu.integrations.auth_provider import GoTrueClient
 from heloyu.modules.introductions import circles, notices, service
 from heloyu.modules.switches.service import is_paused
+from heloyu.modules.test_people import service as test_people
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,11 @@ async def _match() -> dict[str, int]:
             paused = await is_paused(session, "matching")
         offered = 0 if paused else await service.run(sessions, redis, settings)
         circled = 0 if paused else await circles.run(sessions, redis, settings)
-        return {"expired": expired, "offered": offered, "circles": circled}
+        # Local test people answer straight away (development and test only; nothing in production).
+        answered = await test_people.answer_for_test_people(sessions, redis, settings)
+        if answered:  # a test person's yes may complete a circle: offer the next seat now, not in a minute
+            circled += 0 if paused else await circles.run(sessions, redis, settings)
+        return {"expired": expired, "offered": offered, "circles": circled, "test_answers": answered}
     finally:
         await redis.aclose()
         await engine.dispose()

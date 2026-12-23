@@ -202,6 +202,7 @@ test('profile and settings calls use their paths, bodies and the bearer token', 
     spark: false,
     quiet_hours: { enabled: true, start: '22:00', end: '08:00' },
     larger_text: false,
+    share_local_time: false,
     notifications: {
       partner_messages: true,
       circle_replies: true,
@@ -387,7 +388,9 @@ test('introductions: read and change matching, answer, fetch a photo and end a p
     created_at: '2026-12-22T10:00:00Z',
     expires_at: '2026-12-24T10:00:00Z',
     facts: [{ kind: 'interest', value: 'food' }],
-    people: [{ user_id: 'u-2', display_name: 'Omar', hello: 'Hi', photo_shown: true, lines: [] }],
+    people: [
+      { user_id: 'u-2', display_name: 'Omar', hello: 'Hi', photo_shown: true, lines: [], test: false },
+    ],
     room_id: null,
     said_yes: null,
     size: 2,
@@ -801,4 +804,92 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
     .slice(0, 5)
     .map((call) => (call.init?.headers as Record<string, string>).Authorization);
   assert.deepEqual(authed, Array(5).fill('Bearer at'));
+});
+
+test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave', async () => {
+  const person = {
+    user_id: 'u-2',
+    display_name: 'عمر',
+    hello: 'مرحبا',
+    photo_shown: false,
+    lines: [],
+    test: true,
+  };
+  const language = {
+    code: 'ar',
+    name: 'Arabic',
+    native_name: 'العربية',
+    script: 'Arab',
+    direction: 'rtl',
+    parent_code: null,
+    matching_status: 'open',
+    ui_localized: true,
+    ai_supported: true,
+    level_scale: 'cefr',
+  };
+  const room = {
+    id: 'r 1',
+    kind: 'partner',
+    language,
+    member_count: 2,
+    capacity: 2,
+    members: [{ me: false, person, learning: { code: 'en', level: 'b1' }, close: false, time_zone: null }],
+    opening_question: { id: 'food-home', text: 'ما الطبق الذي يذكّرك بطعم البيت؟' },
+    muted: false,
+    created_at: '2026-12-23T10:00:00Z',
+    joined_at: '2026-12-23T10:00:00Z',
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, [
+      {
+        id: 'r 1',
+        kind: 'partner',
+        member_count: 2,
+        others: [person],
+        muted: false,
+        created_at: room.created_at,
+      },
+    ]),
+    json(200, room),
+    new Response(null, { status: 204 }),
+    new Response(null, { status: 204 }),
+    new Response(new Uint8Array([9, 9]), { status: 200 }),
+    new Response(null, { status: 204 }),
+    json(201, { id: 'rep-1', category: 'spam', created_at: room.created_at, status: 'received' }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.rooms())[0]?.others[0]?.hello, 'مرحبا');
+  assert.equal((await client.room('r 1', 'ar')).opening_question.id, 'food-home');
+  assert.equal(await client.muteRoom('r 1', true), undefined);
+  assert.equal(await client.setClose('r 1', 'u-2', true), undefined);
+  assert.equal((await client.roomPhoto('r 1', 'u-2')).byteLength, 2);
+  assert.equal(await client.leaveRoom('r 1'), undefined);
+  assert.equal(
+    (await client.report({ user_id: 'u-2', category: 'spam', context: 'hello', room_id: 'r 1' })).status,
+    'received',
+  );
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/rooms', null],
+      ['GET', '/v1/rooms/r%201?locale=ar', null],
+      ['PUT', '/v1/rooms/r%201/mute', JSON.stringify({ muted: true })],
+      ['PUT', '/v1/rooms/r%201/people/u-2/close', JSON.stringify({ close: true })],
+      ['GET', '/v1/rooms/r%201/people/u-2/photo', null],
+      ['POST', '/v1/rooms/r%201/leave', null],
+      [
+        'POST',
+        '/v1/reports',
+        JSON.stringify({ user_id: 'u-2', category: 'spam', context: 'hello', room_id: 'r 1' }),
+      ],
+    ],
+  );
 });

@@ -33,6 +33,7 @@ from heloyu.modules.safety.models import (
     Restriction,
     SupportRequest,
 )
+from heloyu.modules.test_people.models import TestPerson
 from heloyu.modules.universities.models import InviteAttribution, UniversityMembership
 
 OnDelete = Literal["delete", "keep"]
@@ -82,11 +83,19 @@ OWNED: tuple[Owned, ...] = (
     Owned(SupportRequest, "user_id"),
     Owned(DataExport, "user_id", export=False, exclude=frozenset({"storage_key", "link_hash"})),
     # Safety records: exported (the person's own words), kept pseudonymised after deletion.
-    Owned(Report, "reporter_id", on_delete="keep", exclude=frozenset({"subject_id", "case_id"})),
+    Owned(
+        Report,
+        "reporter_id",
+        on_delete="keep",
+        exclude=frozenset({"subject_id", "case_id", "hello_snapshot"}),  # the other person's words
+    ),
     Owned(
         Restriction, "user_id", on_delete="keep", exclude=frozenset({"created_by", "lifted_by", "case_id"})
     ),
     Owned(AccountDeletion, "user_id", on_delete="keep", export=False),
+    # Local development only (4.8): the test people made for this account, and a test person's own row.
+    Owned(TestPerson, "owner_id", export=False),
+    Owned(TestPerson, "user_id", export=False),
 )
 
 # Rows about the person that other people created. Not exported (they would reveal others' actions,

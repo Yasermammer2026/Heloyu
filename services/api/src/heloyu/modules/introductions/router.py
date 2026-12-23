@@ -15,7 +15,7 @@ from heloyu.infrastructure.cache import get_redis
 from heloyu.infrastructure.db import get_session
 from heloyu.infrastructure.ratelimit import Limit, enforce
 from heloyu.infrastructure.storage import Storage, get_storage
-from heloyu.modules.introductions import hello
+from heloyu.modules.introductions import hello, jobs
 from heloyu.modules.introductions import service as introductions
 from heloyu.modules.introductions.schemas import (
     Action,
@@ -83,6 +83,8 @@ async def change_matching(
     else:
         await introductions.cancel(session, redis, user_id, format)
     await session.commit()
+    if action in ("start", "resume"):
+        jobs.enqueue_pass()  # someone may fit right now: no need to wait for the next minute
     return await introductions.matching_out(session, redis, settings, user_id)
 
 

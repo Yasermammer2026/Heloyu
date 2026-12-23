@@ -159,6 +159,7 @@ class PersonOut(BaseModel):
     hello: str | None
     photo_shown: bool
     lines: list[PersonLineOut]
+    test: bool = Field(description='A local test person (development only): the app labels them "Test".')
 
 
 class QuietHours(BaseModel):
@@ -180,6 +181,7 @@ class SettingsOut(BaseModel):
     spark: bool
     quiet_hours: QuietHours
     larger_text: bool
+    share_local_time: bool
     notifications: Notifications
     frequency: Frequency | None
     scope: ScopeName | None
@@ -194,6 +196,7 @@ class SettingsIn(BaseModel):
     spark: bool | None = None
     quiet_hours: QuietHours | None = None
     larger_text: bool | None = None
+    share_local_time: bool | None = None
     notifications: Notifications | None = None
     frequency: Frequency | None = None
     scope: ScopeName | None = None

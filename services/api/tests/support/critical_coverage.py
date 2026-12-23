@@ -23,6 +23,7 @@ CRITICAL: dict[str, tuple[str, ...]] = {
     "introductions: requests, offers, answers, expiry, endings, relationships": (
         "modules/introductions/",
         "modules/rooms/",
+        "modules/test_people/",
     ),
     "waiting lists and contact consent": ("modules/languages/service.py", "modules/languages/router.py"),
     "campus membership and invites": ("modules/universities/service.py", "modules/universities/router.py"),

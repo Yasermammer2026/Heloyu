@@ -348,3 +348,17 @@ def test_circle_explanations_name_the_shared_language() -> None:
 
 def test_an_unknown_scope_never_matches() -> None:
     assert why_not(dataclasses.replace(A, scope="galaxy"), B) == "scope"
+
+
+def test_a_test_person_meets_only_the_account_it_was_made_for() -> None:
+    """4.8: local test people. Without `test_for` (always so in production) they meet nobody."""
+    made_for_a = dataclasses.replace(B, fictional=True, test_for=A.id)
+    assert why_not(A, made_for_a) is None
+    assert why_not(made_for_a, A) is None
+    someone_else = dataclasses.replace(A, id=uuid.UUID(int=4242))
+    assert why_not(someone_else, made_for_a) == "fictional"
+    unowned = dataclasses.replace(B, fictional=True, test_for=None)
+    assert why_not(A, unowned) == "fictional"
+    # Two test people never become partners, even for the same account.
+    twin = dataclasses.replace(A, id=uuid.UUID(int=4343), fictional=True, test_for=A.id)
+    assert why_not(twin, made_for_a) == "fictional"

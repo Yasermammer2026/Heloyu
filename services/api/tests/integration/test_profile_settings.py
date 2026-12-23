@@ -136,6 +136,7 @@ async def test_settings_start_from_v3_defaults_and_save_partially(api: AsyncClie
         "spark": False,
         "quiet_hours": {"enabled": True, "start": "22:00", "end": "08:00"},
         "larger_text": False,
+        "share_local_time": False,
         "notifications": {
             "partner_messages": True,
             "circle_replies": True,

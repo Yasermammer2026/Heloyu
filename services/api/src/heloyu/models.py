@@ -13,6 +13,7 @@ from heloyu.modules.rooms import models as rooms_models
 from heloyu.modules.safety import models as safety_models
 from heloyu.modules.staff import models as staff_models
 from heloyu.modules.switches import models as switches_models
+from heloyu.modules.test_people import models as test_people_models
 from heloyu.modules.universities import models as universities_models
 
 __all__ = [
@@ -29,5 +30,6 @@ __all__ = [
     "safety_models",
     "staff_models",
     "switches_models",
+    "test_people_models",
     "universities_models",
 ]

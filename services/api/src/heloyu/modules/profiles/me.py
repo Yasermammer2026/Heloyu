@@ -153,6 +153,7 @@ async def settings(session: AsyncSession, user: User) -> SettingsOut:
             enabled=row.quiet_hours, start=_hhmm(row.quiet_start), end=_hhmm(row.quiet_end)
         ),
         larger_text=row.larger_text,
+        share_local_time=row.share_local_time,
         notifications=Notifications(**{name: getattr(row, column) for name, column in NOTIFICATIONS.items()}),
         frequency=preferences.frequency if preferences else None,
         scope=preferences.scope if preferences else None,
@@ -193,6 +194,8 @@ async def update_settings(session: AsyncSession, user: User, data: SettingsIn) -
         row.matching_paused = data.matching_paused
     if "larger_text" in sent and data.larger_text is not None:
         row.larger_text = data.larger_text
+    if "share_local_time" in sent and data.share_local_time is not None:
+        row.share_local_time = data.share_local_time
     if data.quiet_hours is not None:
         start, end = _time(data.quiet_hours.start), _time(data.quiet_hours.end)
         if start == end:
@@ -245,4 +248,5 @@ async def seen_by(
         hello=profile.hello if profile else None,
         photo_shown=photo,
         lines=[PersonLineOut(field=field, value=value) for field, value in shown.items()],
+        test=owner.is_fictional,
     )

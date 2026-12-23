@@ -13,6 +13,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.covers("health"), pytest.mark
 
 @pytest.fixture(scope="module")
 def worker() -> Iterator[None]:
+    # Other tests ask for matching passes through this isolated test broker; nobody consumes them there.
+    # Start from an empty queue so this worker answers the ping, not a backlog.
+    celery_app.control.purge()
     with start_worker(celery_app, pool="solo", perform_ping_check=False, loglevel="WARNING"):
         yield
 

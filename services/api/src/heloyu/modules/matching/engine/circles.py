@@ -25,7 +25,15 @@ def why_not_together(people: Sequence[Person]) -> str | None:
     for a, b in combinations(people, 2):
         if reason := why_not(a, b, "circle"):
             return reason
+    if not _owners_present(people, people):
+        return "fictional"
     return None
+
+
+def _owners_present(test_people: Sequence[Person], group: Sequence[Person]) -> bool:
+    """Every local test person in a circle sits with the account they were made for (4.8)."""
+    ids = {person.id for person in group}
+    return all(person.test_for in ids for person in test_people if person.fictional)
 
 
 def why_not_joining(newcomer: Person, members: Sequence[Person]) -> str | None:
@@ -35,6 +43,8 @@ def why_not_joining(newcomer: Person, members: Sequence[Person]) -> str | None:
         seated = dataclasses.replace(member, free_formats=member.free_formats | {"circle"})
         if reason := why_not(newcomer, seated, "circle"):
             return reason
+    if not _owners_present([newcomer], members):
+        return "fictional"
     return None
 
 

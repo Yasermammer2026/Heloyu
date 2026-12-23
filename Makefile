@@ -54,7 +54,7 @@ TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
 .PHONY: help setup auth-keys up down restart ps logs migrate api-test api-lint api-typecheck adb-reverse mobile android admin \
 	lint typecheck test check test-env-up test-env-down test-db-reset test-unit test-integration test-mobile \
 	test-mobile-e2e test-admin test-e2e test-contract test-changed test-scripts gate release-gate admin-build \
-	coverage coverage-backend openapi mobile-preflight \
+	coverage coverage-backend openapi mobile-preflight test-people test-people-remove \
 	_integration _contract _coverage-backend _unit _integration-env _coverage-backend-env _coverage-packages \
 	_coverage-mobile _coverage-scripts _coverage-all _check-all _admin-e2e test-e2e-on-stack
 
@@ -86,6 +86,13 @@ logs: ## Follow logs (e.g. make logs s=worker)
 
 migrate: ## Apply database migrations
 	$(COMPOSE) exec api alembic upgrade head
+
+test-people: ## Local dev only: add fictional people who can meet only EMAIL (EMAIL=you@example.com)
+	@test -n "$(EMAIL)" || { echo "Usage: make test-people EMAIL=<your local account>"; exit 2; }
+	$(COMPOSE) exec api python -m heloyu.cli test-people --email "$(EMAIL)"
+
+test-people-remove: ## Local dev only: show, then remove, the test people and what exists only because of them
+	$(COMPOSE) exec api python -m heloyu.cli test-people-remove $(if $(YES),--yes,)
 
 api-test: ## Run backend unit tests (no services needed)
 	cd $(API_DIR) && uv run pytest tests/unit

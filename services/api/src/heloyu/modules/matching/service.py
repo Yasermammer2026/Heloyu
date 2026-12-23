@@ -45,7 +45,10 @@ Waiting = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UU
 # Who may be searched at all, by name ("waiting": people who asked to be introduced, from 4.4). The
 # pool is applied in SQL before the candidate limit, so a large population never hides anyone waiting.
 Pool = Callable[[str], Select[uuid.UUID]]
+# Local test people (4.8): who each may meet. The registered source returns nothing in production.
+TestOwners = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UUID, uuid.UUID]]]
 POOLS: dict[str, Pool] = {}
+TEST_OWNERS: list[TestOwners] = []
 EXCLUSIONS: list[Exclusions] = []
 FULL_FORMATS: list[Capacity] = []  # formats a person has no room for
 WAITING: list[Waiting] = []
@@ -155,6 +158,9 @@ async def load_people(
     )
     campus: dict[uuid.UUID, uuid.UUID] = dict(memberships.all())
     fictional = set(await session.scalars(select(User.id).where(User.id.in_(ids), User.is_fictional)))
+    test_for: dict[uuid.UUID, uuid.UUID] = {}
+    for owners in TEST_OWNERS:
+        test_for |= await owners(session, [user_id for user_id in ids if user_id in fictional])
     excluded = await _blocks(session, ids)
     for extra in EXCLUSIONS:
         for user_id, others in (await extra(session, ids, now)).items():
@@ -202,6 +208,7 @@ async def load_people(
             ready=user_id in ready,
             paused=user_id in paused,
             fictional=user_id in fictional,
+            test_for=test_for.get(user_id),
             excluded=frozenset(excluded[user_id]),
             waiting_since=waiting.get(user_id),
         )

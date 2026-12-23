@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "note": "Curated opening questions for new rooms (brief 4.6). Written by people, not generated. Each works for any gender in Arabic, asks nothing private, and suits a beginner with help from their partner.",
+  "questions": [
+    {
+      "id": "food-home",
+      "en": "What's a dish that tastes like home to you?",
+      "ar": "ما الطبق الذي يذكّرك بطعم البيت؟"
+    },
+    {
+      "id": "morning",
+      "en": "What does a good morning look like for you?",
+      "ar": "كيف يبدو الصباح الجميل بالنسبة إليك؟"
+    },
+    {
+      "id": "word-love",
+      "en": "Which word in your language do you love, and why?",
+      "ar": "ما الكلمة التي تحبها في لغتك، ولماذا؟"
+    },
+    {
+      "id": "place",
+      "en": "Describe a place you'd like to show the others one day.",
+      "ar": "صِف مكانًا تودّ أن تُريه للآخرين يومًا ما."
+    },
+    {
+      "id": "learning-why",
+      "en": "What made you want to learn this language?",
+      "ar": "ما الذي جعلك ترغب في تعلّم هذه اللغة؟"
+    },
+    {
+      "id": "weekend",
+      "en": "What's something small that makes your weekend better?",
+      "ar": "ما الشيء الصغير الذي يجعل عطلة نهاية الأسبوع أجمل؟"
+    },
+    {
+      "id": "song",
+      "en": "Is there a song you know all the words to?",
+      "ar": "هل هناك أغنية تحفظ كلماتها كلها؟"
+    },
+    {
+      "id": "proverb",
+      "en": "Share a saying or proverb from where you grew up.",
+      "ar": "شاركنا مَثَلًا أو قولًا من المكان الذي نشأت فيه."
+    },
+    {
+      "id": "season",
+      "en": "Which season do you like most where you live?",
+      "ar": "أيّ فصول السنة تحبه أكثر حيث تعيش؟"
+    },
+    {
+      "id": "skill",
+      "en": "What's something you'd like to get better at this year?",
+      "ar": "ما الشيء الذي تودّ أن تتحسّن فيه هذا العام؟"
+    },
+    {
+      "id": "book-film",
+      "en": "Tell us about a story, book or film you still think about.",
+      "ar": "حدّثنا عن قصة أو كتاب أو فيلم ما زلت تفكّر فيه."
+    },
+    {
+      "id": "funny-mistake",
+      "en": "Have you ever made a funny mistake in another language?",
+      "ar": "هل وقعت يومًا في خطأ طريف بلغة أخرى؟"
+    },
+    {
+      "id": "tea-coffee",
+      "en": "Tea or coffee, and how do you take it?",
+      "ar": "شاي أم قهوة، وكيف تفضّل أن تشربه؟"
+    },
+    {
+      "id": "celebration",
+      "en": "What's a celebration you look forward to every year?",
+      "ar": "ما المناسبة التي تنتظرها كل عام؟"
+    },
+    {
+      "id": "walk",
+      "en": "Where do you like to go for a walk?",
+      "ar": "إلى أين تحب أن تذهب في نزهة سيرًا على الأقدام؟"
+    },
+    {
+      "id": "advice",
+      "en": "What's the best advice someone has given you about learning?",
+      "ar": "ما أفضل نصيحة تلقيتها عن التعلّم؟"
+    }
+  ]
+}

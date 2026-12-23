@@ -275,6 +275,7 @@ async def case_detail(session: AsyncSession, case_id: uuid.UUID) -> CaseDetailOu
                 category=ReportCategory(report.category),
                 context=report.context,
                 details=report.details,
+                hello=report.hello_snapshot,
                 created_at=report.created_at,
             )
             for report in reports

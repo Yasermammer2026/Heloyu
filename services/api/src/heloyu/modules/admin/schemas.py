@@ -63,6 +63,7 @@ class CaseReportOut(BaseModel):
     category: ReportCategory
     context: str
     details: str | None
+    hello: str | None = Field(description="Evidence: their hello as it read when reported, if attached.")
     created_at: datetime
 
 

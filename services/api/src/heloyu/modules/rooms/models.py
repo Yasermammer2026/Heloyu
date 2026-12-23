@@ -62,6 +62,7 @@ class RoomMember(Base):
     joined_at: Mapped[datetime] = created_at()
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     left_reason: Mapped[str | None] = mapped_column(String(16))
+    muted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # private to this member
 
 
 class CloseGrant(Base):

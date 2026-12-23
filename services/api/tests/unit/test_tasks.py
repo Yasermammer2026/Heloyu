@@ -46,3 +46,20 @@ def test_a_broker_failure_on_enqueue_is_left_to_the_sweep(monkeypatch: pytest.Mo
     user = uuid.uuid4()
     jobs.enqueue(user)
     assert sent == [(("enrichment.enrich",), {"args": [str(user)], "ignore_result": True, "retry": False})]
+
+
+def test_asking_to_be_introduced_asks_for_a_pass_now_and_a_broker_failure_waits_for_the_beat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from heloyu.modules.introductions import jobs
+
+    def down(*args: object, **kwargs: object) -> None:
+        raise ConnectionError("broker down")
+
+    monkeypatch.setattr(celery_app, "send_task", down)
+    jobs.enqueue_pass()  # no exception: the beat runs a pass every minute anyway
+    sent: list[tuple[object, ...]] = []
+    monkeypatch.setattr(celery_app, "send_task", lambda *args, **kwargs: sent.append((args, kwargs)))
+    jobs.enqueue_pass()
+    assert sent == [(("introductions.match",), {"ignore_result": True, "retry": False, "expires": 60})]
+    assert celery_app.conf.beat_schedule["introductions-match"]["schedule"] <= 60

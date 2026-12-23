@@ -67,13 +67,25 @@ def _in_scope(person: Person, other: Person) -> bool:
     return False
 
 
+def _test_people_fit(a: Person, b: Person, format: str) -> bool:
+    """Local test people (4.8) meet only the one account they were made for. Two of them may share a
+    circle with it (the circle must include that account, checked in `circles`), never a partnership.
+    Without `test_for` (always so in production) a fictional person meets nobody."""
+    if not (a.fictional or b.fictional):
+        return True
+    if a.fictional and b.fictional:
+        return format == "circle" and a.test_for is not None and a.test_for == b.test_for
+    real, test = (b, a) if a.fictional else (a, b)
+    return test.test_for is not None and test.test_for == real.id
+
+
 def why_not(a: Person, b: Person, format: str = "partner") -> str | None:
     """The first hard filter the pair fails for this format, or None when they may be introduced."""
     if a.id == b.id:
         return "self"
     if not (a.ready and b.ready):
         return "not_ready"
-    if a.fictional != b.fictional:
+    if not _test_people_fit(a, b, format):
         return "fictional"
     if a.paused or b.paused:
         return "paused"
