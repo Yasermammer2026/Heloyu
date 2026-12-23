@@ -22,7 +22,7 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                   |
 | 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                   |
 | 4.6 v1.2: shared context       | ✅     | CIR-09                                 | no new screen; Maestro not needed     |
-| 4.6 v1.2: partner break        | ⏳     | CIR-10                                 | not started                           |
+| 4.6 v1.2: partner break        | 🟡     | CIR-10                                 | criteria written; building            |
 | 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done             |
 | 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done |
 
@@ -442,9 +442,57 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
   Tier 1 run and passed alone (none touches changed code); watch them.
 - Not run for CIR-09: Maestro (no screen changed except one Settings line) and the release gate.
 
+## 4.6 v1.2: partner break (CIR-10)
+
+**What it is:** either partner may take a break («استراحة») from one partnership. The partnership and
+the room stay, the partner sees the break, and while either is on a break the partnership counts toward
+neither person's limit, so each may ask to meet someone new. It can repeat. The normal limit (active
+partnerships, neither on a break) stays at **1** (`PARTNER_LIMIT`); a cap on all partnerships plus an
+open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: either may meet someone new
+(the starter too), it repeats, the partner sees it. Everything else is proposed (see the report).
+
+**Criteria** (written before the code; tests in `tests/integration/test_partner_break.py` unless named):
+
+1. ⏳ `PUT /v1/rooms/{room_id}/break {on_break}`: each person starts and ends only their own break; the
+   partner can't end it; repeating changes nothing. Partner rooms only (a circle gets 409). Outsiders,
+   former members and members of a closed room get 404; a restricted account gets 403. Both may be on
+   a break; the partnership is active again when neither is. Audited without a reason.
+2. ⏳ While either is on a break the partnership counts toward neither person's limit, and each may be
+   introduced and matched, only after asking (nothing starts by itself), also when both are on a break.
+3. ⏳ A new partner introduction (offer and final yes) needs fewer active partnerships than the limit and
+   fewer partnerships in total than the cap; the total counts active ones, ones on a break and an open
+   partner introduction, and the final yes doesn't count its own introduction twice. Repeated breaks
+   allow a third partner and so on up to five; the sixth is refused, also for two requests at once
+   (separate connections) and when the cap is changed in settings. At the cap, asking is refused with
+   409 `partners_full`, and the app says so calmly without offering a search.
+4. ⏳ Without a break a second partner is refused.
+5. ⏳ Ending a break always works and nobody loses a partnership, also when either person already has
+   another partner, when an introduction is open, and at the same moment as a final yes (no deadlock:
+   one lock order, introduction → match requests → users → rooms). An open introduction stays valid
+   and may still become a partnership. Someone back at the limit gets no new introduction: their
+   waiting or paused partner request is closed.
+6. ⏳ A database guard: `room_members.holds_place` in the partial unique index. It is recomputed for
+   everyone affected on every change (break start and end, leave, end, block, deletion): each person's
+   earliest active partnership holds their place, all others don't. Matching counts real rows, not the
+   flag.
+7. ⏳ With two or more partnerships, leaving or ending one closes only that room. `POST
+/v1/me/partnership/end` takes an optional `room_id`; without it and with more than one partnership
+   it refuses with 409 `several_partnerships`.
+8. ⏳ Leave, block, report, mute, restriction and deletion work the same during a break; ending or
+   blocking clears the break. Neither break nor return changes `matching_paused`, mute or Close.
+9. ⏳ Reads (additive): `RoomOut`, `RoomListItemOut` and the matching state's room summaries carry
+   `on_break` and `partner_on_break`; the matching state lists every partner room (active first) and
+   `at_cap`. No response tells one partner about the other's other partners.
+10. ⏳ Privacy inventory, export, route policies, admin aggregates (rooms on a break, small groups hidden).
+11. ⏳ App, EN and AR: "Take a break" in Your call between mute and leave, its sheet; "You're on a break"
+    with "I'm back" and "Meet someone new"; "{name} is taking a break" with "Meet someone new"; Home and
+    Talk show up to five partners, active first and the ones on a break quieter below. No text says the
+    other may meet or has met someone new. The older Arabic «التعارف في استراحة» becomes «التعارف متوقّف
+    مؤقتًا الآن». Gallery states and Jest tests; Maestro flows written (run on the owner's word).
+
 ## Next
 
-1. **CIR-10, partner break** (update prompt §3): acceptance criteria first, then tests, then code.
+1. **CIR-10, partner break** (update prompt §3): in progress.
 2. Free memory on the PC, then the Phase 4 Maestro flows, the device visual review in English and
    Arabic, and `make release-gate`; then `docs/phase-4-report.md` with real results only.
 
