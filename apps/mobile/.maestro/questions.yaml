@@ -102,9 +102,21 @@ tags: [questions, smoke]
 - extendedWaitUntil:
     visible: 'Only you see this.'
     timeout: 20000
-- assertVisible: "Old films and my grandmother's village"
-- assertVisible: 'Family, Travel'
+# Answers are the person's own words, shown inside invisible direction isolates (FSI…PDI): match around them.
+- assertVisible: ".*Old films and my grandmother's village.*"
+- assertVisible: '.*Family, Travel.*'
+# The readiness note sits under the AI section, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: how-readiness
+    direction: DOWN
+    timeout: 15000
 - assertVisible: 'You’re ready for introductions.'
+- scrollUntilVisible:
+    element:
+      id: how-remove-enjoy_talking
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: how-remove-enjoy_talking
 - extendedWaitUntil:
@@ -113,7 +125,7 @@ tags: [questions, smoke]
 - tapOn:
     id: how-undo
 - extendedWaitUntil:
-    visible: "Old films and my grandmother's village"
+    visible: ".*Old films and my grandmother's village.*"
     timeout: 15000
 # 4.2: optional AI help from How we match you. Off by default; turning it on asks the same lilac question.
 - scrollUntilVisible:
@@ -147,8 +159,7 @@ tags: [questions, smoke]
     visible: 'Its suggestions are deleted at once. Your answers stay.'
     timeout: 15000
 - tapOn:
-    text: 'Turn off'
-    index: 1
+    id: ai-turn-off-dialog-confirm
 - extendedWaitUntil:
     visible: 'Off: we use your answers as they are.'
     timeout: 15000

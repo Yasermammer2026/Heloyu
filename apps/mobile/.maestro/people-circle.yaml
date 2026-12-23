@@ -91,8 +91,19 @@ tags: [people]
     timeout: 20000
 - assertVisible: 'حلقتك'
 - assertVisible: '3 أشخاص'
+# Below the opening question, whose length varies: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: room-next
+    direction: DOWN
+    timeout: 15000
 - assertVisible: 'الرسائل قادمة\. ستبقى غرفتكم هنا\.'
 # Leaving asks once; the circle carries on for the others.
+- scrollUntilVisible:
+    element:
+      id: room-shield
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: room-shield
 - tapOn:

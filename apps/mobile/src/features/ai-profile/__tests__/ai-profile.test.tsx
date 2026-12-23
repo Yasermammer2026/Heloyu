@@ -170,7 +170,7 @@ describe('suggestions in How we match you', () => {
     await fireEvent.press(await screen.findByTestId('ai-turn-off'));
     expect(screen.getByText('Its suggestions are deleted at once. Your answers stay.')).toBeOnTheScreen();
     expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
-    await fireEvent.press(within(screen.getByTestId('ai-turn-off-dialog')).getByText('Turn off'));
+    await fireEvent.press(screen.getByTestId('ai-turn-off-dialog-confirm'));
     await waitFor(() => expect(mocked.setAiProfileConsent).toHaveBeenCalledWith(false));
     expect(await screen.findByText('Off: we use your answers as they are.')).toBeOnTheScreen();
     expect(screen.queryByTestId('ai-group-topics')).toBeNull();

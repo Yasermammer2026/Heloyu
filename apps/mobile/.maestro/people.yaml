@@ -79,8 +79,19 @@ tags: [people]
       id: room-opening-question
     timeout: 20000
 - assertVisible: 'You and .*Omar.*'
+# Below the opening question, whose length varies: scroll to it, then back up to the shield.
+- scrollUntilVisible:
+    element:
+      id: room-next
+    direction: DOWN
+    timeout: 15000
 - assertVisible: 'Messages come next\. Your room will be here\.'
 # Mute is private and immediate.
+- scrollUntilVisible:
+    element:
+      id: room-shield
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: room-shield
 - extendedWaitUntil:
