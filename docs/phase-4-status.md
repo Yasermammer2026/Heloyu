@@ -21,7 +21,7 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 | 4.4 Partner introductions      | ✅     | MAT-01, MAT-02, MAT-07–10              | device flows passed                   |
 | 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                   |
 | 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                   |
-| 4.6 v1.2: shared context       | ⏳     | CIR-09                                 | criteria below                        |
+| 4.6 v1.2: shared context       | ✅     | CIR-09                                 | no new screen; Maestro not needed     |
 | 4.6 v1.2: partner break        | ⏳     | CIR-10                                 | not started                           |
 | 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done             |
 | 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done |
@@ -397,28 +397,52 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
 **Criteria** (written before the code; tests in `tests/integration/test_introductions.py`,
 `test_circles.py`, `test_room_context.py`, `tests/unit/matching/test_engine.py`, localization tests):
 
-1. ⏳ Introduction facts are recomputed from current data on every read and returned only while the viewer
+1. ✅ Introduction facts are recomputed from current data on every read and returned only while the viewer
    may still see the others. After a decline, expiry, block, leave or ended partnership, `facts` is empty.
    The stored snapshot `introductions.facts` is dropped (migration 0014, reversible).
-2. ⏳ A shared interest that either person removes disappears from the facts and the room context on the
+2. ✅ A shared interest that either person removes disappears from the facts and the room context on the
    next read, for both people.
-3. ⏳ `RoomOut.context` and `RoomListItemOut.context` (additive): room id, kind, language code, member ids
+3. ✅ `RoomOut.context` and `RoomListItemOut.context` (additive): room id, kind, language code, member ids
    with target language and level, interests that **all** current shown members chose, and safe match
    facts (partner: languages, interests, modes, times; circle: same language and interests only).
-4. ⏳ Never in the context: answers to the questions, "not sure" states, AI tags, scores, gender, country,
+4. ✅ Never in the context: answers to the questions, "not sure" states, AI tags, scores, gender, country,
    university, time zone, learning goal (motivation answers are private). A strict key allowlist test
    with marker text in private answers and AI tags.
-5. ⏳ A member counts only while shown to the viewer: a blocked (either way), restricted or deleted member's
+5. ✅ A member counts only while shown to the viewer: a blocked (either way), restricted or deleted member's
    interests are left out. Outsiders, former members, members of a closed room get 404; a restricted
    account gets 403.
-6. ⏳ Computed from PostgreSQL on every read, behind `_membership`; nothing stored or cached. The room list
+6. ✅ Computed from PostgreSQL on every read, behind `_membership`; nothing stored or cached. The room list
    loads every room's context in batches: the same number of queries for one room as for two.
-7. ⏳ A circle member joining or leaving changes the shared interests. Withdrawing AI consent changes
+7. ✅ A circle member joining or leaving changes the shared interests. Withdrawing AI consent changes
    nothing. The room id stays the same across mute, leave and refill.
-8. ⏳ Matching results are unchanged, matching makes no provider call and has no chat-derived input.
+8. ✅ Matching results are unchanged, matching makes no provider call and has no chat-derived input.
 9. ✅ No EN or AR text says that Spark is seen only by you: Settings say "Optional AI help" /
    «مساعدة اختيارية بالذكاء الاصطناعي» (a deliberate difference from Design V3 p. 27, recorded in
    `docs/design.md`). "Matching never reads chats" stays.
+
+**Review and tests (2026-12-23):**
+
+- A read-only review of the diff against the update prompt (sections 1, 2, 4 and 5) found that an
+  introduction still showed facts about a **restricted** partner while the room hid them. Fixed:
+  facts need the other person's account to be active, as in the room; the regression test failed
+  without the fix. It also asked for tests of a hidden partner, a circle with one visible member, a
+  member without an active learning language, deletion and restriction for introduction facts, and a
+  room list with two kinds of room. All added. An unreachable branch excluded from coverage was removed.
+- Not changed, on purpose: a forming circle's introduction still says "same language" while it names
+  nobody. It holds nothing about any person, and naming nobody until the circle opens is the 4.5 rule.
+- `BASE=4166d86 make test-changed` (before the review fixes): 10 steps passed; backend unit 381,
+  integration 506, api-client 37, localization 8, contract 3, mobile 530. Two backend tests
+  (`test_joining_records_permission_updating_keeps_it_and_leaving_withdraws_it`,
+  `test_the_worker_tasks_expire_offer_and_notify`) and, after the fixes,
+  `test_withdrawing_from_privacy_settings_deletes_the_suggestions` each failed once under parallel load in a
+  Tier 1 run and passed alone (none touches changed code); watch them.
+- Not run for CIR-09: Maestro (no screen changed except one Settings line) and the release gate.
+
+## Next
+
+1. **CIR-10, partner break** (update prompt §3): acceptance criteria first, then tests, then code.
+2. Free memory on the PC, then the Phase 4 Maestro flows, the device visual review in English and
+   Arabic, and `make release-gate`; then `docs/phase-4-report.md` with real results only.
 
 ## 4.8 Test people (local only)
 

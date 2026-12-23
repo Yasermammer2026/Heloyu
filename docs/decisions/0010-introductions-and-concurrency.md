@@ -88,7 +88,7 @@ two people who no longer fit.
     empty), and after someone removed a shared interest. CIR-09 says a stored reason is not permanent
     authorisation. `introduction_out` now:
     - returns facts only while the viewer may still see the others: an offered introduction the viewer is
-      still open in (and, for partners, the other person is still visible to them), or an accepted one
+      still open in (and, for partners, the other person is still visible to them and has an active account, as in the room), or an accepted one
       whose room is open with the viewer still in it;
     - recomputes them from current data with the same `shared_facts` that matching uses, so a fact that is
       no longer shared disappears on the next read, for both people. A circle introduction says only

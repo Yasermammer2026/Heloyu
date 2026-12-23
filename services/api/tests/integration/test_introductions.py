@@ -29,6 +29,7 @@ from heloyu.core.config import Settings, get_settings
 from heloyu.infrastructure.email import SmtpSender
 from heloyu.infrastructure.models import utcnow
 from heloyu.integrations.auth_provider import get_auth_provider
+from heloyu.modules.accounts.models import User
 from heloyu.modules.introductions import notices, service
 from heloyu.modules.introductions.models import Introduction, MatchRequest, PairExclusion
 from heloyu.modules.introductions.models import IntroductionParticipant as Participant
@@ -36,6 +37,8 @@ from heloyu.modules.introductions.relationships import Relationships
 from heloyu.modules.matching import service as matching_service
 from heloyu.modules.profiles.models import Preferences, UserSettings
 from heloyu.modules.rooms.models import CloseGrant, Room, RoomMember
+from heloyu.modules.safety import service as safety
+from heloyu.modules.safety.models import ReportCategory
 from heloyu.modules.switches.models import FeatureSwitch
 from tests.integration.test_matching import matchable, uid
 from tests.integration.test_photos import jpeg, upload
@@ -1398,7 +1401,9 @@ async def test_partners_keep_their_facts_while_the_room_is_open(
         assert ("interest", "food") in await facts_seen(api, who, introduction_id)
 
 
-@pytest.mark.parametrize("ending", ["decline", "expiry", "block", "blocked_by", "end", "leave"])
+@pytest.mark.parametrize(
+    "ending", ["decline", "expiry", "block", "blocked_by", "end", "leave", "deleted", "restricted"]
+)
 async def test_facts_are_gone_once_the_relationship_ends(
     api: AsyncClient,
     sessions: async_sessionmaker[AsyncSession],
@@ -1422,6 +1427,25 @@ async def test_facts_are_gone_once_the_relationship_ends(
             assert left.status_code == 204
     elif ending == "decline":
         assert (await answer(api, omar, introduction_id, "decline")).status_code == 200
+    elif ending == "deleted":
+        async with sessions() as db:
+            await service.on_deletion(db, uid(omar))
+            await db.commit()
+        assert await facts_seen(api, lina, introduction_id) == []
+        return  # Omar is leaving Heloyu: only Lina still reads it
+    elif ending == "restricted":  # an accepted partner, then restricted: the room hides them, so do the facts
+        await answer(api, lina, introduction_id, "accept")
+        await answer(api, omar, introduction_id, "accept")
+        assert await facts_seen(api, lina, introduction_id) != []
+        async with sessions() as db:
+            user = await db.get(User, uid(omar))
+            assert user is not None
+            await safety.restrict(
+                db, user, reason=ReportCategory.HARASSMENT, message=None, ends_at=None, staff_id=None
+            )
+            await db.commit()
+        assert await facts_seen(api, lina, introduction_id) == []
+        return
     elif ending in ("block", "blocked_by"):
         blocker, blocked = (lina, omar) if ending == "block" else (omar, lina)
         response = await api.post("/v1/blocks", json={"user_id": str(uid(blocked))}, headers=bearer(blocker))

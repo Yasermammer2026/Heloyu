@@ -26,6 +26,7 @@ from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts.models import ConsentKind, ConsentRecord, User
 from heloyu.modules.enrichment.models import ProfileEnrichment
 from heloyu.modules.introductions import circles, service
+from heloyu.modules.profiles.models import UserLanguage
 from heloyu.modules.questions.models import ProfileAnswer
 from heloyu.modules.rooms import service as rooms
 from heloyu.modules.rooms.context import shared_contexts
@@ -342,3 +343,110 @@ async def test_the_contexts_of_many_rooms_take_the_same_queries_as_one(
         with counting(engine) as many:
             assert set(await shared_contexts(db, uid(lina), both)) == {partner_id, circle_id}
     assert len(single) == len(many)
+
+
+async def restrict(engine: AsyncEngine, who: Person) -> None:
+    async with AsyncSession(engine) as db:
+        user = await db.get(User, uid(who))
+        assert user is not None
+        await safety.restrict(
+            db, user, reason=ReportCategory.HARASSMENT, message=None, ends_at=None, staff_id=None
+        )
+        await db.commit()
+
+
+@pytest.mark.parametrize("change", ["restricted", "blocks", "blocked_by"])
+async def test_a_hidden_partner_leaves_only_the_viewer_and_no_facts(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+    change: str,
+) -> None:
+    lina, omar, room_id = await partner_room(api, sessions, redis, test_settings, ["food"], ["food"])
+    if change == "restricted":
+        await restrict(engine, omar)
+    else:  # a block row while both are still members (the real block closes the room; defence in depth)
+        async with AsyncSession(engine) as db:
+            blocker, blocked = (lina, omar) if change == "blocks" else (omar, lina)
+            db.add(Block(blocker_id=uid(blocker), blocked_id=uid(blocked)))
+            await db.commit()
+    found = await context(api, lina, room_id)
+    assert ids(found) == {str(uid(lina))}
+    assert (found["shared_interests"], found["facts"]) == ([], [])
+
+
+async def test_a_circle_with_one_member_left_to_see_shares_nothing(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    (first, second, third), room_id = await circle(
+        api, engine, sessions, redis, test_settings, [["food", "music"], ["food", "music"], ["food", "music"]]
+    )
+    await restrict(engine, second)
+    await restrict(engine, third)
+    found = await context(api, first, room_id)
+    assert ids(found) == {str(uid(first))}
+    assert (found["shared_interests"], found["facts"]) == ([], [])  # never one person's own interests
+
+
+async def test_a_member_without_an_active_learning_language_has_no_level_and_no_language_facts(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    lina, omar, room_id = await partner_room(api, sessions, redis, test_settings, ["food"], ["food"])
+    async with AsyncSession(engine) as db:
+        await db.execute(
+            update(UserLanguage).where(UserLanguage.user_id == uid(omar)).values(is_active=False)
+        )
+        await db.commit()
+    found = await context(api, lina, room_id)
+    learning = {member["user_id"]: member["learning"] for member in found["members"]}
+    assert learning[str(uid(omar))] is None
+    assert found["shared_interests"] == ["food"]
+    assert found["facts"] == []  # no language to compare, so no partner facts at all
+
+
+async def test_the_room_list_gives_each_room_its_own_context(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    lina, omar, partner_id = await partner_room(
+        api, sessions, redis, test_settings, ["food", "music"], ["food", "music"]
+    )
+    assert (await api.post("/v1/me/matching/circle/start", headers=bearer(lina))).status_code == 200
+    others = []
+    for chosen in (["food"], ["food", "music"]):
+        who = await matchable(api, learns="ar", speaks=("en",), interests=chosen)
+        assert (await api.post("/v1/me/matching/circle/start", headers=bearer(who))).status_code == 200
+        others.append(who)
+    await only_these_wait(sessions, lina, *others)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    introduction_id = await circle_of(engine, lina)
+    assert introduction_id is not None
+    for who in (lina, *others):
+        assert (await say(api, who, introduction_id)).status_code == 200
+    circle_id = uuid.UUID((await state(api, lina, "circle"))["room"]["id"])
+
+    listed = {
+        item["id"]: item["context"] for item in (await api.get("/v1/rooms", headers=bearer(lina))).json()
+    }
+    partner, group = listed[str(partner_id)], listed[str(circle_id)]
+    assert (partner["room_id"], partner["kind"]) == (str(partner_id), "partner")
+    assert ids(partner) == {str(uid(lina)), str(uid(omar))}
+    assert partner["shared_interests"] == ["food", "music"]
+    assert partner["facts"][0] == {"kind": "each_others_language", "value": None}
+    assert (group["room_id"], group["kind"]) == (str(circle_id), "circle")
+    assert ids(group) == {str(uid(who)) for who in (lina, *others)}
+    assert group["shared_interests"] == ["food"]
+    assert group["facts"] == [{"kind": "same_language", "value": None}, {"kind": "interest", "value": "food"}]

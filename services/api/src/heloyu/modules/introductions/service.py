@@ -959,8 +959,9 @@ async def _facts(
     if len(people) != 1:  # the other person is no longer someone the viewer may see
         return []
     other = people[0].user_id
-    if introduction.state == "accepted" and not await _still_member(session, room_id, other):
-        return []  # pragma: no cover - a partner leaving closes the room for both
+    owner = await session.get(User, other)
+    if owner is None or owner.status != AccountStatus.ACTIVE:  # restricted or leaving: as in the room
+        return []
     loaded = await matching.load_people(session, [me.user_id, other], now)
     if me.user_id not in loaded or other not in loaded:
         return []
