@@ -468,3 +468,4 @@ development. Unit and integration runs stay on the lighter stack.
   was not overridden. Not run, therefore: `people`, `people-not-now`, `people-circle`, and the updated
   `foundation`, `auth-email`, `auth-arabic`, `onboarding`, `campus`, `profile`, `questions`, `safety`
   and `journey` flows (their home-screen steps changed), plus the §5.7 visual review on the device.
+- One device attempt did get through the preflight (3,353 MiB free at 03:56 UTC). All three People flows stopped at their first step: the ready-account script asked to be introduced with a body-less POST, which Maestro's HTTP client refuses. Fixed in `6e38428`. The rerun was refused again (2,011 MiB free), and the memory stayed between 640 and 2,600 MiB for the next 15 minutes, so the flows themselves are still unverified.

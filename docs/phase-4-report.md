@@ -82,6 +82,10 @@ I did not run `make test-people` on your development data, as the brief asked.
   (`/people-states`) exists and is tested in Jest.
 - **The OpenAI evaluation.** There is no `OPENAI_API_KEY`.
 
+**One device attempt** got through the preflight: all three People flows stopped at their first step, because a
+helper script sent a POST with no body, which Maestro refuses. That is fixed (`6e38428`), but the rerun was refused
+for memory again, so the flows themselves are still unverified.
+
 **To free memory for the device run**, do one of these, then run `make test-mobile-e2e` and `make release-gate`:
 
 - close Chrome (about 1 GB), the ChatGPT app (about 0.7 GB) and spare VS Code windows (about 1.5 GB in total);
