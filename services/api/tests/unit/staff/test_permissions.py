@@ -1,4 +1,4 @@
-"""The approved staff RBAC matrix (2026-12-19), exactly."""
+"""The approved staff RBAC matrix (2026-12-19; Phase 4 adds the pause switches for operations), exactly."""
 
 import pytest
 
@@ -9,7 +9,7 @@ P = Permission
 APPROVED = {
     StaffRole.SUPPORT: {P.OVERVIEW, P.ACCOUNTS, P.SUPPORT},
     StaffRole.MODERATOR: {P.OVERVIEW, P.ACCOUNTS, P.SAFETY},
-    StaffRole.OPERATIONS: {P.OVERVIEW, P.CATALOGUE},
+    StaffRole.OPERATIONS: {P.OVERVIEW, P.CATALOGUE, P.SWITCHES},
     StaffRole.ADMINISTRATOR: set(Permission),
 }
 
@@ -31,6 +31,11 @@ def test_only_administrators_manage_staff_and_read_the_audit_log() -> None:
         expected = role == StaffRole.ADMINISTRATOR
         assert allowed(role, P.STAFF) is expected
         assert allowed(role, P.AUDIT) is expected
+
+
+def test_only_operations_and_administrators_pause_matching_or_ai_help() -> None:
+    for role in StaffRole:
+        assert allowed(role, P.SWITCHES) is (role in (StaffRole.OPERATIONS, StaffRole.ADMINISTRATOR))
 
 
 def test_an_unknown_role_has_no_permissions() -> None:

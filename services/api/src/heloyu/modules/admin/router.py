@@ -7,14 +7,16 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.config import Settings, get_settings
 from heloyu.core.errors import ErrorResponse
+from heloyu.infrastructure.cache import get_redis
 from heloyu.infrastructure.db import get_session, get_sessionmaker
 from heloyu.infrastructure.email import OutgoingEmail, deliver, sender_for
 from heloyu.integrations.auth_provider import GoTrueClient, get_auth_provider
-from heloyu.modules.admin import service
+from heloyu.modules.admin import matching, service
 from heloyu.modules.admin.schemas import (
     AdminAccountOut,
     AppealAdminOut,
@@ -26,10 +28,14 @@ from heloyu.modules.admin.schemas import (
     InviteIn,
     LanguageAdminOut,
     LanguageUpdateIn,
+    MatchingOverviewOut,
     RestrictIn,
     StatsOut,
     SupportAdminOut,
     SupportUpdateIn,
+    SwitchIn,
+    SwitchName,
+    SwitchOut,
     UniversityAdminOut,
     UniversityIn,
     UniversityUpdateIn,
@@ -52,12 +58,30 @@ Safety = Annotated[StaffPrincipal, Depends(require(Permission.SAFETY))]
 Support = Annotated[StaffPrincipal, Depends(require(Permission.SUPPORT))]
 Catalogue = Annotated[StaffPrincipal, Depends(require(Permission.CATALOGUE))]
 Audit = Annotated[StaffPrincipal, Depends(require(Permission.AUDIT))]
+Switches = Annotated[StaffPrincipal, Depends(require(Permission.SWITCHES))]
+RedisClient = Annotated[Redis, Depends(get_redis)]
 
 
 @router.get("/stats")
 async def stats(_: Overview, session: Session) -> StatsOut:
     """Aggregate counts only; no person is identifiable from them."""
     return await service.stats(session)
+
+
+@router.get("/matching")
+async def matching_overview(
+    _: Overview, session: Session, redis: RedisClient, settings: Annotated[Settings, Depends(get_settings)]
+) -> MatchingOverviewOut:
+    """How matching is going, in aggregates only: small groups hidden, fictional people left out."""
+    return await matching.overview(session, redis, settings)
+
+
+@router.put("/switches/{name}")
+async def set_switch(
+    name: SwitchName, data: SwitchIn, principal: Switches, session: Session
+) -> list[SwitchOut]:
+    """Pause or resume matching or AI help for everyone, at once (audited)."""
+    return await matching.set_switch(session, name, data, principal.member)
 
 
 @router.get("/accounts/lookup")

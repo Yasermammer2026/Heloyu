@@ -8701,6 +8701,212 @@
         }
       }
     },
+    "/admin/v1/matching": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Matching Overview",
+        "description": "How matching is going, in aggregates only: small groups hidden, fictional people left out.",
+        "operationId": "matching_overview_admin_v1_matching_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOverviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/switches/{name}": {
+      "put": {
+        "tags": ["admin"],
+        "summary": "Set Switch",
+        "description": "Pause or resume matching or AI help for everyone, at once (audited).",
+        "operationId": "set_switch_admin_v1_switches__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["ai_profile", "matching"],
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwitchOut"
+                  },
+                  "title": "Response Set Switch Admin V1 Switches  Name  Put"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/admin/v1/accounts/lookup": {
       "get": {
         "tags": ["admin"],
@@ -10949,6 +11155,89 @@
         "required": ["consent", "available", "state", "suggestions", "removed"],
         "title": "AiProfileOut"
       },
+      "AiUsageOut": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["off", "fake", "openai"],
+            "title": "Provider"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "calls_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Today",
+            "description": "Provider calls today (UTC); null if Redis is unavailable."
+          },
+          "daily_cap": {
+            "type": "integer",
+            "title": "Daily Cap"
+          },
+          "errors_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors Today",
+            "description": "Failed attempts today (UTC); null if Redis is unavailable."
+          },
+          "tokens_in_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens In Today"
+          },
+          "tokens_out_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Out Today"
+          },
+          "by_state": {
+            "items": {
+              "$ref": "#/components/schemas/GroupCountOut"
+            },
+            "type": "array",
+            "title": "By State",
+            "description": "AI profile jobs by state."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "paused",
+          "calls_today",
+          "daily_cap",
+          "errors_today",
+          "tokens_in_today",
+          "tokens_out_today",
+          "by_state"
+        ],
+        "title": "AiUsageOut"
+      },
       "AnswerIn": {
         "properties": {
           "state": {
@@ -11673,6 +11962,58 @@
         "required": ["id", "subject_id", "status", "severity", "reports", "opened_at", "updated_at"],
         "title": "CaseSummaryOut"
       },
+      "CirclesOut": {
+        "properties": {
+          "open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "full": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full"
+          },
+          "seats_filled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Filled"
+          },
+          "seats_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Total",
+            "description": "Shown only when the seats filled are shown."
+          }
+        },
+        "type": "object",
+        "required": ["open", "full", "seats_filled", "seats_total"],
+        "title": "CirclesOut"
+      },
       "CloseIn": {
         "properties": {
           "close": {
@@ -12066,6 +12407,66 @@
         "required": ["email", "device_binding"],
         "title": "ForgotPasswordIn"
       },
+      "FormatQueueOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Format"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting",
+            "description": "People waiting; null when 1 to 4."
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused",
+            "description": "People who paused (or were paused after two expiries); null when 1 to 4."
+          },
+          "median_wait_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Wait Hours",
+            "description": "Only with at least five people waiting."
+          },
+          "p90_wait_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Wait Hours",
+            "description": "Only with at least five people waiting."
+          }
+        },
+        "type": "object",
+        "required": ["format", "waiting", "paused", "median_wait_hours", "p90_wait_hours"],
+        "title": "FormatQueueOut"
+      },
       "FormatStateOut": {
         "properties": {
           "format": {
@@ -12154,6 +12555,29 @@
           "room"
         ],
         "title": "FormatStateOut"
+      },
+      "GroupCountOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "Null when 1 to 4 people: small groups are hidden."
+          }
+        },
+        "type": "object",
+        "required": ["key", "count"],
+        "title": "GroupCountOut"
       },
       "Health": {
         "properties": {
@@ -12766,6 +13190,71 @@
         "required": ["available", "ready", "formats"],
         "title": "MatchingOut"
       },
+      "MatchingOverviewOut": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "matching_enabled": {
+            "type": "boolean",
+            "title": "Matching Enabled",
+            "description": "The server setting (on in development and test, off in production)."
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/FormatQueueOut"
+            },
+            "type": "array",
+            "title": "Queue"
+          },
+          "introductions_7d": {
+            "items": {
+              "$ref": "#/components/schemas/GroupCountOut"
+            },
+            "type": "array",
+            "title": "Introductions 7D",
+            "description": "Introductions made in the last 7 days, as 'format.state'."
+          },
+          "partners_open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partners Open"
+          },
+          "circles": {
+            "$ref": "#/components/schemas/CirclesOut"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AiUsageOut"
+          },
+          "switches": {
+            "items": {
+              "$ref": "#/components/schemas/SwitchOut"
+            },
+            "type": "array",
+            "title": "Switches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "matching_enabled",
+          "queue",
+          "introductions_7d",
+          "partners_open",
+          "circles",
+          "ai",
+          "switches"
+        ],
+        "title": "MatchingOverviewOut"
+      },
       "MatchingStatus": {
         "type": "string",
         "enum": ["open", "waitlist", "closed"],
@@ -13023,7 +13512,7 @@
       },
       "Permission": {
         "type": "string",
-        "enum": ["overview", "accounts", "support", "safety", "catalogue", "staff", "audit"],
+        "enum": ["overview", "accounts", "support", "safety", "catalogue", "staff", "audit", "switches"],
         "title": "Permission"
       },
       "PersonLineOut": {
@@ -14745,6 +15234,58 @@
         "type": "object",
         "required": ["status"],
         "title": "SupportUpdateIn"
+      },
+      "SwitchIn": {
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Kept in the audit log."
+          }
+        },
+        "type": "object",
+        "required": ["paused"],
+        "title": "SwitchIn"
+      },
+      "SwitchOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["ai_profile", "matching"],
+            "title": "Name"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": ["name", "paused", "updated_at"],
+        "title": "SwitchOut"
       },
       "TargetIn": {
         "properties": {

@@ -14,7 +14,7 @@ import json
 import logging
 import uuid
 import zipfile
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -387,6 +387,36 @@ async def test_a_worker_that_died_mid_call_is_picked_up_after_its_lease(
 
 
 # --- caps, the setting and the pause switch -------------------------------------------------------
+async def today(redis: Redis, name: str) -> int:
+    value = await redis.get(f"ai_profile:{name}:{datetime.now(UTC).strftime('%Y%m%d')}")
+    return int(value or 0)
+
+
+async def test_usage_is_counted_for_staff_tokens_on_success_and_failures_otherwise(
+    api: AsyncClient,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    roomy: Settings,
+    queued: list[uuid.UUID],
+) -> None:
+    before = {name: await today(redis, name) for name in ("tokens_in", "tokens_out", "errors")}
+    session = await ready_person(api, queued)
+    assert await enrichment.run(sessions, redis, Counting(), roomy, uid(session)) == "ok"
+    assert await today(redis, "tokens_in") > before["tokens_in"]
+    assert await today(redis, "tokens_out") == before["tokens_out"] + 40  # the fake's output tokens
+    assert await today(redis, "errors") == before["errors"]
+
+    failing = await onboarded(api)
+    await answer_all(api, failing)
+    revision = answers_of(await read(api, failing))["about_you"]["revision"]
+    await put(
+        api, failing, "about_you", {"state": "answered", "text": "food [fake:unavailable]"}, revision=revision
+    )
+    await consent(api, failing)
+    assert await enrichment.run(sessions, redis, Counting(), roomy, uid(failing)) == "unavailable"
+    assert await today(redis, "errors") == before["errors"] + 1
+
+
 async def test_the_per_person_daily_cap_stops_calls(
     api: AsyncClient,
     sessions: async_sessionmaker[AsyncSession],

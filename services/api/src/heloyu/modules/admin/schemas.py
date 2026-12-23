@@ -186,3 +186,66 @@ class AuditEventOut(BaseModel):
     subject_type: str | None
     subject_id: uuid.UUID | None
     details: dict[str, Any]
+
+
+# --- matching overview and pause switches (Phase 4.7) ------------------------------------------------
+SwitchName = Literal["ai_profile", "matching"]
+
+
+class GroupCountOut(BaseModel):
+    key: str
+    count: int | None = Field(description="Null when 1 to 4 people: small groups are hidden.")
+
+
+class FormatQueueOut(BaseModel):
+    format: Literal["partner", "circle"]
+    waiting: int | None = Field(description="People waiting; null when 1 to 4.")
+    paused: int | None = Field(
+        description="People who paused (or were paused after two expiries); null when 1 to 4."
+    )
+    median_wait_hours: float | None = Field(description="Only with at least five people waiting.")
+    p90_wait_hours: float | None = Field(description="Only with at least five people waiting.")
+
+
+class CirclesOut(BaseModel):
+    open: int | None
+    full: int | None
+    seats_filled: int | None
+    seats_total: int | None = Field(description="Shown only when the seats filled are shown.")
+
+
+class AiUsageOut(BaseModel):
+    provider: Literal["off", "fake", "openai"]
+    paused: bool
+    calls_today: int | None = Field(description="Provider calls today (UTC); null if Redis is unavailable.")
+    daily_cap: int
+    errors_today: int | None = Field(description="Failed attempts today (UTC); null if Redis is unavailable.")
+    tokens_in_today: int | None
+    tokens_out_today: int | None
+    by_state: list[GroupCountOut] = Field(description="AI profile jobs by state.")
+
+
+class SwitchOut(BaseModel):
+    name: SwitchName
+    paused: bool
+    updated_at: datetime | None
+
+
+class SwitchIn(BaseModel):
+    paused: bool
+    reason: str | None = Field(default=None, max_length=200, description="Kept in the audit log.")
+
+
+class MatchingOverviewOut(BaseModel):
+    generated_at: datetime
+    matching_enabled: bool = Field(
+        description="The server setting (on in development and test, off in production)."
+    )
+    queue: list[FormatQueueOut]
+    introductions_7d: list[GroupCountOut] = Field(
+        description="Introductions made in the last 7 days, as 'format.state'."
+    )
+    partners_open: int | None
+    circles: CirclesOut
+    ai: AiUsageOut
+    switches: list[SwitchOut]

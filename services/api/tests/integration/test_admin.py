@@ -24,6 +24,8 @@ NOBODY = str(uuid.uuid4())
 # (method, path, body, permission)
 ROUTES: list[tuple[str, str, dict[str, Any] | None, str]] = [
     ("GET", "/admin/v1/stats", None, "overview"),
+    ("GET", "/admin/v1/matching", None, "overview"),
+    ("PUT", "/admin/v1/switches/ai_profile", {"paused": False}, "switches"),
     ("GET", f"/admin/v1/accounts/lookup?id={NOBODY}", None, "accounts"),
     ("GET", "/admin/v1/cases", None, "safety"),
     ("GET", f"/admin/v1/cases/{NOBODY}", None, "safety"),
@@ -46,8 +48,17 @@ ROUTES: list[tuple[str, str, dict[str, Any] | None, str]] = [
 MATRIX = {
     StaffRole.SUPPORT: {"overview", "accounts", "support"},
     StaffRole.MODERATOR: {"overview", "accounts", "safety"},
-    StaffRole.OPERATIONS: {"overview", "catalogue"},
-    StaffRole.ADMINISTRATOR: {"overview", "accounts", "support", "safety", "catalogue", "audit", "staff"},
+    StaffRole.OPERATIONS: {"overview", "catalogue", "switches"},
+    StaffRole.ADMINISTRATOR: {
+        "overview",
+        "accounts",
+        "support",
+        "safety",
+        "catalogue",
+        "audit",
+        "staff",
+        "switches",
+    },
 }
 SENSITIVE_KEYS = {
     "date_of_birth",

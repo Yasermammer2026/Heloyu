@@ -169,3 +169,66 @@ test('every method reaches its documented path', async () => {
     ],
   );
 });
+
+const OVERVIEW = {
+  generated_at: '2026-12-23T09:00:00Z',
+  matching_enabled: true,
+  queue: [
+    { format: 'partner', waiting: 12, paused: null, median_wait_hours: 3.5, p90_wait_hours: 20 },
+    { format: 'circle', waiting: null, paused: 0, median_wait_hours: null, p90_wait_hours: null },
+  ],
+  introductions_7d: [{ key: 'partner.accepted', count: 6 }],
+  partners_open: null,
+  circles: { open: 0, full: 0, seats_filled: 0, seats_total: 0 },
+  ai: {
+    provider: 'fake',
+    paused: false,
+    calls_today: 3,
+    daily_cap: 500,
+    errors_today: 0,
+    tokens_in_today: 120,
+    tokens_out_today: 120,
+    by_state: [],
+  },
+  switches: [
+    { name: 'matching', paused: false, updated_at: null },
+    { name: 'ai_profile', paused: true, updated_at: '2026-12-23T08:00:00Z' },
+  ],
+};
+
+test('the matching overview keeps hidden small groups as null', async () => {
+  const client = createAdminClient({ baseUrl: 'http://api', accessToken: 'tok', fetch: fake(200, OVERVIEW) });
+  const overview = await client.matching();
+  assert.equal(overview.queue[1]?.waiting, null);
+  assert.equal(overview.partners_open, null);
+  assert.equal(overview.switches[1]?.paused, true);
+});
+
+test('a switch is set with PUT on its name, with the reason; every switch comes back', async () => {
+  const seen: Seen[] = [];
+  const switched = [
+    { name: 'matching', paused: false, updated_at: null },
+    { name: 'ai_profile', paused: true, updated_at: '2026-12-23T09:00:00Z' },
+  ];
+  const client = createAdminClient({
+    baseUrl: 'http://api',
+    accessToken: 'tok',
+    fetch: fake(200, switched, seen),
+  });
+  const result = await client.setSwitch('ai_profile', { paused: true, reason: 'Provider incident' });
+  assert.equal(result.find((item) => item.name === 'ai_profile')?.paused, true);
+  assert.equal(seen[0]?.method, 'PUT');
+  assert.equal(seen[0]?.url, 'http://api/admin/v1/switches/ai_profile');
+  assert.deepEqual(seen[0]?.body, { paused: true, reason: 'Provider incident' });
+});
+
+test('a forbidden switch change surfaces the API error code', async () => {
+  const denied = { error: { code: 'missing_permission', message: 'No.', request_id: 'r1' } };
+  const client = createAdminClient({ baseUrl: 'http://api', accessToken: 'tok', fetch: fake(403, denied) });
+  await assert.rejects(client.setSwitch('matching', { paused: true }), (error: unknown) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 403);
+    assert.equal(error.code, 'missing_permission');
+    return true;
+  });
+});

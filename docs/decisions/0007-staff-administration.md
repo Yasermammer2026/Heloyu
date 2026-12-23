@@ -40,6 +40,12 @@ be enough, each role must see only what it needs, and no staff screen may show w
    | catalogue: languages, waiting lists, universities, invites | –       | –         | ✓          | ✓             |
    | staff management                                           | –       | –         | –          | ✓             |
    | audit log                                                  | –       | –         | –          | ✓             |
+   | switches: pause matching or AI help (Phase 4, proposed)    | –       | –         | ✓          | ✓             |
+
+   Phase 4 added the last row (brief: "audited pause switches", "the role matrix extended"). It is a proposal
+   awaiting the product owner: operations already own the catalogue, which opens and closes matching per
+   language. Every change is audited as `switch.changed` with the old and new state and the reason. The
+   matching overview needs only `overview`: it holds aggregates, with groups of 1 to 4 people hidden.
 
    Nobody changes their own role or status or resets their own TOTP. Appeals are decided by someone other
    than the moderator who restricted the account.

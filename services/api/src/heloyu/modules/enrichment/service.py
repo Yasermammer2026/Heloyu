@@ -225,6 +225,26 @@ async def _within_caps(redis: Redis, settings: Settings, user_id: uuid.UUID) -> 
     return all(count <= limit for count, limit in zip(counts, limits, strict=True))
 
 
+async def _tally(redis: Redis, status: str, result: Any) -> None:
+    """Today's usage for the staff overview: tokens on success, a failed attempt otherwise. Counts only,
+    never content; best effort (a Redis outage loses a count, nothing else)."""
+    day = datetime.now(UTC).strftime("%Y%m%d")
+    counts = (
+        {
+            f"ai_profile:tokens_in:{day}": result.input_tokens,
+            f"ai_profile:tokens_out:{day}": result.output_tokens,
+        }
+        if status == "ok"
+        else {f"ai_profile:errors:{day}": 1}
+    )
+    try:
+        for key, amount in counts.items():
+            await redis.incrby(key, int(amount))
+            await redis.expire(key, 2 * 86400)
+    except RedisError:
+        logger.warning("ai_profile usage count unavailable")
+
+
 # --- the job ----------------------------------------------------------------------------------------
 async def _still_wanted(session: AsyncSession, user: User | None, row: ProfileEnrichment | None) -> bool:
     return (
@@ -279,6 +299,7 @@ async def run(
         status = "unavailable"
     except InvalidOutputError:
         status = "invalid"
+    await _tally(redis, status, result)
 
     async with sessions() as session:
         row = await session.get(ProfileEnrichment, user_id, with_for_update=True)

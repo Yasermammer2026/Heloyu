@@ -18,6 +18,7 @@ export const permissionSchema = z.enum([
   'catalogue',
   'staff',
   'audit',
+  'switches',
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
@@ -199,6 +200,51 @@ export const auditEventSchema = z.object({
 });
 export type AuditEvent = z.infer<typeof auditEventSchema>;
 
+/** Phase 4 matching overview: aggregates only. A null count means 1 to 4 people, hidden on purpose. */
+const hiddenCount = z.number().nullable();
+const groupCountSchema = z.object({ key: z.string(), count: hiddenCount });
+export const switchNameSchema = z.enum(['matching', 'ai_profile']);
+export type SwitchName = z.infer<typeof switchNameSchema>;
+export const switchSchema = z.object({
+  name: switchNameSchema,
+  paused: z.boolean(),
+  updated_at: z.string().nullable(),
+});
+export type Switch = z.infer<typeof switchSchema>;
+export const matchingOverviewSchema = z.object({
+  generated_at: z.string(),
+  matching_enabled: z.boolean(),
+  queue: z.array(
+    z.object({
+      format: z.enum(['partner', 'circle']),
+      waiting: hiddenCount,
+      paused: hiddenCount,
+      median_wait_hours: z.number().nullable(),
+      p90_wait_hours: z.number().nullable(),
+    }),
+  ),
+  introductions_7d: z.array(groupCountSchema),
+  partners_open: hiddenCount,
+  circles: z.object({
+    open: hiddenCount,
+    full: hiddenCount,
+    seats_filled: hiddenCount,
+    seats_total: hiddenCount,
+  }),
+  ai: z.object({
+    provider: z.enum(['off', 'fake', 'openai']),
+    paused: z.boolean(),
+    calls_today: z.number().nullable(),
+    daily_cap: z.number(),
+    errors_today: z.number().nullable(),
+    tokens_in_today: z.number().nullable(),
+    tokens_out_today: z.number().nullable(),
+    by_state: z.array(groupCountSchema),
+  }),
+  switches: z.array(switchSchema),
+});
+export type MatchingOverview = z.infer<typeof matchingOverviewSchema>;
+
 const accepted = z.object({ status: z.literal('accepted') });
 
 /** Every admin path, with its success status and response schema. Checked in contract.test.ts. */
@@ -217,6 +263,13 @@ export const adminEndpoints = {
   setPassword: { method: 'post', path: '/admin/v1/auth/password/set', status: 204, response: null },
   me: { method: 'get', path: '/admin/v1/me', status: 200, response: staffMeSchema },
   stats: { method: 'get', path: '/admin/v1/stats', status: 200, response: statsSchema },
+  matching: { method: 'get', path: '/admin/v1/matching', status: 200, response: matchingOverviewSchema },
+  setSwitch: {
+    method: 'put',
+    path: '/admin/v1/switches/{name}',
+    status: 200,
+    response: z.array(switchSchema),
+  },
   findAccount: {
     method: 'get',
     path: '/admin/v1/accounts/lookup',
@@ -306,7 +359,7 @@ export const adminEndpoints = {
   resetMfa: { method: 'post', path: '/admin/v1/staff/{member_id}/reset-mfa', status: 204, response: null },
 } as const;
 
-type Method = 'get' | 'post' | 'patch';
+type Method = 'get' | 'post' | 'patch' | 'put';
 
 export interface AdminClientOptions {
   baseUrl: string;
@@ -384,6 +437,9 @@ export function createAdminClient({
       call<undefined>('post', e.setPassword.path, null, { body }),
     me: () => call('get', e.me.path, staffMeSchema),
     stats: () => call('get', e.stats.path, statsSchema),
+    matching: () => call('get', e.matching.path, matchingOverviewSchema),
+    setSwitch: (name: SwitchName, body: { paused: boolean; reason?: string | null }) =>
+      call('put', at(e.setSwitch.path, 'name', name), e.setSwitch.response, { body }),
     findAccount: (query: { email?: string | undefined; id?: string | undefined }) =>
       call('get', e.findAccount.path, adminAccountSchema, { query }),
     cases: (status?: CaseStatus) => call('get', e.cases.path, e.cases.response, { query: { status } }),
