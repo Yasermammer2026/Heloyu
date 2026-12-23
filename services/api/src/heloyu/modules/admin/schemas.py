@@ -246,6 +246,9 @@ class MatchingOverviewOut(BaseModel):
         description="Introductions made in the last 7 days, as 'format.state'."
     )
     partners_open: int | None
+    partners_on_break: int | None = Field(
+        description="Open partner rooms where someone is taking a break (CIR-10)."
+    )
     circles: CirclesOut
     ai: AiUsageOut
     switches: list[SwitchOut]

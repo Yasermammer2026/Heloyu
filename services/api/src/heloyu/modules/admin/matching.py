@@ -91,7 +91,7 @@ async def _introductions(session: AsyncSession, since: datetime) -> list[GroupCo
     ]
 
 
-async def _rooms(session: AsyncSession) -> tuple[int | None, CirclesOut]:
+async def _rooms(session: AsyncSession) -> tuple[int | None, int | None, CirclesOut]:
     fictional_member = exists(
         select(RoomMember.room_id)
         .join(User, User.id == RoomMember.user_id)
@@ -103,20 +103,32 @@ async def _rooms(session: AsyncSession) -> tuple[int | None, CirclesOut]:
         .correlate(Room)
         .scalar_subquery()
     )
+    on_break = exists(
+        select(RoomMember.room_id).where(
+            RoomMember.room_id == Room.id, RoomMember.left_at.is_(None), RoomMember.on_break_at.is_not(None)
+        )
+    )
     rows = (
         await session.execute(
-            select(Room.kind, Room.capacity, members).where(Room.closed_at.is_(None), ~fictional_member)
+            select(Room.kind, Room.capacity, members, on_break).where(
+                Room.closed_at.is_(None), ~fictional_member
+            )
         )
     ).all()
-    partners = sum(1 for kind, _, _ in rows if kind == "partner")
-    circles = [(int(capacity), int(count)) for kind, capacity, count in rows if kind == "circle"]
+    partners = sum(1 for kind, _, _, _ in rows if kind == "partner")
+    resting = sum(1 for kind, _, _, paused in rows if kind == "partner" and paused)
+    circles = [(int(capacity), int(count)) for kind, capacity, count, _ in rows if kind == "circle"]
     seated = sum(count for _, count in circles)
-    return shown(partners), CirclesOut(
-        open=shown(len(circles)),
-        full=shown(sum(1 for capacity, count in circles if count >= capacity)),
-        seats_filled=shown(seated),
-        # Capacity is not a count of people, but with the seats filled it would give the filled count away.
-        seats_total=sum(capacity for capacity, _ in circles) if shown(seated) is not None else None,
+    return (
+        shown(partners),
+        shown(resting),
+        CirclesOut(
+            open=shown(len(circles)),
+            full=shown(sum(1 for capacity, count in circles if count >= capacity)),
+            seats_filled=shown(seated),
+            # Capacity is no count of people, but with the seats filled it would give the filled count away.
+            seats_total=sum(capacity for capacity, _ in circles) if shown(seated) is not None else None,
+        ),
     )
 
 
@@ -164,13 +176,14 @@ async def overview(session: AsyncSession, redis: Redis, settings: Settings) -> M
     now = utcnow()
     current = await switches(session)
     paused = {switch.name: switch.paused for switch in current}
-    partners_open, circles = await _rooms(session)
+    partners_open, partners_on_break, circles = await _rooms(session)
     return MatchingOverviewOut(
         generated_at=now,
         matching_enabled=settings.matching_on,
         queue=[await _queue(session, format, now) for format in ("partner", "circle")],
         introductions_7d=await _introductions(session, now - timedelta(days=7)),
         partners_open=partners_open,
+        partners_on_break=partners_on_break,
         circles=circles,
         ai=await _ai(session, redis, settings, paused["ai_profile"]),
         switches=current,

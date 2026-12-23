@@ -299,7 +299,16 @@ export const introductionSummarySchema = z.object({
   expires_at: z.string(),
   my_response: myResponseSchema,
 });
-export const roomSummarySchema = z.object({ id: z.string(), kind: matchFormatSchema, joined_at: z.string() });
+export const roomSummarySchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  joined_at: z.string(),
+  /** You are taking a break from this partnership (CIR-10). */
+  on_break: z.boolean().default(false),
+  /** Your partner is taking a break from it. */
+  partner_on_break: z.boolean().default(false),
+});
+export type RoomSummary = z.infer<typeof roomSummarySchema>;
 export const suggestionSchema = z.enum(['widen_scope', 'other_format', 'language_waitlist']);
 export type MatchingSuggestion = z.infer<typeof suggestionSchema>;
 export const formatStateSchema = z.object({
@@ -312,7 +321,14 @@ export const formatStateSchema = z.object({
   nobody_fits: z.boolean(),
   suggestions: z.array(suggestionSchema),
   introduction: introductionSummarySchema.nullable(),
+  /** Your first room in this format (a partner: the first one not on a break). */
   room: roomSummarySchema.nullable(),
+  /** Every current room in this format: partners not on a break first, then the ones on a break. */
+  rooms: z.array(roomSummarySchema).default([]),
+  /** You may ask to meet someone new in this format now. */
+  room_for_another: z.boolean().default(true),
+  /** A partner: as many partners as Heloyu allows, breaks included. Say so calmly; offer no search. */
+  at_cap: z.boolean().default(false),
 });
 export type FormatState = z.infer<typeof formatStateSchema>;
 export const matchingSchema = z.object({
@@ -363,6 +379,8 @@ export const roomMemberSchema = z.object({
   close: z.boolean(),
   /** Their IANA zone, only when both of you chose to show your local time. */
   time_zone: z.string().nullable(),
+  /** A partner room: this member is taking a break. */
+  on_break: z.boolean().default(false),
 });
 export type RoomMember = z.infer<typeof roomMemberSchema>;
 /**
@@ -392,6 +410,10 @@ export const roomSchema = z.object({
   members: z.array(roomMemberSchema),
   opening_question: openingQuestionSchema,
   muted: z.boolean(),
+  /** A partner room: you are taking a break from it. */
+  on_break: z.boolean().default(false),
+  /** A partner room: your partner is taking a break. */
+  partner_on_break: z.boolean().default(false),
   created_at: z.string(),
   joined_at: z.string(),
   context: roomContextSchema,
@@ -403,6 +425,8 @@ export const roomListItemSchema = z.object({
   member_count: z.number().int(),
   others: z.array(personSchema),
   muted: z.boolean(),
+  on_break: z.boolean().default(false),
+  partner_on_break: z.boolean().default(false),
   created_at: z.string(),
   context: roomContextSchema,
 });
@@ -720,6 +744,7 @@ export const endpoints = {
   rooms: { method: 'get', path: '/v1/rooms', status: 200, response: z.array(roomListItemSchema) },
   room: { method: 'get', path: '/v1/rooms/{room_id}', status: 200, response: roomSchema },
   muteRoom: { method: 'put', path: '/v1/rooms/{room_id}/mute', status: 204, response: null },
+  setBreak: { method: 'put', path: '/v1/rooms/{room_id}/break', status: 204, response: null },
   leaveRoom: { method: 'post', path: '/v1/rooms/{room_id}/leave', status: 204, response: null },
   setClose: {
     method: 'put',
@@ -1090,7 +1115,15 @@ export function createApiClient({
           { auth: true },
         )
       ).arrayBuffer(),
-    endPartnership: () => call<undefined>('post', e.endPartnership.path, null, { auth: true }),
+    /**
+     * End a partnership. Name the room when you have more than one: without it, 409
+     * `several_partnerships`. Ending nothing is not an error.
+     */
+    endPartnership: (roomId?: string) =>
+      call<undefined>('post', e.endPartnership.path, null, {
+        ...(roomId ? { body: { room_id: roomId } } : {}),
+        auth: true,
+      }),
     hello: () => call('get', e.hello.path, helloSchema, { auth: true }),
     /** Empty or null removes it. 422 `contact_details` / `too_long` / `hidden_characters` on `text`. */
     saveHello: (text: string | null) =>
@@ -1103,6 +1136,15 @@ export function createApiClient({
     /** Private: nobody else learns it. */
     muteRoom: (id: string, muted: boolean) =>
       call<undefined>('put', roomPath(e.muteRoom.path, id), null, { body: { muted }, auth: true }),
+    /**
+     * Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.
+     * 409 `not_a_partnership` for a circle.
+     */
+    setBreak: (id: string, onBreak: boolean) =>
+      call<undefined>('put', roomPath(e.setBreak.path, id), null, {
+        body: { on_break: onBreak },
+        auth: true,
+      }),
     /** Leaving a partner room ends the partnership; a circle carries on without you. */
     leaveRoom: (id: string) => call<undefined>('post', roomPath(e.leaveRoom.path, id), null, { auth: true }),
     /** Let this one person see your Close lines, or stop. */

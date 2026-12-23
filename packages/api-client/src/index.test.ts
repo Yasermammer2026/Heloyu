@@ -903,3 +903,71 @@ test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave'
     ],
   );
 });
+
+test('a partner break: set it, end one named partnership, and read the break fields (CIR-10)', async () => {
+  const none = () => new Response(null, { status: 204 });
+  const summary = { id: 'r 1', kind: 'partner', joined_at: 't', on_break: true, partner_on_break: false };
+  const matching = {
+    available: true,
+    ready: true,
+    formats: [
+      {
+        format: 'partner',
+        chosen: true,
+        state: 'waiting',
+        paused_reason: null,
+        waiting_since: 't',
+        nobody_fits: false,
+        suggestions: [],
+        introduction: null,
+        room: summary,
+        rooms: [summary, { id: 'r 2', kind: 'partner', joined_at: 't' }],
+        room_for_another: true,
+        at_cap: false,
+      },
+      // An older server: none of the new fields. They read as "no break" and "may ask".
+      {
+        format: 'circle',
+        chosen: true,
+        state: 'idle',
+        paused_reason: null,
+        waiting_since: null,
+        nobody_fits: false,
+        suggestions: [],
+        introduction: null,
+        room: null,
+      },
+    ],
+  };
+  const { calls, fetchSpy } = recorder(none(), none(), none(), json(200, matching));
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal(await client.setBreak('r 1', true), undefined);
+  assert.equal(await client.endPartnership('r 2'), undefined);
+  assert.equal(await client.endPartnership(), undefined);
+  const [partner, circle] = (await client.matching()).formats;
+  assert.deepEqual(
+    partner?.rooms.map((room) => [room.id, room.on_break, room.partner_on_break]),
+    [
+      ['r 1', true, false],
+      ['r 2', false, false],
+    ],
+  );
+  assert.deepEqual([circle?.rooms, circle?.room_for_another, circle?.at_cap], [[], true, false]);
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['PUT', '/v1/rooms/r%201/break', JSON.stringify({ on_break: true })],
+      ['POST', '/v1/me/partnership/end', JSON.stringify({ room_id: 'r 2' })],
+      ['POST', '/v1/me/partnership/end', null],
+      ['GET', '/v1/me/matching', null],
+    ],
+  );
+});

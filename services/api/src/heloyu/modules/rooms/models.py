@@ -45,13 +45,16 @@ class RoomMember(Base):
             name="left_reason_known",
         ),
         CheckConstraint("kind IN ('partner', 'circle')", name="kind_known"),
-        # One active partner room and one active circle per person (proposed default, DEC-01).
+        # One place per person and kind (proposed default, DEC-01): one active circle, and one partnership
+        # holding the person's partner place. A partnership on a break (CIR-10) holds nobody's place, and
+        # one that returned while the person had filled the place with someone new doesn't either; see
+        # `introductions/partners.py`, which recomputes the flag on every change.
         Index(
             "uq_room_members_one_active_per_kind",
             "user_id",
             "kind",
             unique=True,
-            postgresql_where=text("left_at IS NULL"),
+            postgresql_where=text("left_at IS NULL AND holds_place"),
         ),
         Index("ix_room_members_user_id", "user_id"),
     )
@@ -63,6 +66,9 @@ class RoomMember(Base):
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     left_reason: Mapped[str | None] = mapped_column(String(16))
     muted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # private to this member
+    # The member's own break from this partnership (CIR-10). The partner sees it; only this member ends it.
+    on_break_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    holds_place: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
 
 
 class CloseGrant(Base):

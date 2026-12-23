@@ -31,6 +31,7 @@ class RoomMemberOut(BaseModel):
     time_zone: str | None = Field(
         description="Their IANA zone, only when both of them chose to show their local time."
     )
+    on_break: bool = Field(description="A partner room: this member is taking a break.")
 
 
 class ContextMemberOut(BaseModel):
@@ -73,6 +74,8 @@ class RoomOut(BaseModel):
     members: list[RoomMemberOut]
     opening_question: OpeningQuestionOut
     muted: bool
+    on_break: bool = Field(description="A partner room: you are taking a break from it.")
+    partner_on_break: bool = Field(description="A partner room: your partner is on a break.")
     created_at: datetime
     joined_at: datetime
     context: RoomContextOut
@@ -84,6 +87,8 @@ class RoomListItemOut(BaseModel):
     member_count: int
     others: list[PersonOut]
     muted: bool
+    on_break: bool = Field(description="A partner room: you are taking a break from it.")
+    partner_on_break: bool = Field(description="A partner room: your partner is on a break.")
     created_at: datetime
     context: RoomContextOut
 
@@ -91,6 +96,11 @@ class RoomListItemOut(BaseModel):
 class MuteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     muted: bool
+
+
+class BreakIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on_break: bool
 
 
 class CloseIn(BaseModel):

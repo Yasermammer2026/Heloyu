@@ -108,6 +108,10 @@ class Settings(BaseSettings):
     introduction_ttl_hours: int = Field(default=48, ge=1, le=24 * 14)
     introduction_cooldown_days: int = Field(default=90, ge=1, le=3650)
     introduction_expiries_before_pause: int = Field(default=2, ge=1, le=10)
+    # Partner break (CIR-10): the normal limit counts partnerships where neither person is on a break;
+    # the cap counts every partnership plus an open partner introduction. Proposed, configurable.
+    partner_limit: int = Field(default=1, ge=1, le=5, description="Active partners (none on a break).")
+    partner_cap: int = Field(default=5, ge=1, le=10, description="All partners, on a break or not.")
 
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod
@@ -125,6 +129,8 @@ class Settings(BaseSettings):
             raise ValueError("AI_PROFILE_PROVIDER=fake is for development and tests only")
         if self.ai_profile_provider == "openai" and not self.openai_api_key.get_secret_value():
             raise ValueError("AI_PROFILE_PROVIDER=openai needs OPENAI_API_KEY")
+        if self.partner_cap < self.partner_limit:
+            raise ValueError("PARTNER_CAP must be at least PARTNER_LIMIT")
         return self
 
     @property

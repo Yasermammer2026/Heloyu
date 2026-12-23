@@ -6595,8 +6595,25 @@
       "post": {
         "tags": ["introductions"],
         "summary": "End Partnership",
-        "description": "End your partnership. You won't be introduced to each other again; either of you may ask for\nsomeone new. Ending nothing is not an error.",
+        "description": "End a partnership. You won't be introduced to each other again; either of you may ask for someone\nnew. Name the room with `room_id`; without it, the only partnership ends, and with several the request\nis refused (409 `several_partnerships`). Ending nothing is not an error.",
         "operationId": "end_partnership_v1_me_partnership_end_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EndPartnershipIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -6882,6 +6899,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
@@ -6977,6 +7004,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -7062,6 +7099,111 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/break": {
+      "put": {
+        "tags": ["rooms"],
+        "summary": "Set Break",
+        "description": "Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.\nA circle has no breaks (409 `not_a_partnership`).",
+        "operationId": "set_break_v1_rooms__room_id__break_put",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -7136,6 +7278,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -7232,6 +7384,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -7319,6 +7481,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -11622,6 +11794,18 @@
         "required": ["photo"],
         "title": "Body_put_photo_v1_me_photo_put"
       },
+      "BreakIn": {
+        "properties": {
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["on_break"],
+        "title": "BreakIn"
+      },
       "CampusCodeIn": {
         "properties": {
           "email": {
@@ -12243,6 +12427,26 @@
         "required": ["date_of_birth", "terms_version", "privacy_version"],
         "title": "EligibilityIn"
       },
+      "EndPartnershipIn": {
+        "properties": {
+          "room_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Id",
+            "description": "The partnership to end. Needed when you have more than one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EndPartnershipIn"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -12563,7 +12767,26 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Your first room in this format (a partner: the first one not on a break), for apps that show one; `rooms` has all of them."
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomSummaryOut"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "description": "Every current room in this format: partners not on a break first, then the ones on a break, each oldest first."
+          },
+          "room_for_another": {
+            "type": "boolean",
+            "title": "Room For Another",
+            "description": "You may ask to meet someone new in this format now. A partner: no partnership without a break, and under the cap."
+          },
+          "at_cap": {
+            "type": "boolean",
+            "title": "At Cap",
+            "description": "A partner: you have as many partners as Heloyu allows, breaks included."
           }
         },
         "type": "object",
@@ -12576,7 +12799,10 @@
           "nobody_fits",
           "suggestions",
           "introduction",
-          "room"
+          "room",
+          "rooms",
+          "room_for_another",
+          "at_cap"
         ],
         "title": "FormatStateOut"
       },
@@ -13252,6 +13478,18 @@
             ],
             "title": "Partners Open"
           },
+          "partners_on_break": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partners On Break",
+            "description": "Open partner rooms where someone is taking a break (CIR-10)."
+          },
           "circles": {
             "$ref": "#/components/schemas/CirclesOut"
           },
@@ -13273,6 +13511,7 @@
           "queue",
           "introductions_7d",
           "partners_open",
+          "partners_on_break",
           "circles",
           "ai",
           "switches"
@@ -14474,6 +14713,16 @@
             "type": "boolean",
             "title": "Muted"
           },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: you are taking a break from it."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "A partner room: your partner is on a break."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -14484,7 +14733,17 @@
           }
         },
         "type": "object",
-        "required": ["id", "kind", "member_count", "others", "muted", "created_at", "context"],
+        "required": [
+          "id",
+          "kind",
+          "member_count",
+          "others",
+          "muted",
+          "on_break",
+          "partner_on_break",
+          "created_at",
+          "context"
+        ],
         "title": "RoomListItemOut"
       },
       "RoomMemberOut": {
@@ -14523,10 +14782,15 @@
             ],
             "title": "Time Zone",
             "description": "Their IANA zone, only when both of them chose to show their local time."
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: this member is taking a break."
           }
         },
         "type": "object",
-        "required": ["me", "person", "learning", "close", "time_zone"],
+        "required": ["me", "person", "learning", "close", "time_zone", "on_break"],
         "title": "RoomMemberOut",
         "description": "A member as the viewer may see them. `me` marks the viewer's own entry."
       },
@@ -14568,6 +14832,16 @@
             "type": "boolean",
             "title": "Muted"
           },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: you are taking a break from it."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "A partner room: your partner is on a break."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -14592,6 +14866,8 @@
           "members",
           "opening_question",
           "muted",
+          "on_break",
+          "partner_on_break",
           "created_at",
           "joined_at",
           "context"
@@ -14614,10 +14890,20 @@
             "type": "string",
             "format": "date-time",
             "title": "Joined At"
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "You are taking a break from this partnership."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "Your partner is taking a break from it."
           }
         },
         "type": "object",
-        "required": ["id", "kind", "joined_at"],
+        "required": ["id", "kind", "joined_at", "on_break", "partner_on_break"],
         "title": "RoomSummaryOut"
       },
       "SessionOut": {

@@ -308,7 +308,11 @@ async def test_removal_takes_only_them_and_what_exists_because_of_them(
         )
         partner_id, shared_id = partner.id, shared.id
         await db.commit()
-    await wait(api, owner)
+    # The owner has a partner (no break), so asking for another is refused (CIR-10); the pass below
+    # still runs with the test people waiting, as before.
+    refused = await api.post("/v1/me/matching/partner/start", headers=bearer(owner))
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "partner_active"
     await let_only_these_wait(sessions, uid(owner), *people.values())
     await introductions.run(sessions, redis, test_settings)
 

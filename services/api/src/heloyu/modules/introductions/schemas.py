@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from heloyu.modules.profiles.schemas import PersonOut
 
@@ -29,6 +29,8 @@ class RoomSummaryOut(BaseModel):
     id: uuid.UUID
     kind: FormatName
     joined_at: datetime
+    on_break: bool = Field(description="You are taking a break from this partnership.")
+    partner_on_break: bool = Field(description="Your partner is taking a break from it.")
 
 
 class FormatStateOut(BaseModel):
@@ -42,7 +44,21 @@ class FormatStateOut(BaseModel):
     )
     suggestions: list[Suggestion]
     introduction: IntroductionSummaryOut | None
-    room: RoomSummaryOut | None
+    room: RoomSummaryOut | None = Field(
+        description="Your first room in this format (a partner: the first one not on a break), for apps "
+        "that show one; `rooms` has all of them."
+    )
+    rooms: list[RoomSummaryOut] = Field(
+        description="Every current room in this format: partners not on a break first, then the ones on a "
+        "break, each oldest first.",
+    )
+    room_for_another: bool = Field(
+        description="You may ask to meet someone new in this format now. A partner: no partnership without "
+        "a break, and under the cap.",
+    )
+    at_cap: bool = Field(
+        description="A partner: you have as many partners as Heloyu allows, breaks included."
+    )
 
 
 class MatchingOut(BaseModel):
@@ -80,3 +96,10 @@ class HelloIn(BaseModel):
 
 class HelloOut(BaseModel):
     text: str | None
+
+
+class EndPartnershipIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    room_id: uuid.UUID | None = Field(
+        default=None, description="The partnership to end. Needed when you have more than one."
+    )

@@ -5,6 +5,7 @@ anything the engine decides. Only stored, permitted features are read: no messag
 call to any AI provider (MAT-05, MAT-13). AI suggestions count only while their consent stands.
 """
 
+import dataclasses
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Collection
@@ -237,11 +238,22 @@ async def candidate_ids(
 
 
 async def recheck(
-    session: AsyncSession, a: uuid.UUID, b: uuid.UUID, format: str, now: datetime | None = None
+    session: AsyncSession,
+    a: uuid.UUID,
+    b: uuid.UUID,
+    format: str,
+    now: datetime | None = None,
+    *,
+    capacity: bool = True,
 ) -> str | None:
     """Every hard filter again, from PostgreSQL, never from a cache: before an offer, an acceptance and a
-    room (MAT-08, MAT-14). Returns the reason they may not meet, or None."""
+    room (MAT-08, MAT-14). Returns the reason they may not meet, or None. `capacity=False` leaves free
+    capacity to the caller, which counts it itself under its locks (a partner final yes, CIR-10)."""
     people = await load_people(session, [a, b], now)
     if a not in people or b not in people:
         return "not_ready"
-    return why_not(people[a], people[b], format)
+    first, second = people[a], people[b]
+    if not capacity:
+        first = dataclasses.replace(first, free_formats=first.formats)
+        second = dataclasses.replace(second, free_formats=second.formats)
+    return why_not(first, second, format)

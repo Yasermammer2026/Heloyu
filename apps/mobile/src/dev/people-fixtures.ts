@@ -33,6 +33,9 @@ export function formatState(overrides: Partial<FormatState> = {}): FormatState {
     suggestions: [],
     introduction: null,
     room: null,
+    rooms: [],
+    room_for_another: true,
+    at_cap: false,
     ...overrides,
   };
 }
@@ -89,6 +92,8 @@ export function roomItem(overrides: Partial<RoomListItem> = {}): RoomListItem {
     member_count: 2,
     others: [person()],
     muted: false,
+    on_break: false,
+    partner_on_break: false,
     created_at: '2026-12-23T09:00:00Z',
     context: roomContext(),
     ...overrides,
@@ -96,7 +101,15 @@ export function roomItem(overrides: Partial<RoomListItem> = {}): RoomListItem {
 }
 
 export function member(overrides: Partial<RoomMember> = {}): RoomMember {
-  return { me: false, person: person(), learning: null, close: false, time_zone: null, ...overrides };
+  return {
+    me: false,
+    person: person(),
+    learning: null,
+    close: false,
+    time_zone: null,
+    on_break: false,
+    ...overrides,
+  };
 }
 
 export function room(overrides: Partial<Room> = {}): Room {
@@ -123,6 +136,8 @@ export function room(overrides: Partial<Room> = {}): Room {
     ],
     opening_question: { id: 'q1', text: 'What word in your language do you love the sound of?' },
     muted: false,
+    on_break: false,
+    partner_on_break: false,
     created_at: '2026-12-23T09:00:00Z',
     joined_at: '2026-12-23T09:00:00Z',
     context: roomContext(),

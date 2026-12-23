@@ -111,6 +111,7 @@ export default staffPage(
               testId="matching-rooms"
               rows={[
                 [t('matching.partnersOpen'), shown(overview.partners_open)],
+                [t('matching.partnersOnBreak'), shown(overview.partners_on_break)],
                 [t('matching.circlesOpen'), shown(overview.circles.open)],
                 [t('matching.circlesFull'), shown(overview.circles.full)],
                 [

@@ -1,9 +1,10 @@
 """Partner introductions (MAT-01, 02, 07 to 10): requests, offers, answers, expiry, cooldowns, endings.
 
 One state machine (`TRANSITIONS`) and one lock order for every write that touches more than one row:
-the introduction first, then match requests by user id ascending, then rooms. Database constraints
-back every rule that a race could break: one open request per person and format, one open
-introduction per person and format, one active partner room per person.
+the introduction first, then match requests by user id ascending, then people (`partners.lock_people`),
+then rooms. Database constraints back every rule that a race could break: one open request per person and
+format, one open introduction per person and format, one partnership holding a person's partner place
+(CIR-10: partnerships on a break hold none; `partners.py`).
 
 Every action is idempotent: answering twice, cancelling twice or asking twice changes nothing more.
 Expiry is decided by server time whenever an introduction is read or acted on, not only by the sweep.
@@ -19,12 +20,14 @@ from redis.asyncio import Redis
 from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
-from heloyu.core.config import Settings
+from heloyu.core.config import Settings, get_settings
 from heloyu.core.errors import conflict, not_found
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts.models import AccountStatus, User
 from heloyu.modules.audit.service import record
+from heloyu.modules.introductions import partners
 from heloyu.modules.introductions.models import Introduction, MatchRequest, PairExclusion
 from heloyu.modules.introductions.models import IntroductionParticipant as Participant
 from heloyu.modules.introductions.relationships import Relationships
@@ -93,14 +96,17 @@ async def exclusions(
 
 
 async def full_formats(session: AsyncSession, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, set[str]]:
-    """No room for another: an active partner (or circle), or an introduction already open in the format."""
+    """No room for another: a circle, no partner place (CIR-10: the limit on active partners or the cap on
+    all of them; `partners.py`), or an introduction already open in the format."""
     full: dict[uuid.UUID, set[str]] = {}
-    for user_id, kind in await session.execute(
-        select(RoomMember.user_id, RoomMember.kind).where(
-            RoomMember.user_id.in_(ids), RoomMember.left_at.is_(None)
+    for (user_id,) in await session.execute(
+        select(RoomMember.user_id).where(
+            RoomMember.user_id.in_(ids), RoomMember.kind == "circle", RoomMember.left_at.is_(None)
         )
     ):
-        full.setdefault(user_id, set()).add(kind)
+        full.setdefault(user_id, set()).add("circle")
+    for user_id in await partners.without_place(session, ids, get_settings()):
+        full.setdefault(user_id, set()).add("partner")
     for user_id, format in await session.execute(
         select(Participant.user_id, Participant.format).where(Participant.user_id.in_(ids), Participant.open)
     ):
@@ -139,9 +145,14 @@ async def open_request(
     return await session.scalar(query.with_for_update() if lock else query)
 
 
-async def start(session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str) -> MatchRequest:
-    """Ask to be introduced, or resume after a pause. Idempotent. Never widens anything by itself."""
+async def start(
+    session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str, settings: Settings | None = None
+) -> MatchRequest:
+    """Ask to be introduced, or resume after a pause. Idempotent. Never widens anything by itself.
+    Someone with no partner place (an active partner, or the cap) can't ask for a partner (CIR-10)."""
     request = await open_request(session, user_id, format, lock=True)
+    if format == "partner":
+        await _needs_place(session, user_id, settings or get_settings())
     if request is not None:
         if request.state == "paused":
             request.state, request.paused_reason, request.expiries_in_a_row = "waiting", None, 0
@@ -168,6 +179,15 @@ async def start(session: AsyncSession, redis: Redis, user_id: uuid.UUID, format:
         return existing
     await cache.forget(redis, user_id)
     return request
+
+
+async def _needs_place(session: AsyncSession, user_id: uuid.UUID, settings: Settings) -> None:
+    found = (await partners.counts(session, [user_id], open_introductions=False))[user_id]
+    reason = partners.no_place(found, settings)
+    if reason == "partners_full":
+        raise conflict("partners_full", "You have as many partners as Heloyu allows for now.")
+    if reason == "partner_active":
+        raise conflict("partner_active", "You already have a partner.")
 
 
 async def pause(session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str) -> MatchRequest | None:
@@ -264,7 +284,10 @@ async def offer(
     )
     if len(requests) != 2:
         return None
+    await partners.lock_people(session, (a, b))  # then count again: two offers at once can't pass the cap
     if await matching.recheck(session, a, b, "partner", now) is not None:
+        return None
+    if await partners.without_place(session, (a, b), settings):
         return None
     introduction = Introduction(
         format="partner",
@@ -472,10 +495,17 @@ async def _complete(
             .with_for_update()
         )
     )
+    if introduction.format == "partner":
+        await partners.lock_people(session, ids)
     for participant in participants:  # closed either way; and so not counted as "no room" by the recheck
-        participant.open = False
+        participant.open = False  # nor counted twice towards the cap below
     await session.flush()
-    reason = await matching.recheck(session, ids[0], ids[1], introduction.format, now)
+    # The limit on active partners was checked at the offer; only the cap counts now (CIR-10, rule 5).
+    reason = await matching.recheck(session, ids[0], ids[1], introduction.format, now, capacity=False)
+    if reason is None:
+        found = await partners.counts(session, ids)
+        if any(partners.no_place(found[user_id], settings, final=True) for user_id in ids):
+            reason = "capacity"
     if reason is not None:
         logger.info("introduction cancelled at the final yes: %s", reason)
         await _close(session, introduction, "cancelled", now)
@@ -489,11 +519,12 @@ async def _complete(
     )
     session.add(room)
     await session.flush()
-    for user_id in ids:
-        session.add(RoomMember(room_id=room.id, user_id=user_id, kind=introduction.format))
+    for user_id in ids:  # whose place it holds is worked out just below, against their other partnerships
+        session.add(RoomMember(room_id=room.id, user_id=user_id, kind=introduction.format, holds_place=False))
     for request in requests:
         request.state, request.paused_reason, request.expiries_in_a_row = "matched", None, 0
     await session.flush()
+    await partners.recompute_places(session, ids)
     record(
         session,
         "introduction.accepted",
@@ -604,25 +635,43 @@ async def sweep(session: AsyncSession, settings: Settings, now: datetime | None 
 
 # --- endings and safety ----------------------------------------------------------------------------
 async def end_partnership(
-    session: AsyncSession, redis: Redis, user_id: uuid.UUID, now: datetime | None = None
+    session: AsyncSession,
+    redis: Redis,
+    user_id: uuid.UUID,
+    now: datetime | None = None,
+    room_id: uuid.UUID | None = None,
 ) -> None:
-    """End the active partnership. The pair is never introduced again automatically; each may ask for
-    someone new. Idempotent: nothing to end is not an error."""
+    """End one partnership: the one in `room_id`, or the only one. With several and no room it refuses
+    (409 `several_partnerships`) and never guesses (CIR-10). The pair is never introduced again
+    automatically; each may ask for someone new. Idempotent: nothing to end is not an error, except a
+    named room the person isn't a partner in (404)."""
     now = now or utcnow()
-    membership = await session.scalar(
-        select(RoomMember).where(
-            RoomMember.user_id == user_id, RoomMember.kind == "partner", RoomMember.left_at.is_(None)
-        )
+    query = select(RoomMember).where(
+        RoomMember.user_id == user_id, RoomMember.kind == "partner", RoomMember.left_at.is_(None)
     )
-    if membership is None:
+    if room_id is not None:
+        query = query.where(RoomMember.room_id == room_id)
+    memberships = list(await session.scalars(query))
+    if not memberships:
+        if room_id is not None:
+            raise not_found("room")
         return
-    await close_room(session, membership.room_id, "ended", now)
-    others = await session.scalars(
-        select(RoomMember.user_id).where(
-            RoomMember.room_id == membership.room_id, RoomMember.user_id != user_id
+    if len(memberships) > 1:
+        raise conflict("several_partnerships", "Choose which partnership to end.")
+    membership = memberships[0]
+    others = list(
+        await session.scalars(
+            select(RoomMember.user_id).where(
+                RoomMember.room_id == membership.room_id,
+                RoomMember.user_id != user_id,
+                RoomMember.left_at.is_(None),
+            )
         )
     )
-    for other in list(others):
+    await partners.lock_people(session, [user_id, *others])
+    await close_room(session, membership.room_id, "ended", now)
+    await partners.recompute_places(session, [user_id, *others])
+    for other in others:
         await exclude(session, user_id, other, "ended", None)
         await cache.forget(redis, other)
     record(
@@ -645,7 +694,7 @@ async def close_room(session: AsyncSession, room_id: uuid.UUID, reason: str, now
     await session.execute(
         update(RoomMember)
         .where(RoomMember.room_id == room_id, RoomMember.left_at.is_(None))
-        .values(left_at=now, left_reason=reason)
+        .values(left_at=now, left_reason=reason, on_break_at=None)  # ending a partnership clears a break
     )
 
 
@@ -663,6 +712,10 @@ async def after_block(
         )
         if blocked in members:
             await _close(session, introduction, "cancelled", now)
+    from heloyu.modules.introductions import circles
+
+    await circles.cancel_seats_between(session, blocker, blocked, now)  # introductions: before people
+    await partners.lock_people(session, (blocker, blocked))
     shared = await session.scalars(
         select(RoomMember.room_id)
         .where(RoomMember.user_id == blocker, RoomMember.left_at.is_(None), RoomMember.kind == "partner")
@@ -674,9 +727,7 @@ async def after_block(
     )
     for room_id in list(shared):
         await close_room(session, room_id, "blocked", now)
-    from heloyu.modules.introductions import circles
-
-    await circles.cancel_seats_between(session, blocker, blocked, now)
+    await partners.recompute_places(session, (blocker, blocked))
     await circles.leave_for_block(session, redis, blocker, blocked, now)
     await session.execute(
         update(CloseGrant)
@@ -715,13 +766,23 @@ async def on_deletion(session: AsyncSession, user_id: uuid.UUID, now: datetime |
     loses them. A partner room closes; a circle carries on with the others (4.5)."""
     now = now or utcnow()
     await withdraw(session, None, user_id, now)
-    for room_id, kind in list(
+    rooms = list(
         await session.execute(
             select(RoomMember.room_id, RoomMember.kind).where(
                 RoomMember.user_id == user_id, RoomMember.left_at.is_(None)
             )
         )
-    ):
+    )
+    partner_rooms = [room_id for room_id, kind in rooms if kind == "partner"]
+    affected = {user_id} | set(
+        await session.scalars(
+            select(RoomMember.user_id).where(
+                RoomMember.room_id.in_(partner_rooms), RoomMember.left_at.is_(None)
+            )
+        )
+    )
+    await partners.lock_people(session, affected)
+    for room_id, kind in rooms:
         if kind == "partner":
             await close_room(session, room_id, "deleted", now)
         else:
@@ -731,6 +792,7 @@ async def on_deletion(session: AsyncSession, user_id: uuid.UUID, now: datetime |
                 .values(left_at=now, left_reason="deleted")
             )
     await session.flush()
+    await partners.recompute_places(session, affected)  # their partners' other partnerships may now hold it
 
 
 # --- e-mail -----------------------------------------------------------------------------------------
@@ -777,14 +839,9 @@ async def matching_out(
             )
         )
     }
-    rooms = {
-        kind: (room_id, joined)
-        for room_id, kind, joined in await session.execute(
-            select(RoomMember.room_id, RoomMember.kind, RoomMember.joined_at).where(
-                RoomMember.user_id == user_id, RoomMember.left_at.is_(None)
-            )
-        )
-    }
+    rooms = await room_summaries(session, user_id)
+    places = (await partners.counts(session, [user_id], open_introductions=False))[user_id]
+    place_reason = partners.no_place(places, settings)
     # Expire anything whose time is up before showing it (server time decides, not only the sweep).
     for introduction in await _open_introductions(session, user_id):
         await settle(session, introduction, settings, now)
@@ -802,12 +859,12 @@ async def matching_out(
         room: RoomSummaryOut | None = None
         summary: IntroductionSummaryOut | None = None
         nobody_fits, suggestions = False, []
-        if format in rooms:
-            room_id, joined = rooms[format]
-            current = "matched"
-            room = RoomSummaryOut(id=room_id, kind=format, joined_at=joined)
-        elif request is not None:
+        mine = rooms.get(format, [])
+        room = mine[0] if mine else None
+        if request is not None and (format == "partner" or not mine):  # looking again during a break
             current = "paused" if request.state == "paused" else "waiting"
+        elif mine:
+            current = "matched"
         else:
             current = "idle"
         if format in offers:
@@ -834,9 +891,48 @@ async def matching_out(
                 suggestions=suggestions,
                 introduction=summary,
                 room=room,
+                rooms=mine,
+                room_for_another=place_reason is None if format == "partner" else not mine,
+                at_cap=format == "partner" and place_reason == "partners_full",
             )
         )
     return MatchingOut(available=available, ready=ready, formats=formats)
+
+
+async def room_summaries(session: AsyncSession, user_id: uuid.UUID) -> dict[str, list[RoomSummaryOut]]:
+    """The person's current rooms by format. Partners not on a break come first, then the ones on a break
+    (CIR-10), each oldest first. Only this person's own partnerships: nothing about anyone else's."""
+    other = aliased(RoomMember)
+    rows = await session.execute(
+        select(
+            RoomMember.room_id,
+            RoomMember.kind,
+            RoomMember.joined_at,
+            RoomMember.on_break_at.is_not(None),
+            func.bool_or(other.on_break_at.is_not(None)),
+        )
+        .outerjoin(
+            other,
+            (other.room_id == RoomMember.room_id) & (other.user_id != user_id) & other.left_at.is_(None),
+        )
+        .where(RoomMember.user_id == user_id, RoomMember.left_at.is_(None))
+        .group_by(RoomMember.room_id, RoomMember.kind, RoomMember.joined_at, RoomMember.on_break_at)
+    )
+    found: dict[str, list[RoomSummaryOut]] = {}
+    for room_id, kind, joined, mine, theirs in rows.all():
+        partner = kind == "partner"
+        found.setdefault(kind, []).append(
+            RoomSummaryOut(
+                id=room_id,
+                kind=kind,
+                joined_at=joined,
+                on_break=partner and bool(mine),
+                partner_on_break=partner and bool(theirs),
+            )
+        )
+    for items in found.values():
+        items.sort(key=lambda item: (item.on_break or item.partner_on_break, item.joined_at, item.id))
+    return found
 
 
 async def _anyone_waiting_fits(

@@ -145,6 +145,7 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
                 learning=await _learning(session, owner.id),
                 close=owner.id in granted,
                 time_zone=zone,
+                on_break=room.kind == "partner" and member.on_break_at is not None,
             )
         )
     language = await session.get(Language, room.language_id)
@@ -159,6 +160,8 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
         members=members,
         opening_question=opening_question(room.id, locale),
         muted=mine.muted_at is not None,
+        on_break=room.kind == "partner" and mine.on_break_at is not None,
+        partner_on_break=any(member.on_break and not member.me for member in members),
         created_at=room.created_at,
         joined_at=mine.joined_at,
         context=(await shared_contexts(session, user_id, [room]))[room.id],
@@ -166,7 +169,8 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
 
 
 async def rooms_of(session: AsyncSession, user_id: uuid.UUID) -> list[RoomListItemOut]:
-    """Talk (brief §5.3 screen 11): the person's current rooms, partner first, then circles."""
+    """Talk (brief §5.3 screen 11): the person's current rooms, partners first (the ones on a break after
+    the others, CIR-10), then circles."""
     rows = list(
         await session.execute(
             select(Room, RoomMember)
@@ -180,12 +184,14 @@ async def rooms_of(session: AsyncSession, user_id: uuid.UUID) -> list[RoomListIt
     items: list[RoomListItemOut] = []
     for room, mine in rows:
         others: list[PersonOut] = []
+        partner_on_break = False
         for member in await _active(session, room.id):
             if member.user_id == user_id:
                 continue
             owner = await session.get(User, member.user_id)
             if owner is None or not _shown(owner, user_id):
                 continue
+            partner_on_break |= room.kind == "partner" and member.on_break_at is not None
             relationship = await relationships.relationship(owner.id, user_id)
             blocked = await relationships.blocked(owner.id, user_id)
             others.append(await profile_view.seen_by(session, owner, relationship, blocked=blocked))
@@ -196,10 +202,13 @@ async def rooms_of(session: AsyncSession, user_id: uuid.UUID) -> list[RoomListIt
                 member_count=len(others) + 1,
                 others=others,
                 muted=mine.muted_at is not None,
+                on_break=room.kind == "partner" and mine.on_break_at is not None,
+                partner_on_break=partner_on_break,
                 created_at=room.created_at,
                 context=contexts[room.id],
             )
         )
+    items.sort(key=lambda item: (item.kind != "partner", item.on_break or item.partner_on_break))
     return items
 
 
@@ -218,7 +227,7 @@ async def leave(session: AsyncSession, redis: Redis, user_id: uuid.UUID, room_id
     room, _ = await _membership(session, room_id, user_id)
     now = utcnow()
     if room.kind == "partner":
-        await introductions.end_partnership(session, redis, user_id, now)
+        await introductions.end_partnership(session, redis, user_id, now, room_id=room_id)
         return
     locked = await session.get(RoomMember, (room_id, user_id), with_for_update=True)
     if locked is None or locked.left_at is not None:  # pragma: no cover - checked just above

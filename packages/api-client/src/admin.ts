@@ -225,6 +225,8 @@ export const matchingOverviewSchema = z.object({
   ),
   introductions_7d: z.array(groupCountSchema),
   partners_open: hiddenCount,
+  /** Open partner rooms where someone is taking a break (CIR-10). */
+  partners_on_break: hiddenCount.default(null),
   circles: z.object({
     open: hiddenCount,
     full: hiddenCount,

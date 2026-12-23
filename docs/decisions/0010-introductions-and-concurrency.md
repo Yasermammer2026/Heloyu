@@ -30,14 +30,16 @@ two people who no longer fit.
    - one open request per person and format;
    - one open introduction per person and format (`introduction_participants.open`, denormalised with
      the format for exactly this);
-   - one active partner room and one active circle per person (`room_members`);
+   - one active circle per person, and one partnership holding a person's partner place
+     (`room_members.holds_place`; see 15 for the partner break);
    - one room per introduction.
 
    A pair exclusion is stored once, lowest id first (check constraint). "Never" is `until IS NULL` and is
    only allowed for blocks and endings (check constraint).
 
 4. **One lock order everywhere.** The introduction row first, then the match requests ordered by user
-   id, then rooms. Every multi-row write follows it, so two writers can wait for each other but never
+   id, then people (a transaction advisory lock per person, in key order, `partners.lock_people`; see
+   15), then rooms. Every multi-row write follows it, so two writers can wait for each other but never
    deadlock. The expiry sweep uses `SKIP LOCKED`, so it never waits behind a person answering.
 5. **PostgreSQL decides, at every step.** An offer rechecks every hard filter from the database (never
    the cache) under the request locks. The final yes rechecks again, with the introduction itself left
@@ -101,6 +103,39 @@ two people who no longer fit.
     The snapshot is therefore unnecessary and is dropped (migration 0014): keeping a copy of shared
     interests that nothing reads would be data kept without a purpose. The downgrade re-adds the column
     with an empty list in each row; the old snapshots are not recoverable, by design.
+
+15. **Partner break (CIR-10, requirements v1.2, 23 December 2026).** Approved by the owner: either person
+    may take another partner during a break (also the one who started it), it can repeat, and the partner
+    sees the break. Everything else below is proposed and kept easy to change.
+    - **What counts.** A partnership is _on a break_ while either of its two people is on one, otherwise
+      _active_. A new partner introduction needs fewer active partnerships than `PARTNER_LIMIT` (1) and
+      fewer partnerships in total than `PARTNER_CAP` (5). The total counts active ones, ones on a break
+      and an open partner introduction. Both are settings; the limit is not raised. The offer checks
+      both; the final yes checks only the cap, with its own introduction left out of the count, so an
+      introduction still open when a break ends may become a partnership and nobody is let down.
+    - **Counted from rows, guarded by locks.** `partners.counts` reads the real memberships every time. The
+      offer and the final yes take each person's lock after the match requests and count again, so two
+      offers or a final yes and a break change at once can't pass the cap. The person lock is a
+      transaction advisory lock keyed by the id, not the `users` row: completing a deletion locks that row
+      before it ends introductions (the opposite order), and ordinary profile writes update it.
+    - **The database guard.** `room_members.holds_place` takes part in the partial unique index: at most one
+      partnership per person holds their place. `partners.recompute_places` runs for everyone affected on
+      every change (break start and end, the final yes, leave, end, block, deletion): an active
+      partnership that holds the place keeps it (someone who returns from a break after filling the place
+      with someone new does not take it back), otherwise the earliest active one gets it, and no other
+      partnership holds it. With repeated breaks several active partnerships can hold no place, which is
+      why matching counts rows, not the flag.
+    - **Ending a break always works.** Everyone keeps every partnership. Someone who is then at the limit
+      (or the cap) has their waiting or paused partner request closed, so the app never shows a search
+      that cannot succeed. An open introduction is not touched.
+    - **Endings with several partners.** `end_partnership` takes the room. `POST /v1/me/partnership/end`
+      keeps working for installed apps with one partnership, takes an optional `room_id`, and with more
+      than one and no room refuses with 409 `several_partnerships`. It never guesses. Leaving a room ends
+      exactly that partnership. Ending or blocking clears the break.
+    - **Not the other pauses.** A break is not `matching_paused` and not the pause on a request; changing
+      one never changes another. Nothing starts by itself: each person must ask to be introduced.
+    - **Privacy.** A partner sees the break and nothing else: no response tells one partner about the
+      other's other partnerships, and no text says the other may meet, or has met, someone new.
 
 ## Consequences
 

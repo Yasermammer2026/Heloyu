@@ -19,6 +19,7 @@ from heloyu.modules.introductions import hello, jobs
 from heloyu.modules.introductions import service as introductions
 from heloyu.modules.introductions.schemas import (
     Action,
+    EndPartnershipIn,
     FormatName,
     HelloIn,
     HelloOut,
@@ -77,7 +78,7 @@ async def change_matching(
     user_id = principal.user.id
     if action in ("start", "resume"):
         await _available(session, settings)
-        await introductions.start(session, redis, user_id, format)
+        await introductions.start(session, redis, user_id, format, settings)
     elif action == "pause":
         await introductions.pause(session, redis, user_id, format)
     else:
@@ -179,10 +180,14 @@ async def introduction_photo(
 
 
 @router.post("/v1/me/partnership/end", dependencies=[Writes], status_code=status.HTTP_204_NO_CONTENT)
-async def end_partnership(principal: ActiveAccount, session: Session, redis: RedisClient) -> Response:
-    """End your partnership. You won't be introduced to each other again; either of you may ask for
-    someone new. Ending nothing is not an error."""
-    await introductions.end_partnership(session, redis, principal.user.id)
+async def end_partnership(
+    principal: ActiveAccount, session: Session, redis: RedisClient, data: EndPartnershipIn | None = None
+) -> Response:
+    """End a partnership. You won't be introduced to each other again; either of you may ask for someone
+    new. Name the room with `room_id`; without it, the only partnership ends, and with several the request
+    is refused (409 `several_partnerships`). Ending nothing is not an error."""
+    room_id = data.room_id if data is not None else None
+    await introductions.end_partnership(session, redis, principal.user.id, room_id=room_id)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
