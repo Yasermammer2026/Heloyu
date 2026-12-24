@@ -93,7 +93,7 @@ async def current_input(session: AsyncSession, user_id: uuid.UUID) -> Enrichment
 
     language = await session.get(Language, target.language_id)
     answers = {
-        row.question: row.body
+        row.question: f"{row.prompt} — {row.body}" if row.prompt and row.body else row.body
         for row in await session.scalars(
             select(ProfileAnswer).where(ProfileAnswer.user_id == user_id, ProfileAnswer.state == "answered")
         )
@@ -199,11 +199,18 @@ async def restore_item(session: AsyncSession, user: User, category: str, value: 
 
 
 # --- caps -------------------------------------------------------------------------------------------
-async def _within_caps(redis: Redis, settings: Settings, user_id: uuid.UUID) -> bool:
+async def _within_caps(
+    redis: Redis,
+    settings: Settings,
+    user_id: uuid.UUID,
+    *,
+    purpose: str = "person",
+    person_limit: int | None = None,
+) -> bool:
     """Counts one call against the day's per-person and global caps. Fails closed: no Redis, no call."""
     day = datetime.now(UTC).strftime("%Y%m%d")
-    keys = (f"ai_profile:calls:{day}", f"ai_profile:person:{day}:{user_id}")
-    limits = (settings.ai_profile_daily_calls, settings.ai_profile_person_daily)
+    keys = (f"ai_profile:calls:{day}", f"ai_profile:{purpose}:{day}:{user_id}")
+    limits = (settings.ai_profile_daily_calls, person_limit or settings.ai_profile_person_daily)
     try:
         counts = []
         for key in keys:

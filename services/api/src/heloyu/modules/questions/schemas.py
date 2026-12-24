@@ -8,6 +8,10 @@ State = Literal["draft", "answered", "not_sure"]
 
 
 class QuestionOut(BaseModel):
+    prompt: str | None = None
+    source: str | None = None
+    swaps: int = 0
+    followup: bool = False
     code: Code
     kind: Kind
     choices: list[str]
@@ -34,6 +38,7 @@ class QuestionsOut(BaseModel):
 
 
 class AnswerIn(BaseModel):
+    displayed_prompt: str | None = Field(default=None, max_length=140)
     state: State
     text: str | None = Field(default=None, max_length=1000)
     choices: list[str] = Field(default_factory=list, max_length=8)

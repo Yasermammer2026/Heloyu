@@ -26,7 +26,7 @@ tags: [questions, smoke]
     id: ai-yes
 # Question 1: an example answer, edited, saved as a draft while typing.
 - extendedWaitUntil:
-    visible: 'How would you describe yourself, and how you like to talk\?'
+    visible: 'When discussing everyday life, how do you usually join in\?'
     timeout: 20000
 - assertVisible: '.*Only you see them.*'
 - tapOn: 'Calm, I like slow conversations'
@@ -44,7 +44,7 @@ tags: [questions, smoke]
     id: question-next
 # Question 3: typed, then the app is closed before Next.
 - extendedWaitUntil:
-    visible: 'What do you enjoy talking about\?'
+    visible: 'What story about everyday life would you love to tell\?'
     timeout: 15000
 - tapOn:
     id: question-text
@@ -62,14 +62,19 @@ tags: [questions, smoke]
 - extendedWaitUntil:
     visible: 'Welcome back'
     timeout: 20000
-- assertVisible: 'What do you enjoy talking about\?'
+- assertVisible: 'What story about everyday life would you love to tell\?'
 - assertVisible: "Old films and my grandmother's village"
 - tapOn:
     id: question-next
 # Question 4: "Not sure yet" in one tap.
 - extendedWaitUntil:
-    visible: 'What would you like in a language partner\?'
+    visible: 'How could a partner help you talk about films\?'
     timeout: 15000
+- tapOn:
+    id: question-not-sure
+- extendedWaitUntil:
+    visible: "Do you prefer encouragement or corrections\\?"
+    timeout: 10000
 - tapOn:
     id: question-not-sure
 # Question 5: up to three reasons.

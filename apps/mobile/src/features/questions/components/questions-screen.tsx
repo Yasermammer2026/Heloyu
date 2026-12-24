@@ -1,14 +1,17 @@
 import { ApiError, type Answer, type Question, type QuestionCode, type Questions } from '@heloyu/api-client';
-import { motion, space } from '@heloyu/design-tokens';
+import { useQueryClient } from '@tanstack/react-query';
+import { color, motion, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { api } from '@/lib/api';
 import { AiChoiceScreen } from '@/features/ai-profile';
 import { useSession } from '@/features/auth/public';
 import {
+  Button,
   Chip,
   ChipGroup,
   ChoicePair,
@@ -21,7 +24,7 @@ import {
   useReduceMotionSetting,
 } from '@/ui';
 
-import { answerOf, useQuestions, useSaveAnswer } from '../data';
+import { QUESTIONS_KEY, answerOf, useQuestions, useSaveAnswer } from '../data';
 import { forgetOnPhone, keepOnPhone, keptOnPhone } from '../local-drafts';
 
 export type QuestionsScreenProps = {
@@ -119,6 +122,30 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
   const question = data.questions[index];
   const previous = index > 0 && !only ? data.questions[index - 1] : undefined;
   const previousAnswer = previous ? answerOf(data, previous.code) : undefined;
+  const client = useQueryClient();
+  const next = question?.kind === 'text' ? question : data.questions[index + 1];
+  const pending =
+    data.notice_accepted && next?.kind === 'text' && !next.prompt && !answerOf(data, next.code)
+      ? next.code
+      : null;
+  useEffect(() => {
+    if (!pending) return;
+    let active = true;
+    void api
+      .prepareQuestion(pending, 'show')
+      .then((result) => {
+        if (!active) return;
+        client.setQueryData<Questions>(QUESTIONS_KEY, (old) =>
+          old?.notice_accepted ? { ...old, questions: result.questions } : old,
+        );
+      })
+      .catch(() => {
+        /* The current reviewed wording stays available. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, pending]);
   if (!question) return null;
   const last = only !== undefined || index === data.questions.length - 1;
   const advance = () => {
@@ -129,6 +156,7 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
     <Step
       key={question.code}
       question={question}
+      canAsk={!data.questions.some((q) => q.followup)}
       answer={answerOf(data, question.code)}
       total={data.questions.length}
       position={index + 1}
@@ -144,6 +172,7 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
 }
 
 type StepProps = {
+  canAsk: boolean;
   question: Question;
   answer: Answer | undefined;
   total: number;
@@ -158,6 +187,7 @@ type StepProps = {
 };
 
 function Step({
+  canAsk,
   question,
   answer,
   total,
@@ -174,6 +204,25 @@ function Step({
   const accountId = useSession((session) => session.account?.id ?? 'anonymous');
   const save = useSaveAnswer();
   const code = question.code;
+  const [shown, setShown] = useState<string | null>(null);
+  const title = shown ?? question.prompt ?? t(`questions.items.${code}.question`);
+  async function changePrompt(action: 'swap' | 'easy') {
+    setBusy(true);
+    try {
+      const changed = await api.prepareQuestion(code, action);
+      const next = changed.questions.find((q) => q.code === code);
+      await refetch();
+      if (next?.prompt && next.prompt !== title) {
+        setShown(next.prompt);
+        return true;
+      }
+    } catch {
+      /* Keep the answer and original wording. */
+    } finally {
+      setBusy(false);
+    }
+    return false;
+  }
   const kept = question.kind === 'text' ? keptOnPhone(accountId, code) : null;
   const [text, setText] = useState(kept ?? (answer?.state !== 'not_sure' ? (answer?.text ?? '') : ''));
   const [choices, setChoices] = useState<string[]>(answer?.state === 'answered' ? answer.choices : []);
@@ -198,7 +247,12 @@ function Step({
       try {
         const saved = await save.mutateAsync({
           code,
-          body: { state, ...value, revision: revision.current },
+          body: {
+            state,
+            ...value,
+            revision: revision.current,
+            ...(question.kind === 'text' && question.source ? { displayed_prompt: title } : {}),
+          },
         });
         revision.current = saved.revision;
         forgetOnPhone(accountId, code);
@@ -228,6 +282,7 @@ function Step({
   }
 
   function onChangeText(value: string) {
+    setShown(title);
     setText(value);
     setProblem(null);
     if (timer.current) clearTimeout(timer.current);
@@ -252,6 +307,16 @@ function Step({
     }
     setProblem(null);
     setBusy(true);
+    if (
+      state === 'not_sure' &&
+      question.kind === 'text' &&
+      question.prompt &&
+      !answer &&
+      !text &&
+      canAsk &&
+      (await changePrompt('easy'))
+    )
+      return;
     const value = state === 'not_sure' ? {} : question.kind === 'text' ? { text } : { choices };
     const ok = await send(state, value);
     setBusy(false);
@@ -314,18 +379,32 @@ function Step({
       {previous ? (
         <View style={styles.previous} testID="questions-previous">
           <Text variant="note" tone="muted" numberOfLines={2}>
-            {t(`questions.items.${previous.question.code}.question`)}
+            {previous.question.prompt ?? t(`questions.items.${previous.question.code}.question`)}
           </Text>
           <HelloBubble text={answerText(previous.question, previous.answer, t)} tone="you" />
         </View>
       ) : null}
       <FadeIn>
         <View style={styles.body}>
+          {question.source === 'ai' ? (
+            <Text variant="label" style={{ backgroundColor: color.aiSurface }}>
+              {t('questions.aiMark')}
+            </Text>
+          ) : null}
           <Text variant="headline" accessibilityRole="header" testID="question-title">
-            {t(`questions.items.${code}.question`)}
+            {title}
           </Text>
           {question.kind === 'text' ? (
             <>
+              {question.prompt && !answer && !text && (question.swaps ?? 0) < 2 ? (
+                <Button
+                  label={t('questions.another')}
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() => void changePrompt('swap')}
+                  testID="question-swap"
+                />
+              ) : null}
               <TextField
                 label={t('questions.yourAnswer')}
                 value={text}

@@ -96,7 +96,7 @@ export function HowWeMatchScreen() {
           <View key={question.code} style={styles.line} testID={`how-line-${question.code}`}>
             <View style={styles.words}>
               <Text variant="note" tone="muted">
-                {lead}
+                {question.prompt ?? lead}
               </Text>
               {final ? (
                 <BidiText text={answerText(question, final, t)} variant="body" weight={500} />

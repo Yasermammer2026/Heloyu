@@ -16,6 +16,7 @@ import { HowWeMatchScreen, QuestionsScreen } from '..';
 jest.mock('@/lib/api', () => ({
   api: {
     questions: jest.fn(),
+    prepareQuestion: jest.fn(),
     saveAnswer: jest.fn(),
     removeAnswer: jest.fn(),
     signOut: jest.fn(),
@@ -391,4 +392,16 @@ describe('How we match you', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Answer the rest' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/questions');
   });
+});
+
+test('a saved AI question is shown exactly and the swap cap is enforced', async () => {
+  const data = questions();
+  data.questions = data.questions.map((q) =>
+    q.code === 'about_you' ? { ...q, prompt: 'How do you start a chat?', source: 'ai', swaps: 2 } : q,
+  );
+  mocked.questions.mockResolvedValue(data);
+  await show(<QuestionsScreen mode="standalone" />);
+  expect(await screen.findByText('How do you start a chat?')).toBeOnTheScreen();
+  expect(screen.getByText('AI question')).toBeOnTheScreen();
+  expect(screen.queryByTestId('question-swap')).toBeNull();
 });

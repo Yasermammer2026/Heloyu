@@ -23,7 +23,7 @@ from heloyu.modules.profiles.models import (
     UserLanguage,
     UserSettings,
 )
-from heloyu.modules.questions.models import ProfileAnswer
+from heloyu.modules.questions.models import ProfileAnswer, Prompt
 from heloyu.modules.rooms.models import CloseGrant, RoomMember
 from heloyu.modules.safety.models import (
     Appeal,
@@ -66,6 +66,7 @@ OWNED: tuple[Owned, ...] = (
     Owned(Preferences, "user_id"),
     Owned(FieldVisibility, "user_id"),
     Owned(UserSettings, "user_id"),
+    Owned(Prompt, "user_id"),
     Owned(ProfileAnswer, "user_id"),
     Owned(ProfileEnrichment, "user_id", exclude=frozenset({"input_hash", "lease_until"})),
     Owned(WaitlistEntry, "user_id"),

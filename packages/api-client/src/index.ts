@@ -233,6 +233,10 @@ export type QuestionCode = z.infer<typeof questionCodeSchema>;
 export const answerStateSchema = z.enum(['draft', 'answered', 'not_sure']);
 export type AnswerState = z.infer<typeof answerStateSchema>;
 export const questionSchema = z.object({
+  prompt: z.string().nullish(),
+  source: z.string().nullish(),
+  swaps: z.number().optional(),
+  followup: z.boolean().optional(),
   code: questionCodeSchema,
   kind: z.enum(['text', 'choice', 'multi']),
   choices: z.array(z.string()),
@@ -257,6 +261,7 @@ export const questionsSchema = z.object({
 });
 export type Questions = z.infer<typeof questionsSchema>;
 export type AnswerBody = {
+  displayed_prompt?: string;
   state: AnswerState;
   text?: string | null;
   choices?: string[];
@@ -684,6 +689,12 @@ export const endpoints = {
   previewProfile: { method: 'get', path: '/v1/me/profile/preview', status: 200, response: previewSchema },
   settings: { method: 'get', path: '/v1/me/settings', status: 200, response: settingsSchema },
   questions: { method: 'get', path: '/v1/me/questions', status: 200, response: questionsSchema },
+  prepareQuestion: {
+    method: 'post',
+    path: '/v1/me/questions/{code}/prepare',
+    status: 200,
+    response: questionsSchema,
+  },
   saveAnswer: { method: 'put', path: '/v1/me/questions/{code}', status: 200, response: answerSchema },
   removeAnswer: { method: 'delete', path: '/v1/me/questions/{code}', status: 204, response: null },
   aiProfile: { method: 'get', path: '/v1/me/ai-profile', status: 200, response: aiProfileSchema },
@@ -1076,6 +1087,11 @@ export function createApiClient({
       call('get', e.previewProfile.path, previewSchema, { query: { as: viewer }, auth: true }),
     settings: () => call('get', e.settings.path, settingsSchema, { auth: true }),
     questions: () => call('get', e.questions.path, questionsSchema, { auth: true }),
+    prepareQuestion: (code: QuestionCode, action: 'show' | 'swap' | 'easy') =>
+      call('post', e.prepareQuestion.path.replace('{code}', code), questionsSchema, {
+        query: { action },
+        auth: true,
+      }),
     saveAnswer: (code: QuestionCode, body: AnswerBody) =>
       call('put', e.saveAnswer.path.replace('{code}', code), answerSchema, { body, auth: true }),
     removeAnswer: (code: QuestionCode, revision: number) =>

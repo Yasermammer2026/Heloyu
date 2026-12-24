@@ -405,3 +405,48 @@ async def test_the_photo_has_its_own_tier_hidden_by_default(api: AsyncClient) ->
     assert (await api.get("/v1/me/profile/preview?as=match", headers=bearer(session))).json()[
         "photo_shown"
     ] is False
+
+
+async def test_generated_wording_is_private_stable_and_limited(api: AsyncClient) -> None:
+    me = await onboarded(api)
+    path = "/v1/me/questions/about_you/prepare"
+    headers = bearer(me)
+    assert (await api.post(path, headers=headers)).status_code == 409
+    ack = await api.put(
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+    )
+    assert ack.status_code == 200
+    first = (await api.post(path, headers=headers)).json()["questions"][0]
+    assert first["source"] == "ai"
+    assert first["prompt"]
+    assert (await read(api, me))["questions"][0] == first
+    for n in (1, 2):
+        changed = await api.post(path + "?action=swap", headers=headers)
+        assert changed.json()["questions"][0]["swaps"] == n
+    assert (await api.post(path + "?action=swap", headers=headers)).status_code == 409
+    assert (await api.post(path + "?action=easy", headers=headers)).status_code == 200
+    assert (await api.post(path + "?action=easy", headers=headers)).status_code == 409
+
+
+async def test_answer_binds_displayed_prompt_and_refuses_a_later_swap(api: AsyncClient) -> None:
+    me = await onboarded(api)
+    headers = bearer(me)
+    path = "/v1/me/questions/about_you"
+    ack = await api.put(
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+    )
+    assert ack.status_code == 200
+    assert (await api.post("/v1/me/questions/frequency/prepare", headers=headers)).status_code == 422
+    assert (await api.post(path + "/prepare?action=swap", headers=headers)).status_code == 409
+    wording = (await api.post(path + "/prepare", headers=headers)).json()["questions"][0]
+    assert (await api.post(path + "/prepare", headers=headers)).json()["questions"][0] == wording
+    body = {"state": "answered", "text": "I like cooking", "revision": 0, "displayed_prompt": "Different?"}
+    assert (await api.put(path, headers=headers, json=body)).status_code == 409
+    body["displayed_prompt"] = wording["prompt"]
+    assert (await api.put(path, headers=headers, json=body)).status_code == 200
+    assert (await api.post(path + "/prepare?action=swap", headers=headers)).status_code == 409
+    next_question = (await api.post("/v1/me/questions/enjoy_talking/prepare", headers=headers)).json()[
+        "questions"
+    ][2]
+    assert "cooking" in next_question["prompt"]
+    assert (await read(api, me))["questions"][0]["prompt"] == wording["prompt"]

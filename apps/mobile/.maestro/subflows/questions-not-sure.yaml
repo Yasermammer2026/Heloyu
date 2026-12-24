@@ -1,7 +1,16 @@
-# Answers all six questions about you with "Not sure yet" (one tap each), from the first question to the
+# Answers all six questions about you with "Not sure yet" (including one easier follow-up), from the first question to the
 # end: the quickest way through that still makes the account ready for matching.
 appId: com.heloyu.app
 ---
+- extendedWaitUntil:
+    visible:
+      id: question-swap
+    timeout: 15000
+- tapOn:
+    id: question-not-sure
+- extendedWaitUntil:
+    visible: 'Do you usually listen first or start talking\?|هل تفضل الاستماع أولًا أم بدء الحديث؟'
+    timeout: 10000
 - repeat:
     times: 6
     commands:

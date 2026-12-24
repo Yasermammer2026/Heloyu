@@ -1,6 +1,7 @@
 """Answers to the questions about you: validation, revision checks and readiness for matching."""
 
 import uuid
+from typing import Any
 
 from sqlalchemy import Select, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -11,7 +12,7 @@ from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRe
 from heloyu.modules.profiles.models import Preferences
 from heloyu.modules.profiles.text import clean, problem
 from heloyu.modules.questions.catalogue import BY_CODE, QUESTIONS, VERSION, Question
-from heloyu.modules.questions.models import ProfileAnswer
+from heloyu.modules.questions.models import ProfileAnswer, Prompt
 from heloyu.modules.questions.schemas import AnswerIn, AnswerOut, QuestionOut, QuestionsOut
 
 FREQUENCY = "frequency"
@@ -77,7 +78,32 @@ async def save(session: AsyncSession, user: User, code: str, data: AnswerIn) -> 
         if preferences is None:
             raise conflict("preferences_first", "Choose how you'd like to practise first.")
     # The frequency value lives in preferences.frequency; its row keeps only the state and revision.
-    values = {"state": data.state, "body": body, "choices": [] if preferences else choices}
+    prompt = await session.get(Prompt, (user.id, code, user.language))
+    from heloyu.modules.questions.smart import content
+
+    prior = await session.get(ProfileAnswer, (user.id, code)) if data.revision else None
+    language = user.language
+    wording = prompt.wording if prompt else None
+    source = prompt.source if prompt else None
+    version = prompt.version if prompt else None
+    if question.kind == "text":
+        original = content(user.language).bank[code]
+        if prior and prior.prompt:
+            wording, source, version = prior.prompt, prior.source, prior.prompt_version
+            language = prior.language or language
+        elif not wording or data.displayed_prompt == original:
+            wording, source, version = original, "bank", 1
+        if data.displayed_prompt and data.displayed_prompt != wording:
+            raise _changed()
+    values = {
+        "language": language,
+        "prompt": wording,
+        "source": source,
+        "prompt_version": version,
+        "state": data.state,
+        "body": body,
+        "choices": [] if preferences else choices,
+    }
     # One statement either way, so two devices racing can't both win: the database decides.
     if data.revision == 0:
         first = (
@@ -207,11 +233,37 @@ async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uu
 async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
     answers = await _answers(session, user.id)
     notice = await accepted(session, user.id)
+    prompts = {
+        p.code: p
+        for p in await session.scalars(
+            select(Prompt).where(Prompt.user_id == user.id, Prompt.language == user.language)
+        )
+    }
+    stored = {
+        a.question: a
+        for a in await session.scalars(
+            select(ProfileAnswer).where(ProfileAnswer.user_id == user.id, ProfileAnswer.prompt.is_not(None))
+        )
+    }
+
+    def wording(code: str) -> dict[str, Any]:
+        if code in stored:
+            return {
+                "prompt": stored[code].prompt,
+                "source": stored[code].source,
+                "followup": code in prompts and prompts[code].followup,
+            }
+        if code in prompts:
+            p = prompts[code]
+            return {"prompt": p.wording, "source": p.source, "swaps": p.swaps, "followup": p.followup}
+        return {}
+
     return QuestionsOut(
         notice_accepted=notice,
         version=VERSION,
         questions=[
             QuestionOut(
+                **wording(question.code),
                 code=question.code,
                 kind=question.kind,
                 choices=list(question.choices),

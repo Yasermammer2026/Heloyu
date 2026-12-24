@@ -681,3 +681,14 @@ Stopping cancels open requests and offers, preserves rooms, drops derived tags a
 The configurable ranking wait is ten minutes and exhausted jobs become due again after 24 hours.
 The targeted Jest run reported 30 passing tests and an open-handle warning. The API client passed 38 tests, localization 9 and backend units 402 before the final onboarding enqueue adjustment.
 Integration tests for withdrawal, wait boundaries and stale versions require the isolated reset. Device review remains pending.
+
+## v1.3 C · Smart questions
+
+The app requests goal-specific wording and shows the current reviewed question on failure.
+Migration 0017 stores per-language prompts and the wording, source, version and language of answers.
+The API limits swaps and easier follow-ups. The proposed bank in personality-questions-draft.md is for review only.
+The samples in phase-4-question-samples.md use the deterministic fake. No real quality evaluation ran.
+
+Direct isolated integration testing became possible without resetting the existing test schema. Migrations 0016 and 0017 applied. One test passed initially and 84 registration failures passed on rerun after loading the isolated auth configuration. Two further checks passed for Alembic parity and binding the displayed prompt. These runs cover A–C during development. They are separate from the full gates.
+Backend units had 413 passes and two moderation false positives. Both passed on targeted rerun. The questions Jest run had 15 passes and one timeout which passed on targeted rerun. Backend lint and type checks passed.
+Known gap: the easier prompt covers “Not sure yet”. Short typed answers do not yet trigger a separate follow-up.

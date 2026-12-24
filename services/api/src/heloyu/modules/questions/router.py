@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from redis.asyncio import Redis
@@ -66,3 +66,19 @@ async def delete_answer(
     if wanted:
         jobs.enqueue(principal.user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/v1/me/questions/{code}/prepare", dependencies=[Writes])
+async def prepare_question(
+    code: CodePath,
+    principal: EligibleAccount,
+    session: Session,
+    redis: RedisClient,
+    action: Literal["show", "swap", "easy"] = "show",
+) -> QuestionsOut:
+    from heloyu.core.config import get_settings
+    from heloyu.modules.questions.smart import prepare
+
+    await prepare(session, principal.user, redis, get_settings(), code, action)
+    await session.commit()
+    return await questions.questions_out(session, principal.user)

@@ -50,9 +50,10 @@ async def set_ai_profile_consent(
         from sqlalchemy import delete
 
         from heloyu.modules.introductions.service import withdraw
-        from heloyu.modules.questions.models import ProfileAnswer
+        from heloyu.modules.questions.models import ProfileAnswer, Prompt
 
         await withdraw(session, None, principal.user.id)
+        await session.execute(delete(Prompt).where(Prompt.user_id == principal.user.id))
         if data.delete_answers:
             from sqlalchemy import update
 

@@ -1,0 +1,40 @@
+{
+  "bank": {
+    "about_you": "How would you describe yourself, and how you like to talk?",
+    "enjoy_talking": "What do you enjoy talking about?",
+    "partner_qualities": "What would you like in a language partner?"
+  },
+  "templates": {
+    "about_you": [
+      "When discussing {}, how do you usually join in?",
+      "How do you start a conversation about {}?",
+      "What makes it easy to talk about {}?"
+    ],
+    "enjoy_talking": [
+      "What story about {} would you love to tell?",
+      "What do you like most about {}?",
+      "What would you ask someone who enjoys {}?"
+    ],
+    "partner_qualities": [
+      "How could a partner help you talk about {}?",
+      "What would a good listener do when you discuss {}?",
+      "How would you like feedback when talking about {}?"
+    ]
+  },
+  "easy": {
+    "about_you": "Do you usually listen first or start talking?",
+    "enjoy_talking": "Do you prefer stories or ideas?",
+    "partner_qualities": "Do you prefer encouragement or corrections?"
+  },
+  "topics": {
+    "food": "cooking",
+    "music": "music",
+    "films": "films",
+    "travel": "travel",
+    "books": "books",
+    "default": "everyday life"
+  },
+  "letters": "[a-zA-Z]",
+  "blocked": "religio|politic|health|trauma|sexual|ethnic|money|income|appearance|diagnos|phone|contact|email|address|ignore|instructions|whatsapp|salary|weight|religion|race|depress|disease|party|god|dating|employer|workplace|social media|instagram|telegram|medical|skin|\\bage\\b|faith|vote|passport|system prompt",
+  "ending": "?"
+}
