@@ -14,6 +14,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from heloyu.core.config import Settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts.models import ConsentKind, ConsentRecord, User
 from heloyu.modules.enrichment.models import ProfileEnrichment
@@ -41,7 +42,10 @@ CANDIDATE_LIMIT = 2000  # people loaded per search; ranking keeps the best 50
 Exclusions = Callable[
     [AsyncSession, Collection[uuid.UUID], datetime], Awaitable[dict[uuid.UUID, set[uuid.UUID]]]
 ]
-Capacity = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UUID, set[str]]]]
+# Settings: the caller's, so an offer and a final yes count places with the settings they were given.
+Capacity = Callable[
+    [AsyncSession, Collection[uuid.UUID], Settings | None], Awaitable[dict[uuid.UUID, set[str]]]
+]
 Waiting = Callable[[AsyncSession, Collection[uuid.UUID]], Awaitable[dict[uuid.UUID, datetime]]]
 # Who may be searched at all, by name ("waiting": people who asked to be introduced, from 4.4). The
 # pool is applied in SQL before the candidate limit, so a large population never hides anyone waiting.
@@ -73,7 +77,10 @@ async def _blocks(session: AsyncSession, ids: Collection[uuid.UUID]) -> dict[uui
 
 
 async def load_people(
-    session: AsyncSession, ids: Collection[uuid.UUID], now: datetime | None = None
+    session: AsyncSession,
+    ids: Collection[uuid.UUID],
+    now: datetime | None = None,
+    settings: Settings | None = None,
 ) -> dict[uuid.UUID, Person]:
     """Everyone in `ids` who has a learning language and practice preferences, as engine values."""
     now = now or utcnow()
@@ -168,7 +175,7 @@ async def load_people(
             excluded[user_id] |= others
     full: dict[uuid.UUID, set[str]] = defaultdict(set)
     for capacity in FULL_FORMATS:
-        for user_id, formats in (await capacity(session, ids)).items():
+        for user_id, formats in (await capacity(session, ids, settings)).items():
             full[user_id] |= formats
     waiting: dict[uuid.UUID, datetime] = {}
     for source in WAITING:
@@ -245,11 +252,12 @@ async def recheck(
     now: datetime | None = None,
     *,
     capacity: bool = True,
+    settings: Settings | None = None,
 ) -> str | None:
     """Every hard filter again, from PostgreSQL, never from a cache: before an offer, an acceptance and a
     room (MAT-08, MAT-14). Returns the reason they may not meet, or None. `capacity=False` leaves free
     capacity to the caller, which counts it itself under its locks (a partner final yes, CIR-10)."""
-    people = await load_people(session, [a, b], now)
+    people = await load_people(session, [a, b], now, settings)
     if a not in people or b not in people:
         return "not_ready"
     first, second = people[a], people[b]

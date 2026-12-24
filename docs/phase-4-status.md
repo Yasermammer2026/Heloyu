@@ -497,7 +497,7 @@ open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: eithe
 
 - Commits: `e1c83b2` criteria, `f447cb9` backend, `df18a11` app, `2212908` review fixes, `697dda5` the
   flaky tests' cause.
-- `tests/integration/test_partner_break.py`: 19 tests, all passed. `tests/unit/matching/test_partner_places.py`:
+- `tests/integration/test_partner_break.py`: 22 tests, all passed. `tests/unit/matching/test_partner_places.py`:
   9 passed. Mobile `break.test.tsx` 17 and the Home break tests 6 passed; the localization guard that no
   EN or AR text says the other partner may meet, or has met, someone new passed.
 - Reviewer (read-only, Sonnet) on the diff since `4145b4c`: no deadlock cycle, nothing from §5, no price or
@@ -509,11 +509,17 @@ open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: eithe
   - A paused search with no place is not resumed (409 `partner_active`, stays paused): pinned by a test.
   - The break sheet kept an old error after Cancel: reset on open and close (Jest test failed before).
   - `docs/phase-4-arabic-review.md` still had «التعارف في استراحة»: updated.
-  - Not changed, explained: `full_formats` reads the process settings while the offer and the final yes
-    count again with the settings they are given (that count decides; documented). Two final yeses can't
-    race toward one person's cap, because a person has at most one open introduction per format, which
-    already counts toward the total. The Maestro "never says" checks guard only the screen shown; the
-    full guard is the localization test.
+  - Then fixed too, on the owner's word ("fix all reviewer findings"):
+  - Every place check (the hard-filter pass included) uses the settings the offer and the final yes are
+    given; a higher limit passed in was refused early before (the regression test failed without the fix).
+  - Two final yeses can't race toward one person's cap: a second introduction never opens while one is
+    (it already counts toward the total). Now proven by a test.
+  - Both people with other partners ending their breaks at once: no deadlock, every partnership kept,
+    the newer ones keep the places. Tested.
+  - The Maestro break flows pin the break line's whole text (`room-break-text`) to the approved sentence
+    in EN and AR, in place of the weak "never says" checks; Jest checks the same id.
+  - Not a bug, kept: at a break end, a person at the cap only through an open introduction keeps their
+    search, because the open introduction stays valid.
 - Tester (Sonnet, `BASE=4145b4c make test-changed`, report only): 1 failure of 530 integration tests,
   `test_the_worker_tasks_expire_offer_and_notify`, one of the three flaky tests. Everything else passed.
 - **The three flaky tests: cause and fix.** The WSL2 wall clock steps **back** (measured: 4 steps in 60 s,
@@ -528,7 +534,8 @@ open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: eithe
     notices now allow a 5 s clock step.
   - Four regression tests simulate the step deterministically; all four failed before the fix and pass
     after. No retries were added.
-- `make test-changed` after each step: passed (FRESH) each time after the fixes.
+- `make test-changed` after each step: passed (FRESH) each time after the fixes, last after these review fixes.
+- `make check` (below) ran before the last review fixes; it was not rerun for them (Tier 1 passed).
 - **`make check` once, fresh: passed** in 14 min 20 s (stamp for tree `4ae190d039`). Backend 926 passed,
   coverage 97.41% lines+branches, every critical area above its bar; mobile Jest 561; api-client 38;
   design tokens 18; localization 9; scripts 32; live contract 3; lint, format, types and the admin build.

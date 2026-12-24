@@ -95,11 +95,12 @@ async def exclusions(
     return found
 
 
-async def full_formats(session: AsyncSession, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, set[str]]:
+async def full_formats(
+    session: AsyncSession, ids: Collection[uuid.UUID], settings: Settings | None = None
+) -> dict[uuid.UUID, set[str]]:
     """No room for another: a circle, no partner place (CIR-10: the limit on active partners or the cap on
-    all of them; `partners.py`), or an introduction already open in the format. This filter reads the
-    process settings; the offer and the final yes count places again with the settings they are given,
-    under the people locks, and that count decides."""
+    all of them; `partners.py`), or an introduction already open in the format. With the caller's
+    settings when given (the offer and the final yes, under the people locks), else the process's."""
     full: dict[uuid.UUID, set[str]] = {}
     for (user_id,) in await session.execute(
         select(RoomMember.user_id).where(
@@ -107,7 +108,7 @@ async def full_formats(session: AsyncSession, ids: Collection[uuid.UUID]) -> dic
         )
     ):
         full.setdefault(user_id, set()).add("circle")
-    for user_id in await partners.without_place(session, ids, get_settings()):
+    for user_id in await partners.without_place(session, ids, settings or get_settings()):
         full.setdefault(user_id, set()).add("partner")
     for user_id, format in await session.execute(
         select(Participant.user_id, Participant.format).where(Participant.user_id.in_(ids), Participant.open)
@@ -290,9 +291,8 @@ async def offer(
     if len(requests) != 2:
         return None
     await partners.lock_people(session, (a, b))  # then count again: two offers at once can't pass the cap
-    if await matching.recheck(session, a, b, "partner", now) is not None:
-        return None
-    if await partners.without_place(session, (a, b), settings):
+    # Every hard filter again, places included, counted with these settings under the people locks.
+    if await matching.recheck(session, a, b, "partner", now, settings=settings) is not None:
         return None
     introduction = Introduction(
         format="partner",
@@ -506,7 +506,9 @@ async def _complete(
         participant.open = False  # nor counted twice towards the cap below
     await session.flush()
     # The limit on active partners was checked at the offer; only the cap counts now (CIR-10, rule 5).
-    reason = await matching.recheck(session, ids[0], ids[1], introduction.format, now, capacity=False)
+    reason = await matching.recheck(
+        session, ids[0], ids[1], introduction.format, now, capacity=False, settings=settings
+    )
     if reason is None:
         found = await partners.counts(session, ids)
         if any(partners.no_place(found[user_id], settings, final=True) for user_id in ids):

@@ -461,7 +461,7 @@ async def test_exclusions_capacity_and_waiting_from_later_slices_are_applied(
     async def cooldown(session: AsyncSession, ids: Any, now: Any) -> dict[uuid.UUID, set[uuid.UUID]]:
         return {uid(lina): {uid(omar)}}
 
-    async def has_partner(session: AsyncSession, ids: Any) -> dict[uuid.UUID, set[str]]:
+    async def has_partner(session: AsyncSession, ids: Any, settings: Any) -> dict[uuid.UUID, set[str]]:
         return {uid(sami): {"partner"}}
 
     async def waiting(session: AsyncSession, ids: Any) -> dict[uuid.UUID, Any]:

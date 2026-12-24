@@ -101,7 +101,9 @@ tags: [people]
     visible:
       id: room-my-break
     timeout: 20000
-- assertVisible: 'You’re on a break\.'
+- assertVisible:
+    id: room-break-text
+    text: 'You’re on a break\.'
 - assertVisible:
     id: room-break-meet
 # Omar takes a break too, on his phone. Lina comes back: her room now says Omar is taking a break.
@@ -117,9 +119,10 @@ tags: [people]
     visible:
       id: room-their-break
     timeout: 20000
-- assertVisible: '.*Omar.* is taking a break\.'
-# On-screen check for this screen only; every EN and AR text is checked in packages/localization.
-- assertNotVisible: '.*(may|has|is) (meet|met|meeting).*|.*only partner.*'
+# The whole line is exactly this, nothing added (every EN and AR text is also checked in packages/localization).
+- assertVisible:
+    id: room-break-text
+    text: '\W?Omar\W? is taking a break\.'
 # Meeting someone new is for Lina herself: it opens the search.
 - tapOn:
     id: room-break-meet

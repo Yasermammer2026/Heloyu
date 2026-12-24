@@ -218,7 +218,7 @@ function BreakLine({ room, name }: { room: Room; name: string }) {
     <View style={styles.rest} testID={room.on_break ? 'room-my-break' : 'room-their-break'}>
       <View style={styles.restRow}>
         <Coffee color={color.textMuted} size={20} />
-        <Text tone="muted" style={styles.flex} accessibilityLiveRegion="polite">
+        <Text tone="muted" style={styles.flex} accessibilityLiveRegion="polite" testID="room-break-text">
           {room.on_break ? t('people.room.myBreak') : t('people.room.theirBreak', { name: isolated(name) })}
         </Text>
       </View>

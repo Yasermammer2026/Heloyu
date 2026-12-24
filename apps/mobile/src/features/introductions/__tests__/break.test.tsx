@@ -166,6 +166,8 @@ describe('the room', () => {
     await show(<RoomScreen />);
     const line = within(await screen.findByTestId('room-their-break'));
     expect(line.getByText('\u2068Maya\u2069 is taking a break.')).toBeOnTheScreen();
+    // The id Maestro pins: the whole line is exactly the approved sentence, nothing added.
+    expect(line.getByTestId('room-break-text')).toHaveTextContent(/^\u2068Maya\u2069 is taking a break\.$/);
     expect(line.queryByTestId('room-break-back')).toBeNull();
     expect(await line.findByTestId('room-break-meet')).toBeOnTheScreen();
     expect(screen.queryByText(ABOUT_THE_OTHER)).toBeNull();
