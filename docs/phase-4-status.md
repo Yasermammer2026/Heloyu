@@ -722,3 +722,17 @@ the fold. The questions flow now scrolls to it and keeps all assertions. A new t
 adjacent written prompts. Moving motivation before partner preferences fixed the order test
 and the revised questions flow passed, including draft resume, removal, undo, stopping and re-entry.
 The isolated API runs with a fake provider. Local integration gates still require a reset.
+
+### Matching isolation and device results
+
+All 25 repository Maestro flows completed successfully on the isolated stack across separate runs,
+including five evidence flows. The registration limiter returned 429 during the first sign-up runs.
+Both languages and Campus passed after the window expired. A different test person was selected
+on the first partner attempt. The original Omar assertion passed on retry. The Arabic profile flow
+passed on retry. Both additional large-text checks and the English circle evidence run passed.
+The extra circle run used accounts learning English after the first group timed out.
+
+Matching isolation now checks that adding private and approved profile content leaves the matching
+inputs and order unchanged and guards all three provider entry points. The targeted integration
+case passed directly, with 428 unit tests passing before the reset guard stopped test-changed.
+All four GitHub checks passed at 150649e.

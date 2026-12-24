@@ -25,6 +25,9 @@ from heloyu.modules.enrichment.models import ProfileEnrichment
 from heloyu.modules.introductions import service as introductions  # registers the waiting pool
 from heloyu.modules.matching import cache, search, service
 from heloyu.modules.matching.engine import rank as rank_module
+from heloyu.modules.profiles import page
+from heloyu.modules.profiles.models import ProfilePage
+from heloyu.modules.questions import smart
 from heloyu.modules.questions.service import ready_for_matching, ready_many
 from heloyu.modules.safety.models import Block
 from tests.support.accounts import LEGAL, bearer, register_and_verify
@@ -292,6 +295,30 @@ async def test_matching_never_calls_an_ai_provider(
     monkeypatch.setattr(providers, "enricher_for", refuse)
     lina = await matchable(api)
     omar = await matchable(api, learns="en", speaks=("ar",))
+    for writer in (smart.Fake, smart.Remote):
+        monkeypatch.setattr(writer, "write", refuse)
+        monkeypatch.setattr(writer, "allowed", refuse)
+    monkeypatch.setattr(page, "generate", refuse)
+    ids = [uid(lina), uid(omar)]
+    before = await found(engine, redis, lina)
+    async with AsyncSession(engine) as db:
+        inputs = await service.load_people(db, ids)
+        for person_id in ids:
+            db.add(
+                ProfilePage(
+                    user_id=person_id,
+                    language="en",
+                    model="fake",
+                    inputs={},
+                    draft={"headline": "I like music"},
+                    published={"headline": "I like cooking"},
+                    tiers={"headline": "matches"},
+                )
+            )
+        await db.commit()
+    async with AsyncSession(engine) as db:
+        assert await service.load_people(db, ids) == inputs
+    assert await found(engine, redis, lina) == before
     for _ in range(3):  # repeated matching, refreshes and rechecks
         assert uid(omar) in await found(engine, redis, lina)
         assert await recheck(engine, lina, omar) is None
