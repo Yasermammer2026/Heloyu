@@ -10,21 +10,21 @@ Legend: ✅ done and tested · 🟡 partial (see notes) · ⏳ not started · �
 
 ## Milestones
 
-| Slice                          | Status | Requirements                           | Notes                                 |
-| ------------------------------ | ------ | -------------------------------------- | ------------------------------------- |
-| Setup and baseline             | 🟡     | —                                      |                                       |
-| 4.0 Faster tests               | ✅     | TST-*                                  |                                       |
-| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen        |
-| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                       |
-| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device ✅; OpenAI eval not run        |
-| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards                   |
-| 4.4 Partner introductions      | ✅     | MAT-01, MAT-02, MAT-07–10              | device flows passed                   |
-| 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                   |
-| 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                   |
-| 4.6 v1.2: shared context       | ✅     | CIR-09                                 | no new screen; Maestro not needed     |
-| 4.6 v1.2: partner break        | 🟡     | CIR-10                                 | criteria written; building            |
-| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done             |
-| 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done |
+| Slice                          | Status | Requirements                           | Notes                                     |
+| ------------------------------ | ------ | -------------------------------------- | ----------------------------------------- |
+| Setup and baseline             | 🟡     | —                                      |                                           |
+| 4.0 Faster tests               | ✅     | TST-*                                  |                                           |
+| UI foundation (§5.7 steps 1–2) | ✅     | UX-*                                   | gallery grows with each screen            |
+| 4.1 Questions about you        | 🟡     | ACC-13, ACC-14, ACC-10 (part)          |                                           |
+| 4.2 Optional AI profile        | 🟡     | MAT-12, MAT-13, AI-S02–S10 (part)      | device ✅; OpenAI eval not run            |
+| 4.3 Matching engine            | 🟡     | MAT-04–06, MAT-13, MAT-14              | used by 4.4 onwards                       |
+| 4.4 Partner introductions      | ✅     | MAT-01, MAT-02, MAT-07–10              | device flows passed                       |
+| 4.5 Circles                    | ✅     | MAT-03, MAT-15, CIR-02, CIR-04, CIR-05 | device flows passed                       |
+| 4.6 Rooms                      | ✅     | CIR-01–05, ACC-10, SAF-02              | device flows passed                       |
+| 4.6 v1.2: shared context       | ✅     | CIR-09                                 | no new screen; Maestro not needed         |
+| 4.6 v1.2: partner break        | 🟡     | CIR-10                                 | built, make check passed; Maestro not run |
+| 4.8 Test people (local only)   | 🟡     | —                                      | backend and commands done                 |
+| 4.7 Quality and release gate   | 🟡     | REL-_, TST-_                           | release gate ✅; §5.7 review not done     |
 
 ## Baseline (before any Phase 4 change)
 
@@ -439,7 +439,8 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
   (`test_joining_records_permission_updating_keeps_it_and_leaving_withdraws_it`,
   `test_the_worker_tasks_expire_offer_and_notify`) and, after the fixes,
   `test_withdrawing_from_privacy_settings_deletes_the_suggestions` each failed once under parallel load in a
-  Tier 1 run and passed alone (none touches changed code); watch them.
+  Tier 1 run and passed alone (none touches changed code). **Cause found and fixed under CIR-10 below**
+  (the wall clock steps back).
 - Not run for CIR-09: Maestro (no screen changed except one Settings line) and the release gate.
 
 ## 4.6 v1.2: partner break (CIR-10)
@@ -453,46 +454,90 @@ open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: eithe
 
 **Criteria** (written before the code; tests in `tests/integration/test_partner_break.py` unless named):
 
-1. ⏳ `PUT /v1/rooms/{room_id}/break {on_break}`: each person starts and ends only their own break; the
+1. ✅ `PUT /v1/rooms/{room_id}/break {on_break}`: each person starts and ends only their own break; the
    partner can't end it; repeating changes nothing. Partner rooms only (a circle gets 409). Outsiders,
    former members and members of a closed room get 404; a restricted account gets 403. Both may be on
    a break; the partnership is active again when neither is. Audited without a reason.
-2. ⏳ While either is on a break the partnership counts toward neither person's limit, and each may be
+2. ✅ While either is on a break the partnership counts toward neither person's limit, and each may be
    introduced and matched, only after asking (nothing starts by itself), also when both are on a break.
-3. ⏳ A new partner introduction (offer and final yes) needs fewer active partnerships than the limit and
+3. ✅ A new partner introduction (offer and final yes) needs fewer active partnerships than the limit and
    fewer partnerships in total than the cap; the total counts active ones, ones on a break and an open
    partner introduction, and the final yes doesn't count its own introduction twice. Repeated breaks
    allow a third partner and so on up to five; the sixth is refused, also for two requests at once
    (separate connections) and when the cap is changed in settings. At the cap, asking is refused with
    409 `partners_full`, and the app says so calmly without offering a search.
-4. ⏳ Without a break a second partner is refused.
-5. ⏳ Ending a break always works and nobody loses a partnership, also when either person already has
+4. ✅ Without a break a second partner is refused.
+5. ✅ Ending a break always works and nobody loses a partnership, also when either person already has
    another partner, when an introduction is open, and at the same moment as a final yes (no deadlock:
    one lock order, introduction → match requests → users → rooms). An open introduction stays valid
    and may still become a partnership. Someone back at the limit gets no new introduction: their
    waiting or paused partner request is closed.
-6. ⏳ A database guard: `room_members.holds_place` in the partial unique index. It is recomputed for
-   everyone affected on every change (break start and end, leave, end, block, deletion): each person's
-   earliest active partnership holds their place, all others don't. Matching counts real rows, not the
+6. ✅ A database guard: `room_members.holds_place` in the partial unique index. It is recomputed for
+   everyone affected on every change (break start and end, leave, end, block, deletion): a partnership
+   that holds the place keeps it while it is active; otherwise the earliest active one takes it; all
+   others don't (kept sticky so a return never takes the place from whoever filled it, prompt §3). Matching counts real rows, not the
    flag.
-7. ⏳ With two or more partnerships, leaving or ending one closes only that room. `POST
+7. ✅ With two or more partnerships, leaving or ending one closes only that room. `POST
 /v1/me/partnership/end` takes an optional `room_id`; without it and with more than one partnership
    it refuses with 409 `several_partnerships`.
-8. ⏳ Leave, block, report, mute, restriction and deletion work the same during a break; ending or
+8. ✅ Leave, block, report, mute, restriction and deletion work the same during a break; ending or
    blocking clears the break. Neither break nor return changes `matching_paused`, mute or Close.
-9. ⏳ Reads (additive): `RoomOut`, `RoomListItemOut` and the matching state's room summaries carry
+9. ✅ Reads (additive): `RoomOut`, `RoomListItemOut` and the matching state's room summaries carry
    `on_break` and `partner_on_break`; the matching state lists every partner room (active first) and
    `at_cap`. No response tells one partner about the other's other partners.
-10. ⏳ Privacy inventory, export, route policies, admin aggregates (rooms on a break, small groups hidden).
-11. ⏳ App, EN and AR: "Take a break" in Your call between mute and leave, its sheet; "You're on a break"
+10. ✅ Privacy inventory, export, route policies, admin aggregates (rooms on a break, small groups hidden).
+11. 🟡 App, EN and AR: "Take a break" in Your call between mute and leave, its sheet; "You're on a break"
     with "I'm back" and "Meet someone new"; "{name} is taking a break" with "Meet someone new"; Home and
     Talk show up to five partners, active first and the ones on a break quieter below. No text says the
     other may meet or has met someone new. The older Arabic «التعارف في استراحة» becomes «التعارف متوقّف
     مؤقتًا الآن». Gallery states and Jest tests; Maestro flows written (run on the owner's word).
+    Jest ✅; Maestro `people-break` and `people-break-arabic` **written, not run**.
+
+**Evidence (2026-12-23/24, branch `phase-4`):**
+
+- Commits: `e1c83b2` criteria, `f447cb9` backend, `df18a11` app, `2212908` review fixes, `697dda5` the
+  flaky tests' cause.
+- `tests/integration/test_partner_break.py`: 19 tests, all passed. `tests/unit/matching/test_partner_places.py`:
+  9 passed. Mobile `break.test.tsx` 17 and the Home break tests 6 passed; the localization guard that no
+  EN or AR text says the other partner may meet, or has met, someone new passed.
+- Reviewer (read-only, Sonnet) on the diff since `4145b4c`: no deadlock cycle, nothing from §5, no price or
+  tier text. Fixed from its report, each with a test that failed first or pins the behaviour:
+  - `/v1/me/matching` showed a restricted partner's break while the room hid it: now hidden the same way.
+  - Asking for a partner at the moment a break ends could leave a waiting search with no place: `start`
+    now takes the person's lock, and the break end picks up a request committed while it waited
+    (`SKIP LOCKED`, so the lock order is never inverted) and closes it.
+  - A paused search with no place is not resumed (409 `partner_active`, stays paused): pinned by a test.
+  - The break sheet kept an old error after Cancel: reset on open and close (Jest test failed before).
+  - `docs/phase-4-arabic-review.md` still had «التعارف في استراحة»: updated.
+  - Not changed, explained: `full_formats` reads the process settings while the offer and the final yes
+    count again with the settings they are given (that count decides; documented). Two final yeses can't
+    race toward one person's cap, because a person has at most one open introduction per format, which
+    already counts toward the total. The Maestro "never says" checks guard only the screen shown; the
+    full guard is the localization test.
+- Tester (Sonnet, `BASE=4145b4c make test-changed`, report only): 1 failure of 530 integration tests,
+  `test_the_worker_tasks_expire_offer_and_notify`, one of the three flaky tests. Everything else passed.
+- **The three flaky tests: cause and fix.** The WSL2 wall clock steps **back** (measured: 4 steps in 60 s,
+  the largest 0.75 s). Each test compared two clock readings taken at different moments:
+  - leaving a waiting list stamped `revoked_at = now`, which can fall before `granted_at` and break the
+    `revoked_after_granted` check;
+  - AI profile and Spark consent counted as on when the newest grant by `granted_at` was open, so a new
+    grant stamped "before" the one just withdrawn looked off. Now a consent is on while any grant of its
+    kind is open (as matching and admin already read it), and withdrawal is one shared update that never
+    stamps before the grant;
+  - an e-mail due "now" at the offer was not yet due for a sender whose clock read a moment earlier. Due
+    notices now allow a 5 s clock step.
+  - Four regression tests simulate the step deterministically; all four failed before the fix and pass
+    after. No retries were added.
+- `make test-changed` after each step: passed (FRESH) each time after the fixes.
+- **`make check` once, fresh: passed** in 14 min 20 s (stamp for tree `4ae190d039`). Backend 926 passed,
+  coverage 97.41% lines+branches, every critical area above its bar; mobile Jest 561; api-client 38;
+  design tokens 18; localization 9; scripts 32; live contract 3; lint, format, types and the admin build.
+- **Not run (on the owner's word, not yet given):** Maestro (including the two new break flows), the
+  device visual review in EN and AR, `make release-gate`. CI on GitHub: not checked here.
 
 ## Next
 
-1. **CIR-10, partner break** (update prompt §3): in progress.
+1. **CIR-10, partner break**: built and `make check` passed. Waiting for the owner's word to run Maestro.
 2. Free memory on the PC, then the Phase 4 Maestro flows, the device visual review in English and
    Arabic, and `make release-gate`; then `docs/phase-4-report.md` with real results only.
 

@@ -140,6 +140,20 @@ All are settings or constants, marked **proposed** in the ADRs.
 - **Arabic copy.** [phase-4-arabic-review.md](phase-4-arabic-review.md) has every People string, all six
   plural forms, and one open question: the app-wide «حاول مرة أخرى».
 - **Admin.** The `switches` permission for operations.
+- **Partner break (CIR-10), proposed details.** The owner set the rules that either person may meet
+  someone new, breaks repeat, the partner sees the break, the limit is 1 and the cap is 5. These details
+  are mine:
+  - The place moves to the earliest active partnership only when the one that held it stops being
+    active. A return never takes the place back from a newer partnership.
+  - When a break ends and a person is back at the limit, their waiting or paused search is cancelled.
+    An open introduction still completes.
+  - Asking for a partner at the limit returns 409 `partner_active`. At the cap it returns 409
+    `partners_full`. Resuming a paused search follows the same rule.
+  - `POST /v1/me/partnership/end` with more than one partnership needs a `room_id`. Otherwise it returns
+    409 `several_partnerships` and never guesses.
+  - The app shows at most five partner rooms, active ones first. Rooms on a break are listed below them
+    in quieter type.
+  - Due introduction e-mails allow a 5 s clock step, so one can go up to 5 s before quiet hours end.
 
 ## Before real users
 
