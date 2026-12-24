@@ -1,0 +1,47 @@
+appId: com.heloyu.app
+name: Defer AI notice and return (en)
+tags: [profile]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      QUESTIONS: none
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 30000
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- assertVisible: 'Not now'
+- takeScreenshot: ai-notice-en
+- runFlow: subflows/ai-choice-no.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 20000
+- tapOn:
+    id: home-hero-action
+- tapOn:
+    id: ai-yes
+- extendedWaitUntil:
+    visible:
+      id: question-swap
+    timeout: 20000
+- takeScreenshot: smart-questions-en
+- tapOn:
+    id: question-swap
+- extendedWaitUntil:
+    visible: 'How do you start a conversation about everyday life\?'
+    timeout: 15000

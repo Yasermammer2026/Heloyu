@@ -499,3 +499,28 @@ async def test_exclusions_capacity_and_waiting_from_later_slices_are_applied(
         person = (await service.load_people(db, [uid(lina)]))[uid(lina)]
     assert person.waiting_since == since
     assert person.free_formats == frozenset({"partner", "circle"})
+
+
+@pytest.mark.parametrize("status", ["pending", "failed", "working"])
+async def test_no_tags_until_available_and_bounded_wait(
+    api: AsyncClient, engine: AsyncEngine, status: str
+) -> None:
+    person = await matchable(api)
+    me = uid(person)
+    start = utcnow()
+    async with AsyncSession(engine) as db:
+        assert await db.get(ProfileEnrichment, me) is None
+        row = ProfileEnrichment(
+            user_id=me, state=status, input_hash="scheduled", removed=[], requested_at=start
+        )
+        db.add(row)
+        await db.commit()
+        assert not (await service.load_people(db, [me], start + timedelta(seconds=599)))[me].ready
+        after = (await service.load_people(db, [me], start + timedelta(seconds=600)))[me]
+        assert after.ready
+        assert after.topics == frozenset()
+        row.state = "ready"
+        row.topics = ["cooking"]
+        await db.commit()
+        late = (await service.load_people(db, [me], start + timedelta(minutes=11)))[me]
+        assert late.topics == frozenset({"cooking"})

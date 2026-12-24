@@ -1,0 +1,53 @@
+appId: com.heloyu.app
+name: Defer AI notice and return (ar)
+tags: [profile]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      LANGUAGE: ar
+      QUESTIONS: none
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 30000
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- assertVisible: 'ليس الآن'
+- takeScreenshot: ai-notice-ar
+- runFlow: subflows/ai-choice-no.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 20000
+- tapOn:
+    id: home-hero-action
+- tapOn:
+    id: ai-yes
+- extendedWaitUntil:
+    visible:
+      id: question-swap
+    timeout: 20000
+- takeScreenshot: smart-questions-ar
+- tapOn:
+    id: question-swap
+- extendedWaitUntil:
+    visible: 'كيف تبدأ حديثًا عن الحياة اليومية؟'
+    timeout: 15000

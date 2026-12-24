@@ -569,3 +569,38 @@ async def test_a_declined_circle_shows_no_facts(
             assert body["facts"] == []
     declined = (await api.get(f"/v1/introductions/{introduction_id}", headers=bearer(people[0]))).json()
     assert declined["facts"] == []
+
+
+@pytest.mark.parametrize("stage", ["offer", "final"])
+async def test_an_expired_notice_stops_a_circle(
+    api: AsyncClient,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+    stage: str,
+) -> None:
+    from heloyu.modules.accounts.models import ConsentRecord
+
+    people = await learners(api, 3)
+    ids = [uid(p) for p in people]
+    iid = None
+    async with sessions() as db:
+        if stage == "final":
+            offered = await circles.offer_new(db, redis, test_settings, ids)
+            assert offered is not None
+            iid = offered.id
+            await db.commit()
+            for person in people[:2]:
+                assert (await say(api, person, iid)).status_code == 200
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == ids[0], ConsentRecord.kind == "ai_profile")
+            .values(document_version="old")
+        )
+        await db.commit()
+        if iid is None:
+            assert await circles.offer_new(db, redis, test_settings, ids) is None
+    if iid:
+        result = (await say(api, people[2], iid)).json()
+        assert result["state"] == "cancelled"
+        assert result["room_id"] is None

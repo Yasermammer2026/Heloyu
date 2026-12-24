@@ -10,10 +10,9 @@ Branch `phase-4`, pull request #1 (draft). Every criterion and its evidence is i
   so two devices never overwrite each other. Readiness for matching is computed separately and leaves the account
   status alone. Also built: a "How we match you" screen, the gender question for everyone, a photo visibility
   tier (existing photos stay Hidden) and quiet hours in a sheet.
-- **Optional AI help (4.2).** Opt-in, separate and withdrawable. It sends only the three text answers and the
-  target language, after scrubbing contact details. It returns tags from fixed lists only. A fake provider is
-  used everywhere; OpenAI only with a key, and the key is absent. You can remove any suggestion. Withdrawing
-  deletes the tags.
+- **AI notice (4.2).** New introductions require the current notice. People may defer or stop.
+  Existing relationships remain available. Only approved profile sections can appear to eligible viewers.
+  We used the fake provider for testing. Real provider quality remains unverified.
 - **Matching engine (4.3).** Two-way hard filters first, then the MAT-06 weights. It handles real time zones
   and daylight saving, scores "not sure" answers neutrally and ranks dialects below exact matches. Results are
   reproducible. It explains matches with shared facts only, caches in Redis and rechecks in PostgreSQL. A
@@ -87,7 +86,7 @@ I did not run `make test-people` on your development data, as the brief asked.
 
 - **The §5.7 visual review on the device** (scored screenshots, rounds) and the gallery in
   `~/heloyu-review/phase-4/`. The in-app gallery (`/people-states`) exists and is tested in Jest.
-- **The OpenAI evaluation.** There is no `OPENAI_API_KEY`.
+- **The OpenAI evaluation.** Real provider checks were not run.
 
 **Times before and after slice 4.0:**
 
@@ -136,7 +135,7 @@ All are settings or constants, marked **proposed** in the ADRs.
 - **Circles.** Same exact language, levels at most two steps apart, and every pair must fit. Opens at 3 and
   fills to 5. A strong speaker is preferred, never required. A block inside a circle: the blocker leaves, the
   blocked person stays.
-- **AI consent text.** In `packages/localization/src/ai-profile.ts` (EN/AR).
+- **AI notice text.** In `packages/localization/src/ai-profile.ts` (EN/AR).
 - **Arabic copy.** [phase-4-arabic-review.md](phase-4-arabic-review.md) has every People string, all six
   plural forms, and one open question: the app-wide «حاول مرة أخرى».
 - **Admin.** The `switches` permission for operations.
@@ -183,3 +182,18 @@ Both need the device review before you judge them.
 ## v1.3 pilot comparison
 
 The new weights alone matched the same numbers as before. Mean availability overlap fell from 62% to 56% at 1,000 people before the proficiency filter. With one in ten synthetic speakers set to B2, the new rule reduced matches from 58 to 56 in 100, 216 to 198 in 400 and 564 to 510 in 1,000. The 90th percentile among matched people stayed at seven days or less. This excludes people who never matched. The assumed level distribution needs pilot data.
+
+## Required review before enabling introductions
+
+Keep `MATCHING_ENABLED` off in production pending qualified legal review. These questions remain open.
+
+- Can agreement be freely given when introductions require AI processing? If relying on contractual necessity, show the reviewer the working structured-only matching path and assess whether any realistic less intrusive approach would work.
+- What separate basis and safeguards would cover sensitive details people type despite the English and Arabic warnings to omit health, religion and similar information? Do not assume contractual necessity covers this.
+- Complete and review a data protection impact assessment, including withdrawal, deletion and third-party processing.
+- Review OpenAI’s data processing agreement, storage region and possible monitoring log retention of up to 30 days.
+
+### Decisions for the owner
+
+Review the proposed question bank and bilingual samples before replacing existing fallback questions.
+Review the language-level tradeoff in the simulation and the fake-provider page examples.
+Decide whether opening the page should trigger drafting and how to handle stale translations after edits.

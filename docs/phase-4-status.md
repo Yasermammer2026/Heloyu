@@ -1,7 +1,7 @@
 # Phase 4 status (living document)
 
 Updated after every slice. Brief: [phase-4-brief.md](phase-4-brief.md) (2026-12-22). Branch `phase-4` from `origin/main` at `5e27035`.
-Scope: Phase 4 of `Doc/requirements.md` **v1.2** (23 December 2026) §15.2 (slices 4.1–4.7), plus 4.0 (faster tests) and 4.8 (local test people).
+Historical scope: Phase 4 of `Doc/requirements.md` **v1.2** (23 December 2026) §15.2 (slices 4.1–4.7), plus 4.0 (faster tests) and 4.8 (local test people).
 v1.2 adds two requirements to 4.6: **CIR-09** (shared context in rooms) and **CIR-10** (partner break). Everything else in v1.2 is Phase 5/6 or later and is not built here.
 
 **Resuming after an interruption:** reread the brief and this file, then continue from the first slice that is not ✅.
@@ -700,3 +700,13 @@ Only approved fields with a readable tier pass through the viewer projection. Re
 The publication test passed after correcting the block response expectation to HTTP 204 as declared by the endpoint. The API contract check exposed missing response guarantees. Making the server schema declare serialized defaults fixed the targeted check.
 Profile component tests passed 30 cases. Page and inventory tests passed 13 cases and two added bilingual examples passed. The two new Maestro flows are pending.
 See phase-4-profile-samples.md for the limited fake examples. Outstanding work includes automatic translation refresh after editing, filling sparse sections and real-model review. A stale translation falls back to the reviewed language.
+
+## E — v1.3 review and tests
+
+The report records four open legal issues. Production matching stays disabled.
+Eight targeted integration cases passed on the existing isolated stack, including expired notices,
+the wait boundary, rewrite limits, export and deletion. The bilingual notice copy test passed.
+Added English and Arabic Maestro deferral flows. Device results pending.
+The standard integration and end-to-end targets require a database reset, which this task forbids.
+Only the plan was run for affected test-changed targets alongside direct tests. Gates will stop at reset.
+Coverage of every denial, logging and provider failure combination remains unverified.

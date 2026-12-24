@@ -168,3 +168,12 @@ test('no English or Arabic text says the other partner may meet, or has met, som
     assert.match(key, /(Break|break)/, `ar ${key}: «استراحة» is only for the partner break`);
   }
 });
+
+test('introductions require notice but Spark remains optional in both languages', () => {
+  for (const { common } of [en, ar]) {
+    assert.doesNotMatch(JSON.stringify(common.aiProfile), /optional|اختياري/i);
+    assert.match(common.aiProfile.choice.later, /required|مطلوب/i);
+    assert.match(common.aiProfile.choice.who, /30/);
+    assert.match(common.questions.aiSeparate, /Spark.*(optional|اختياري)/);
+  }
+});

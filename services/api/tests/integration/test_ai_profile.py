@@ -704,3 +704,49 @@ async def test_the_worker_tasks_run_the_job_and_sweep_up_lost_ones(
     row = await row_of(engine, uid(session))
     assert row is not None
     assert row.state == "ready"
+
+
+async def test_page_rewrite_cap_export_notice_and_deletion(
+    api: AsyncClient, engine: AsyncEngine, test_settings: Settings, queued: list[uuid.UUID]
+) -> None:
+    from heloyu.modules.profiles.models import ProfilePage
+
+    me = await ready_person(api, queued)
+    headers = bearer(me)
+    path = "/v1/me/profile/page"
+
+    async def write(body: dict[str, Any]) -> dict[str, Any]:
+        response = await api.post(path, json=body, headers=headers)
+        assert response.status_code == 200
+        result: dict[str, Any] = response.json()
+        return result
+
+    page = await write({"action": "prepare"})
+    assert page["state"] == "draft"
+    for _ in range(3):
+        page = await write({"action": "rewrite", "section": "headline", "revision": page["revision"]})
+        assert page["state"] == "draft"
+    capped = await write({"action": "rewrite", "section": "headline", "revision": page["revision"]})
+    assert capped["state"] == "unavailable"
+    assert (await write({"action": "prepare"}))["draft"] == page["draft"]
+    for change in (
+        {"action": "edit", "section": "headline", "text": "mail@test.example"},
+        {"action": "remove", "section": "secret"},
+        {"action": "visibility", "section": "ask"},
+    ):
+        assert (
+            await api.post(path, json={**change, "revision": page["revision"]}, headers=headers)
+        ).status_code == 422
+    assert (await api.post("/v1/me/export", headers=headers)).status_code == 202
+    download = (await api.post("/v1/me/export/link", headers=headers)).json()["path"]
+    with zipfile.ZipFile(io.BytesIO((await api.get(download)).content)) as archive:
+        data = json.loads(archive.read("heloyu-data.json"))
+    assert any(item["document_version"] == "introductions-1" for item in data["consent_records"])
+    assert {item["language"] for item in data["profile_pages"]} == {"en", "ar"}
+    await api.post("/v1/me/deletion", json={"confirm": True}, headers=headers)
+    await sweep(
+        engine, test_settings, now=utcnow() + timedelta(days=test_settings.deletion_grace_days, minutes=1)
+    )
+    async with AsyncSession(engine) as db:
+        assert await db.scalar(select(ProfilePage).where(ProfilePage.user_id == uid(me))) is None
+        assert await db.scalar(select(ConsentRecord).where(ConsentRecord.user_id == uid(me))) is None

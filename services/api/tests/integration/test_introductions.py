@@ -1660,3 +1660,37 @@ async def test_open_offer_excludes_unapproved_page_and_block_hides_publication(
     assert new["draft"]["headline"] == "I like watching films"
     assert (await api.post("/v1/blocks", json={"user_id": str(uid(omar))}, headers=mine)).status_code == 204
     assert "I like watching films" not in (await api.get(offer, headers=theirs)).text
+
+
+@pytest.mark.parametrize("stage", ["offer", "final"])
+async def test_old_notice_excludes_both_sides_of_partner_offer(
+    api: AsyncClient,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+    stage: str,
+) -> None:
+    from sqlalchemy import update
+
+    from heloyu.modules.accounts.models import ConsentRecord
+
+    a, b = await pair(api)
+    await wait(api, a)
+    await wait(api, b)
+    iid = await offer(sessions, redis, test_settings, a, b) if stage == "final" else None
+    if iid:
+        await answer(api, a, iid, "accept")
+    async with sessions() as db:
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == uid(a), ConsentRecord.kind == "ai_profile")
+            .values(document_version="old")
+        )
+        await db.commit()
+        assert await matching_service.recheck(db, uid(b), uid(a), "partner") == "not_ready"
+        if iid is None:
+            assert await service.offer(db, redis, test_settings, uid(a), uid(b)) is None
+    if iid:
+        response = await answer(api, b, iid, "accept")
+        assert response.json()["state"] == "cancelled"
+        assert response.json()["room_id"] is None
