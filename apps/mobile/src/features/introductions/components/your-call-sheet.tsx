@@ -89,7 +89,10 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
                 icon: Coffee,
                 label: t('people.yourCall.takeBreak'),
                 body: t('people.yourCall.takeBreakBody'),
-                onPress: () => setBreakSheet(true),
+                onPress: () => {
+                  setBreak.reset(); // a new attempt starts clean: no error left from the last one
+                  setBreakSheet(true);
+                },
               },
         ]
       : []),
@@ -170,7 +173,10 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
       </Sheet>
       <TakeBreakSheet
         visible={visible && breakSheet}
-        onClose={() => setBreakSheet(false)}
+        onClose={() => {
+          setBreakSheet(false);
+          setBreak.reset();
+        }}
         pending={setBreak.isPending}
         failed={setBreak.isError}
         onConfirm={() =>

@@ -79,6 +79,21 @@ async def set_break(
     await partners.recompute_places(session, members)
     if not on_break:  # back at the limit or the cap: no search that cannot succeed (an open one stays)
         found = await partners.counts(session, members, open_introductions=False)
+        # A request started while we waited for the people locks was committed before we got them
+        # (`start` holds the person's lock until its commit). Its row comes after the people locks in
+        # the order, so never wait for it: the only holder can be an offer waiting on our locks, and
+        # that offer counts the places again and refuses.
+        for request in await session.scalars(
+            select(MatchRequest)
+            .where(
+                MatchRequest.user_id.in_(members),
+                MatchRequest.format == "partner",
+                MatchRequest.state.in_(("waiting", "paused")),
+                MatchRequest.id.not_in([request.id for request in requests.values()]),
+            )
+            .with_for_update(skip_locked=True)
+        ):
+            requests[request.user_id] = request
         for person, request in requests.items():
             if partners.no_place(found[person], settings) is not None:
                 request.state, request.paused_reason = "cancelled", None

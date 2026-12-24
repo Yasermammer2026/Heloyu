@@ -118,6 +118,7 @@ tags: [people]
       id: room-their-break
     timeout: 20000
 - assertVisible: '.*Omar.* is taking a break\.'
+# On-screen check for this screen only; every EN and AR text is checked in packages/localization.
 - assertNotVisible: '.*(may|has|is) (meet|met|meeting).*|.*only partner.*'
 # Meeting someone new is for Lina herself: it opens the search.
 - tapOn:

@@ -121,6 +121,7 @@ tags: [people]
       id: room-their-break
     timeout: 20000
 - assertVisible: '.*Omar.* في استراحة\.'
+# On-screen check for this screen only; every EN and AR text is checked in packages/localization.
 - assertNotVisible: '.*الشريك الوحيد.*|.*شريكك الوحيد.*'
 # Meeting someone new is for Lina herself: it opens the search.
 - tapOn:

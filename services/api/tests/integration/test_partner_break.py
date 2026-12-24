@@ -28,6 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from heloyu.core.config import Settings
+from heloyu.core.errors import AppError
 from heloyu.modules.accounts.models import User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.introductions import service
@@ -530,6 +531,77 @@ async def test_a_break_ending_at_the_same_moment_as_a_final_yes(
     assert sum(sara_places.values()) == 1
 
 
+async def test_asking_at_the_moment_a_break_ends_never_leaves_a_search_that_cannot_succeed(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    """Sara asks for someone new on her own connection while, on another, her break ends. Whichever goes
+    first, she ends with no waiting request: either the ask is refused or the break end closes it."""
+    sara, omar = await sara_like(api), await her_kind(api)
+    room_id = await befriend(api, sessions, redis, test_settings, sara, omar)
+    for _ in range(4):
+        assert (await take_break(api, sara, room_id)).status_code == 204
+
+        async def ask_now() -> str:
+            async with sessions() as db:
+                try:
+                    await service.start(db, redis, uid(sara), "partner", test_settings)
+                except AppError as error:  # the refusal, 409 partner_active
+                    return error.code
+                await db.commit()
+                return "asked"
+
+        async def back() -> None:
+            async with sessions() as db:
+                await breaks.set_break(db, redis, test_settings, uid(sara), room_id, False)
+                await db.commit()
+
+        asked, _ = await asyncio.wait_for(asyncio.gather(ask_now(), back()), timeout=30)
+        assert asked in ("asked", "partner_active")
+        async with AsyncSession(engine) as db:
+            assert not await db.scalar(
+                select(func.count())
+                .select_from(MatchRequest)
+                .where(
+                    MatchRequest.user_id == uid(sara),
+                    MatchRequest.format == "partner",
+                    MatchRequest.state.in_(("waiting", "paused")),
+                )
+            )
+
+
+async def test_resuming_a_paused_search_with_an_active_partner_is_refused(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    """A paused request that outlived its place (written straight to the database here) is not resumed:
+    the answer is the same 409 as a new ask, and the request stays paused."""
+    sara, omar = await sara_like(api), await her_kind(api)
+    await befriend(api, sessions, redis, test_settings, sara, omar)
+    language_id = (await request_of(engine, sara)).language_id
+    async with sessions() as db:
+        db.add(
+            MatchRequest(
+                user_id=uid(sara),
+                format="partner",
+                language_id=language_id,
+                state="paused",
+                paused_reason="self",
+            )
+        )
+        await db.commit()
+    refused = await ask(api, sara)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "partner_active"
+    assert (await request_of(engine, sara)).state == "paused"
+
+
 # --- several partners: endings ------------------------------------------------------------------------
 async def test_with_two_partners_ending_or_leaving_one_closes_only_that_room(
     api: AsyncClient,
@@ -631,6 +703,8 @@ async def test_deletion_and_restriction_during_a_break(
     seen = await read_room(api, sara, with_omar)
     assert [member["person"]["user_id"] for member in seen["members"]] == [str(uid(sara))]
     assert seen["partner_on_break"] is False  # nothing about a hidden person, their break included
+    summary = (await state(api, sara))["rooms"]  # and the same in /v1/me/matching (review finding)
+    assert [(room["id"], room["partner_on_break"]) for room in summary] == [(str(with_omar), False)]
     assert (await take_break(api, omar, with_omar, on=False)).status_code == 403
 
 

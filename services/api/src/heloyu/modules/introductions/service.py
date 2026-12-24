@@ -97,7 +97,9 @@ async def exclusions(
 
 async def full_formats(session: AsyncSession, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, set[str]]:
     """No room for another: a circle, no partner place (CIR-10: the limit on active partners or the cap on
-    all of them; `partners.py`), or an introduction already open in the format."""
+    all of them; `partners.py`), or an introduction already open in the format. This filter reads the
+    process settings; the offer and the final yes count places again with the settings they are given,
+    under the people locks, and that count decides."""
     full: dict[uuid.UUID, set[str]] = {}
     for (user_id,) in await session.execute(
         select(RoomMember.user_id).where(
@@ -152,6 +154,9 @@ async def start(
     Someone with no partner place (an active partner, or the cap) can't ask for a partner (CIR-10)."""
     request = await open_request(session, user_id, format, lock=True)
     if format == "partner":
+        # Under the person's lock (after the request, as everywhere), so a break ending at the same
+        # moment either sees this request and closes it, or is seen here and refuses it.
+        await partners.lock_people(session, [user_id])
         await _needs_place(session, user_id, settings or get_settings())
     if request is not None:
         if request.state == "paused":
@@ -901,20 +906,23 @@ async def matching_out(
 
 async def room_summaries(session: AsyncSession, user_id: uuid.UUID) -> dict[str, list[RoomSummaryOut]]:
     """The person's current rooms by format. Partners not on a break come first, then the ones on a break
-    (CIR-10), each oldest first. Only this person's own partnerships: nothing about anyone else's."""
+    (CIR-10), each oldest first. Only this person's own partnerships: nothing about anyone else's. A partner
+    who is restricted or leaving Heloyu is not shown, and neither is their break (as in the room itself)."""
     other = aliased(RoomMember)
+    other_user = aliased(User)
     rows = await session.execute(
         select(
             RoomMember.room_id,
             RoomMember.kind,
             RoomMember.joined_at,
             RoomMember.on_break_at.is_not(None),
-            func.bool_or(other.on_break_at.is_not(None)),
+            func.bool_or(other.on_break_at.is_not(None) & (other_user.status == AccountStatus.ACTIVE)),
         )
         .outerjoin(
             other,
             (other.room_id == RoomMember.room_id) & (other.user_id != user_id) & other.left_at.is_(None),
         )
+        .outerjoin(other_user, other_user.id == other.user_id)
         .where(RoomMember.user_id == user_id, RoomMember.left_at.is_(None))
         .group_by(RoomMember.room_id, RoomMember.kind, RoomMember.joined_at, RoomMember.on_break_at)
     )

@@ -114,6 +114,21 @@ describe('Your call', () => {
     expect(screen.queryByTestId('room-my-break')).toBeNull();
   });
 
+  test('after a failed start, Cancel and opening it again shows no old error', async () => {
+    mocked.setBreak.mockRejectedValue(new Error('down'));
+    await show(<RoomScreen />);
+    let sheet = await openYourCall();
+    await fireEvent.press(sheet.getByTestId('your-call-take-break'));
+    await fireEvent.press(await screen.findByTestId('take-break-confirm'));
+    await screen.findByTestId('take-break-error');
+    await fireEvent.press(screen.getByTestId('take-break-cancel'));
+    await waitFor(() => expect(screen.queryByTestId('take-break-error')).toBeNull());
+    sheet = await openYourCall();
+    await fireEvent.press(sheet.getByTestId('your-call-take-break'));
+    await screen.findByTestId('take-break-confirm');
+    expect(screen.queryByTestId('take-break-error')).toBeNull();
+  });
+
   test('the pause link goes to Settings', async () => {
     await show(<RoomScreen />);
     const sheet = await openYourCall();
