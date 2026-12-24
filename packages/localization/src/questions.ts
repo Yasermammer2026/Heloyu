@@ -6,7 +6,7 @@ export const questionsEn = {
   intro:
     'Your answers help us find someone you’ll enjoy talking with. Only you see them: never your matches, never our staff.',
   aiSeparate: 'AI reading is required for new introductions. Spark stays optional.',
-  noContact: 'Leave out contact details, links and sensitive information such as health or religion.',
+  noContact: 'Omit contact details, links, health and religion.',
   start: 'Start',
   welcomeBack: 'Welcome back',
   progress: 'Question {{current}} of {{total}}',
@@ -98,7 +98,7 @@ export const questionsAr: Shape<typeof questionsEn> = {
   intro:
     'تساعدنا إجاباتك على إيجاد شخص ستستمتع بالحديث معه. لا يراها أحد غيرك: لا من تتعرّف إليهم ولا فريقنا.',
   aiSeparate: 'قراءة الذكاء الاصطناعي مطلوبة للتعارف الجديد. يبقى Spark اختياريًا.',
-  noContact: 'تجنّب بيانات التواصل والروابط والمعلومات الحساسة مثل الصحة والدين.',
+  noContact: 'تجنّب بيانات التواصل والروابط وذكر الصحة والدين.',
   start: 'ابدأ',
   welcomeBack: 'أهلًا بعودتك',
   progress: 'السؤال {{current}} من {{total}}',

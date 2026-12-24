@@ -747,3 +747,13 @@ complete written input are in the cache. Opening the profile remains the fallbac
 The text field explicitly asks users to leave out health and religion in both languages.
 All six test-changed steps passed fresh, including 566 mobile and 10 localization tests.
 Jest reported an open handle and exited successfully after a delay.
+
+### Final copy and rechecks
+
+All four jobs passed for 35d34ca (run 51627329300). Metro served an old bundle until restarted.
+Both fresh notice flows then passed, including a short reply followed by the option to keep it.
+The fresh English questions, onboarding and profile checks passed. The Arabic profile recheck
+hit a driver connection timeout. The earlier Arabic approval flow had passed.
+The sensitive information reminder pushed the first chip under the footer at the default size.
+Shortened both reminders while preserving the explicit examples. All six affected steps passed
+fresh, including 566 mobile tests. The final screenshots belong on the separate orphan branch only.

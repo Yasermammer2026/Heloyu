@@ -4,6 +4,27 @@ Branch `phase-4`, pull request #1 (draft). Every criterion and its evidence is i
 [phase-4-status.md](phase-4-status.md). Decisions: ADRs [0009](decisions/0009-ai-profile-enrichment.md) to
 [0013](decisions/0013-navigation-and-people-screens.md). Traceability: [traceability.md](traceability.md#phase-4).
 
+## v1.3 verification
+
+See [decision 0014](decisions/0014-required-ai-notice.md) for the current introduction rule.
+The previous gate results below predate these changes. The current local check stopped at formatting
+on the untracked prompt inputs. Formatting passed separately with the inputs outside the project.
+The standard integration and release targets require resetting the test database, which this task forbids.
+Exchange circles (CIR-11) remain pending. The device evidence covers existing circles.
+
+The fake provider was used throughout. All 25 repository Maestro flows passed across separate runs
+on the existing isolated stack. Registration limits, a different partner match and driver connection
+failures required retries. There was no clean full device gate. Both larger-text checks passed.
+The mobile suite passed 566 tests. The matching isolation test verifies that published and private
+pages leave matching inputs and rankings unchanged. GitHub run 51627329300 passed for 35d34ca.
+
+Known limits include automatic translation refresh after edits, complete factual review of generated
+profiles, and exhaustive negative testing of every provider and viewer path. A stale translation falls
+back to the last approved current language. The brief-answer hint lasts for the current flow.
+The owner can reopen a relevant question to add detail to a sparse draft.
+Review the [proposed bank](personality-questions-draft.md), [question examples](phase-4-question-samples.md)
+and [profile examples](phase-4-profile-samples.md) before approving a change to the fallback.
+
 ## What works now
 
 - **Questions about you (4.1).** Six questions, each with "Not sure yet". Drafts are saved with a revision number,
@@ -58,7 +79,7 @@ the test people and what exists because of them.
 
 I did not run `make test-people` on your development data, as the brief asked.
 
-## Test results (run in this phase, real numbers)
+## Historical test results before v1.3
 
 | Suite                          | Result                                                                                                         |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
