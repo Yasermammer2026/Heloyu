@@ -692,3 +692,11 @@ The samples in phase-4-question-samples.md use the deterministic fake. No real q
 Direct isolated integration testing became possible without resetting the existing test schema. Migrations 0016 and 0017 applied. One test passed initially and 84 registration failures passed on rerun after loading the isolated auth configuration. Two further checks passed for Alembic parity and binding the displayed prompt. These runs cover A–C during development. They are separate from the full gates.
 Backend units had 413 passes and two moderation false positives. Both passed on targeted rerun. The questions Jest run had 15 passes and one timeout which passed on targeted rerun. Backend lint and type checks passed.
 Known gap: the easier prompt covers “Not sure yet”. Short typed answers do not yet trigger a separate follow-up.
+
+## v1.3 D · Owner-reviewed pages
+
+Migration 0018 adds private drafts, separate publications, source revisions, language versions and report evidence.
+Only approved fields with a readable tier pass through the viewer projection. Rechecked open introductions, room details, room lists, block, edits, visibility, stale writes and stopping using the isolated services.
+The publication test passed after correcting the block response expectation to HTTP 204 as declared by the endpoint. The API contract check exposed missing response guarantees. Making the server schema declare serialized defaults fixed the targeted check.
+Profile component tests passed 30 cases. Page and inventory tests passed 13 cases and two added bilingual examples passed. The two new Maestro flows are pending.
+See phase-4-profile-samples.md for the limited fake examples. Outstanding work includes automatic translation refresh after editing, filling sparse sections and real-model review. A stale translation falls back to the reviewed language.

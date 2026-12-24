@@ -191,7 +191,21 @@ async def report(session: AsyncSession, redis: Redis, reporter: User, data: Repo
         session.add(_event(case, "opened", actor_type="system", to_status=CaseStatus.OPEN))
     else:
         case.severity = policies.higher(Severity(case.severity), severity)
+    import json
+
+    from heloyu.modules.introductions.relationships import Relationships
+    from heloyu.modules.profiles.page import public_page
+
+    relationships = Relationships(session)
+    viewed = await public_page(
+        session,
+        subject,
+        reporter.language,
+        await relationships.relationship(subject.id, reporter.id),
+        await relationships.blocked(subject.id, reporter.id),
+    )
     entry = Report(
+        page_snapshot=json.dumps(viewed, ensure_ascii=False) if viewed else None,
         id=uuid.uuid4(),
         reporter_id=reporter.id,
         subject_id=subject.id,

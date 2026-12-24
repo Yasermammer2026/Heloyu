@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, time
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Time, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from heloyu.infrastructure.db import Base
@@ -176,3 +176,20 @@ class UserSettings(Base):
     # default: a time zone narrows down where someone lives.
     share_local_time: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     updated_at: Mapped[datetime] = updated_at()
+
+
+class ProfilePage(Base):
+    """Private draft and an independent publication. Only published is a viewer input."""
+
+    __tablename__ = "profile_pages"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(16), primary_key=True)
+    revision: Mapped[int] = mapped_column(default=1)
+    model: Mapped[str] = mapped_column(String(64))
+    prompt_version: Mapped[int] = mapped_column(default=1)
+    inputs: Mapped[dict[str, int]] = mapped_column(JSONB)
+    draft: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    published: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    tiers: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    edited: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    outdated: Mapped[bool] = mapped_column(default=False)

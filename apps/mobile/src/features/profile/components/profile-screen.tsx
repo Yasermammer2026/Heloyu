@@ -17,6 +17,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { OwnerProfilePage } from './profile-page';
 import { LegalSheet, endSession, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
 import { CountrySheet, useCountries } from '@/features/onboarding';
@@ -250,6 +251,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       headerColor={tones.you.background}
       scrollHeader
       testID="profile-screen">
+      <OwnerProfilePage name={profile.display_name ?? ''} />
       {CARD_LINES.map((field) => {
         const line = lines[field];
         return (

@@ -12,6 +12,7 @@ if (!LOOPBACK.test(MAILPIT_URL)) throw new Error('MAILPIT_URL must be the local 
 var target = typeof TARGET === 'string' && TARGET ? TARGET : 'ar';
 var name = typeof NAME === 'string' && NAME ? NAME : 'Lina';
 var language = typeof LANGUAGE === 'string' && LANGUAGE ? LANGUAGE : 'en';
+var pageExample = typeof PAGE_EXAMPLE === 'string' && PAGE_EXAMPLE === 'yes';
 var questions = typeof QUESTIONS === 'string' && QUESTIONS ? QUESTIONS : 'not_sure';
 if (questions !== 'not_sure' && questions !== 'none') throw new Error('QUESTIONS must be not_sure or none');
 var start = typeof START === 'string' && START ? START : null;
@@ -80,7 +81,10 @@ call(
   { targets: [{ code: target, level: 'b1' }], active: target, spoken: [spoken], spoken_levels: levels },
   token,
 );
-call('PUT', '/v1/me/profile', { display_name: name }, token);
+var profile = { display_name: name };
+if (pageExample)
+  profile.reason = language === 'ar' ? 'أريد أن أتحدث مع عائلتي' : 'I want to speak with my family';
+call('PUT', '/v1/me/profile', profile, token);
 call(
   'PUT',
   '/v1/me/preferences',
@@ -97,7 +101,25 @@ if (questions === 'not_sure') {
   call('PUT', '/v1/me/ai-profile/notice', { enabled: true, version: 'introductions-1' }, token);
   var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
   for (var i = 0; i < catalogue.length; i++) {
-    call('PUT', '/v1/me/questions/' + catalogue[i].code, { state: 'not_sure', revision: 0 }, token);
+    var example =
+      language === 'ar'
+        ? {
+            about_you: 'أستمع أولًا ثم أسأل عندما أشعر بالراحة',
+            enjoy_talking: 'أحب الطبخ ووصفات العائلة والأفلام القديمة والكتب والقصص القصيرة',
+            partner_qualities: 'شريك صبور يصحح لي بلطف',
+          }
+        : {
+            about_you: 'I listen first and ask questions when comfortable',
+            enjoy_talking: 'I like cooking family recipes old films and books of short stories',
+            partner_qualities: 'A patient partner who corrects me gently',
+          };
+    var sample = pageExample ? example[catalogue[i].code] : null;
+    call(
+      'PUT',
+      '/v1/me/questions/' + catalogue[i].code,
+      sample ? { state: 'answered', text: sample, revision: 0 } : { state: 'not_sure', revision: 0 },
+      token,
+    );
   }
 }
 if (start !== null) call('POST', '/v1/me/matching/' + start + '/start', {}, token); // Maestro's POST needs a body

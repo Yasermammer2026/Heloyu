@@ -23,6 +23,7 @@ export function useSetAiConsent() {
       enabled === 'erase' ? api.setAiProfileConsent(false, true) : api.setAiProfileConsent(enabled),
     onSuccess: (profile) => {
       client.setQueryData<AiProfile>(AI_PROFILE_KEY, profile);
+      client.removeQueries({ queryKey: ['owner-page'] });
       void client.invalidateQueries({ queryKey: ['consents'] });
       void client.invalidateQueries({ queryKey: ['questions'] });
       void client.invalidateQueries({ queryKey: ['matching'] });

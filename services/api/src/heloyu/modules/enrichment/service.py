@@ -52,6 +52,11 @@ async def consented(session: AsyncSession, user_id: uuid.UUID) -> bool:
 
 async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
     """Withdrawal: derived suggestions go at once; a job in flight finds no row and discards its result."""
+    from sqlalchemy import delete
+
+    from heloyu.modules.profiles.models import ProfilePage
+
+    await session.execute(delete(ProfilePage).where(ProfilePage.user_id == user_id))
     row = await session.get(ProfileEnrichment, user_id, with_for_update=True)
     if row is not None:
         await session.delete(row)

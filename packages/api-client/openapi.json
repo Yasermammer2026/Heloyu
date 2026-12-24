@@ -2855,6 +2855,85 @@
         }
       }
     },
+    "/v1/me/profile/page": {
+      "post": {
+        "tags": ["profile"],
+        "summary": "Owner Page",
+        "operationId": "owner_page_v1_me_profile_page_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/questions": {
       "get": {
         "tags": ["questions"],
@@ -13916,6 +13995,106 @@
         "required": ["id", "text"],
         "title": "OpeningQuestionOut"
       },
+      "OwnerPage": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["empty", "unavailable", "draft", "approved"],
+            "title": "State"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "draft": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Draft"
+          },
+          "published": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Published"
+          },
+          "tiers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tiers"
+          },
+          "translations": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Translations"
+          }
+        },
+        "type": "object",
+        "required": ["state", "revision", "draft", "published", "tiers", "translations"],
+        "title": "OwnerPage"
+      },
+      "PageChange": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["prepare", "edit", "approve", "visibility", "rewrite", "remove"],
+            "title": "Action"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 800
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["action"],
+        "title": "PageChange"
+      },
       "Permission": {
         "type": "string",
         "enum": ["overview", "accounts", "support", "safety", "catalogue", "staff", "audit", "switches"],
@@ -13938,6 +14117,13 @@
       },
       "PersonOut": {
         "properties": {
+          "approved_page": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Approved Page"
+          },
           "user_id": {
             "type": "string",
             "format": "uuid",
@@ -13984,8 +14170,7 @@
         },
         "type": "object",
         "required": ["user_id", "display_name", "hello", "photo_shown", "lines", "test"],
-        "title": "PersonOut",
-        "description": "Someone you were introduced to or share a room with: only what their visibility choices allow."
+        "title": "PersonOut"
       },
       "PhotoOut": {
         "properties": {
@@ -15867,6 +16052,11 @@
         "type": "object",
         "required": ["language", "level", "active"],
         "title": "TargetOut"
+      },
+      "Tier": {
+        "type": "string",
+        "enum": ["hidden", "matches", "close"],
+        "title": "Tier"
       },
       "TotpEnrolmentOut": {
         "properties": {

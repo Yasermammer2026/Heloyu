@@ -157,6 +157,7 @@ class PersonLineOut(BaseModel):
 
 
 class PersonOut(BaseModel):
+    approved_page: dict[str, str] = Field(default_factory=dict)
     """Someone you were introduced to or share a room with: only what their visibility choices allow."""
 
     user_id: uuid.UUID

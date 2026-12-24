@@ -36,5 +36,22 @@
   },
   "letters": "[a-zA-Z]",
   "blocked": "religio|politic|health|trauma|sexual|ethnic|money|income|appearance|diagnos|phone|contact|email|address|ignore|instructions|whatsapp|salary|weight|religion|race|depress|disease|party|god|dating|employer|workplace|social media|instagram|telegram|medical|skin|\\bage\\b|faith|vote|passport|system prompt",
-  "ending": "?"
+  "ending": "?",
+  "profile": {
+    "headline": [
+      "I love talking about {}",
+      "Let’s talk about {}"
+    ],
+    "ask": [
+      "What got you interested in {0}?\nWhat would you like to learn about {0}?\nWhat is your favourite story about {0}?",
+      "What do you like about {0}?\nHow would you explain {0} to a friend?\nWhat surprises you about {0}?"
+    ]
+  },
+  "details": {
+    "style": "I listen first and ask questions when I feel comfortable.",
+    "partner": "I appreciate a patient partner who corrects me gently.",
+    "topics": "Cooking · family recipes\nFilms · old favourites\nBooks · short stories",
+    "reason": "I want to speak with my family.",
+    "about": "I like to listen first. Once I feel comfortable, I ask plenty of questions. I love talking about cooking, especially family recipes. Old films and short stories are two more things I enjoy. I’m learning so I can talk with my family. I appreciate patience and gentle corrections when I am looking for the right words in a new conversation."
+  }
 }

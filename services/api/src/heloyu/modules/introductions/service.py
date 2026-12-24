@@ -998,7 +998,12 @@ async def introduction_out(
         relationship = await relationships.relationship(owner.id, user_id)
         if relationship == "none" or await relationships.blocked(owner.id, user_id):
             continue
-        people.append(await profile_view.seen_by(session, owner, relationship, blocked=False))
+        viewer = await session.get(User, user_id)
+        people.append(
+            await profile_view.seen_by(
+                session, owner, relationship, blocked=False, locale=viewer.language if viewer else None
+            )
+        )
     room_id = None
     if introduction.state == "accepted":
         room_id = introduction.room_id or await session.scalar(

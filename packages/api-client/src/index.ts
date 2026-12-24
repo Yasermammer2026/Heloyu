@@ -346,7 +346,25 @@ export const matchingSchema = z.object({
   formats: z.array(formatStateSchema),
 });
 export type Matching = z.infer<typeof matchingSchema>;
+const sectionMap = z.record(z.string(), z.string());
+export const ownerPageSchema = z.object({
+  state: z.enum(['empty', 'unavailable', 'draft', 'approved']),
+  revision: z.number().int(),
+  draft: sectionMap,
+  published: sectionMap,
+  tiers: z.record(z.string(), visibilityTierSchema),
+  translations: z.record(z.string(), sectionMap),
+});
+export type OwnerPage = z.infer<typeof ownerPageSchema>;
+export type PageChange = {
+  action: 'prepare' | 'edit' | 'approve' | 'visibility' | 'rewrite' | 'remove';
+  revision?: number;
+  section?: string;
+  text?: string;
+  tier?: VisibilityTier;
+};
 export const personSchema = z.object({
+  approved_page: sectionMap.optional(),
   user_id: z.string(),
   display_name: z.string().nullable(),
   hello: z.string().nullable(),
@@ -684,6 +702,7 @@ export const endpoints = {
   sendCampusCode: { method: 'post', path: '/v1/me/campus/code', status: 202, response: campusCodeSchema },
   verifyCampusCode: { method: 'post', path: '/v1/me/campus/verify', status: 200, response: campusSchema },
   leaveCampus: { method: 'delete', path: '/v1/me/campus', status: 204, response: null },
+  profilePage: { method: 'post', path: '/v1/me/profile/page', status: 200, response: ownerPageSchema },
   myProfile: { method: 'get', path: '/v1/me/profile', status: 200, response: myProfileSchema },
   setVisibility: { method: 'put', path: '/v1/me/visibility/{field}', status: 200, response: myProfileSchema },
   previewProfile: { method: 'get', path: '/v1/me/profile/preview', status: 200, response: previewSchema },
@@ -1077,6 +1096,8 @@ export function createApiClient({
     verifyCampusCode: (code: string) =>
       call('post', e.verifyCampusCode.path, campusSchema, { body: { code }, auth: true }),
     leaveCampus: () => call<undefined>('delete', e.leaveCampus.path, null, { auth: true }),
+    profilePage: (body: PageChange) =>
+      call('post', e.profilePage.path, ownerPageSchema, { body, auth: true }),
     myProfile: () => call('get', e.myProfile.path, myProfileSchema, { auth: true }),
     setVisibility: (field: VisibilityField, visibility: VisibilityTier) =>
       call('put', e.setVisibility.path.replace('{field}', field), myProfileSchema, {

@@ -32,6 +32,7 @@ export function useSaveAnswer() {
     mutationFn: ({ code, body }: { code: QuestionCode; body: AnswerBody }) => api.saveAnswer(code, body),
     onSuccess: (answer) => {
       client.setQueryData<Questions>(QUESTIONS_KEY, (data) => (data ? withAnswer(data, answer) : data));
+      if (answer.state !== 'draft') void client.invalidateQueries({ queryKey: ['owner-page'] });
       if (answer.state !== 'draft') void client.invalidateQueries({ queryKey: QUESTIONS_KEY });
       if (answer.question === 'frequency') void client.invalidateQueries({ queryKey: ['settings'] });
     },

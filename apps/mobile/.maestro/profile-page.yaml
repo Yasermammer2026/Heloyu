@@ -1,0 +1,46 @@
+appId: com.heloyu.app
+name: Review private profile and approve it
+tags: [profile]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      PAGE_EXAMPLE: 'yes'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 30000
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible: 'Here’s how we’d introduce you'
+    timeout: 20000
+- takeScreenshot: profile-page-draft-en
+- tapOn:
+    id: page-edit-headline
+- assertVisible:
+    id: page-input
+- takeScreenshot: profile-page-edit-en
+- tapOn:
+    id: page-save
+- scrollUntilVisible:
+    element:
+      id: page-approve
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: page-approve
+- scrollUntilVisible:
+    element:
+      text: 'Your approved profile'
+    direction: UP
+    timeout: 20000
+- takeScreenshot: profile-page-approved-en

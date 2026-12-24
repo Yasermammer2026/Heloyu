@@ -18,6 +18,7 @@ import { ProfileScreen } from '..';
 
 jest.mock('@/lib/api', () => ({
   api: {
+    profilePage: jest.fn(),
     myProfile: jest.fn(),
     questions: jest.fn(),
     settings: jest.fn(),
@@ -106,6 +107,14 @@ beforeEach(async () => {
   for (const fn of Object.values(mocked)) fn.mockReset();
   await startSession(session());
   useTextScale.getState().setLarger(false);
+  mocked.profilePage.mockResolvedValue({
+    state: 'empty',
+    revision: 0,
+    tiers: {},
+    translations: {},
+    published: {},
+    draft: {},
+  });
   mocked.myProfile.mockResolvedValue(PROFILE);
   mocked.settings.mockResolvedValue(SETTINGS);
   mocked.campus.mockResolvedValue(NO_CAMPUS);
@@ -468,4 +477,32 @@ describe('signing out (moved here from the old home placeholder)', () => {
     await waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
     expect(mocked.signOut).toHaveBeenCalledWith(true);
   });
+});
+
+test('a private page can be edited without changing the published preview', async () => {
+  const draft = {
+    state: 'draft' as const,
+    revision: 1,
+    tiers: { headline: 'matches' as const },
+    translations: {},
+    published: { headline: 'Old words' },
+    draft: { headline: 'New words' },
+  };
+  mocked.profilePage.mockResolvedValue(draft);
+  await show(<ProfileScreen />);
+  await fireEvent.press(await screen.findByTestId('page-preview'));
+  expect(screen.getByText('Old words')).toBeOnTheScreen();
+  expect(screen.queryByText('New words')).toBeNull();
+  await fireEvent.press(screen.getByTestId('page-preview'));
+  await fireEvent.press(screen.getByTestId('page-edit-headline'));
+  await fireEvent.changeText(screen.getByTestId('page-input'), 'I love cooking');
+  await fireEvent.press(screen.getByTestId('page-save'));
+  await waitFor(() =>
+    expect(mocked.profilePage).toHaveBeenCalledWith({
+      action: 'edit',
+      revision: 1,
+      section: 'headline',
+      text: 'I love cooking',
+    }),
+  );
 });

@@ -1551,3 +1551,112 @@ async def test_stopping_blocks_both_searches_and_old_notice_cannot_restart(
     assert (await api.put(path, json={"enabled": True, "version": "old"}, headers=headers)).status_code == 422
     for action in ("start", "resume"):
         assert (await api.post(f"/v1/me/matching/{kind}/{action}", headers=headers)).status_code == 409
+
+
+async def test_profile_publication_is_separate_from_private_drafts(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    lina, omar, iid = await introduced(api, sessions, redis, test_settings)
+    mine = bearer(lina)
+    theirs = bearer(omar)
+    path = "/v1/me/profile/page"
+    offer = f"/v1/introductions/{iid}"
+
+    async def write(action: str, revision: int = 0, **params: Any) -> dict[str, Any]:
+        response = await api.post(path, json={"action": action, "revision": revision, **params}, headers=mine)
+        assert response.status_code == 200, response.text
+        result: dict[str, Any] = response.json()
+        return result
+
+    assert (await write("prepare"))["state"] == "empty"
+    first = await answer(api, lina, iid, "accept")
+    assert first.status_code == 200
+    last = await answer(api, omar, iid, "accept")
+    room = "/v1/rooms/" + last.json()["room_id"]
+    updated = await api.put(
+        "/v1/me/questions/enjoy_talking",
+        headers=mine,
+        json={"revision": 1, "state": "answered", "text": "I love cooking"},
+    )
+    assert updated.status_code == 200
+    draft = await write("prepare")
+    assert draft["state"] == "draft"
+    assert draft["translations"]["ar"]["headline"]
+    assert draft["published"] == {}
+    for url in (offer, room, "/v1/rooms"):
+        read = await api.get(url, headers=theirs)
+        assert read.status_code == 200
+        assert draft["draft"]["headline"] not in read.text
+        assert "I love cooking" not in read.text
+    assert (
+        await api.post(path, headers=theirs, json={"action": "approve", "revision": draft["revision"]})
+    ).status_code == 409
+    edited = await write("edit", draft["revision"], section="headline", text="I like cooking together")
+    assert "I like cooking together" not in (await api.get(room, headers=theirs)).text
+    published = await write("approve", edited["revision"])
+    assert published["state"] == "approved"
+    assert "I like cooking together" in (await api.get(room, headers=theirs)).text
+    assert (
+        await api.post(path, headers=mine, json={"action": "approve", "revision": draft["revision"]})
+    ).status_code == 409
+    changed = await write("rewrite", published["revision"], section="headline")
+    assert changed["draft"]["headline"] != changed["published"]["headline"]
+    view = await api.get(room, headers=theirs)
+    assert changed["draft"]["headline"] not in view.text
+    assert "I like cooking together" in view.text
+    for tier in ("hidden", "close"):
+        changed = await write("visibility", changed["revision"], section="headline", tier=tier)
+        assert "I like cooking together" not in (await api.get(room, headers=theirs)).text
+    changed = await write("remove", changed["revision"], section="headline")
+    assert "headline" not in changed["draft"]
+    assert "headline" not in changed["published"]
+    stop = await api.put(
+        "/v1/me/ai-profile/notice", headers=mine, json={"enabled": False, "version": "introductions-1"}
+    )
+    assert stop.status_code == 200
+    assert (await write("prepare"))["state"] == "empty"
+    assert (await api.get(room, headers=theirs)).status_code == 200
+
+
+async def test_open_offer_excludes_unapproved_page_and_block_hides_publication(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    lina, omar, iid = await introduced(api, sessions, redis, test_settings)
+    mine = bearer(lina)
+    theirs = bearer(omar)
+    path = "/v1/me/profile/page"
+    offer = f"/v1/introductions/{iid}"
+
+    async def write(action: str, revision: int = 0, **params: Any) -> dict[str, Any]:
+        response = await api.post(path, json={"action": action, "revision": revision, **params}, headers=mine)
+        assert response.status_code == 200, response.text
+        result: dict[str, Any] = response.json()
+        return result
+
+    assert (
+        await api.put(
+            "/v1/me/questions/enjoy_talking",
+            headers=mine,
+            json={"revision": 1, "state": "answered", "text": "I love films"},
+        )
+    ).status_code == 200
+    draft = await write("prepare")
+    assert draft["draft"]["headline"]
+    view = await api.get(offer, headers=theirs)
+    assert view.json()["people"][0]["approved_page"] == {}
+    assert draft["draft"]["headline"] not in view.text
+    changed = await write("edit", draft["revision"], section="headline", text="I like watching films")
+    published = await write("approve", changed["revision"])
+    assert "I like watching films" in (await api.get(offer, headers=theirs)).text
+    assert (
+        await api.put(
+            "/v1/me/questions/about_you",
+            headers=mine,
+            json={"revision": 1, "state": "answered", "text": "I like cooking"},
+        )
+    ).status_code == 200
+    new = await write("prepare")
+    assert new["published"] == published["published"]
+    assert new["draft"]["headline"] == "I like watching films"
+    assert (await api.post("/v1/blocks", json={"user_id": str(uid(omar))}, headers=mine)).status_code == 204
+    assert "I like watching films" not in (await api.get(offer, headers=theirs)).text

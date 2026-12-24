@@ -1,0 +1,225 @@
+import type { OwnerPage, PageChange } from '@heloyu/api-client';
+import { space, tone } from '@heloyu/design-tokens';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View, StyleSheet } from 'react-native';
+
+import { useAppLanguage } from '@/features/auth/public';
+import { api } from '@/lib/api';
+import { Button, Card, Chip, Text, TextField } from '@/ui';
+
+const fields = ['headline', 'about', 'topics', 'style', 'partner', 'reason', 'ask'] as const;
+type Field = (typeof fields)[number];
+type Sections = Record<string, string>;
+
+function Section({ field, text, owner = false }: { field: Field; text: string; owner?: boolean }) {
+  const { t } = useTranslation();
+  const role = owner ? 'you' : 'partner';
+  const surface = field === 'headline' ? role : field === 'ask' ? 'muted' : 'surface';
+  return (
+    <Card tone={surface} style={styles.stack}>
+      {field !== 'headline' ? <Text variant="label">{t(`aiProfile.page.sections.${field}`)}</Text> : null}
+      <Text variant={field === 'headline' ? 'title' : 'body'} color={tone[surface].foreground}>
+        {text}
+      </Text>
+    </Card>
+  );
+}
+
+export function PublishedProfile({ sections, name }: { sections: Sections | undefined; name: string }) {
+  const { t } = useTranslation();
+  const [full, setFull] = useState(false);
+  if (!sections || !Object.keys(sections).length) return null;
+  return (
+    <View style={styles.stack} testID="page-public">
+      <Card tone="ai">
+        <Text variant="note">{t('aiProfile.page.credit', { name })}</Text>
+      </Card>
+      {fields.map((field) =>
+        sections[field] && (full || field === 'headline' || field === 'about') ? (
+          <Section key={field} field={field} text={sections[field]} />
+        ) : null,
+      )}
+      {!full && fields.slice(2).some((k) => sections[k]) ? (
+        <Button
+          label={t('aiProfile.page.full')}
+          variant="secondary"
+          onPress={() => setFull(true)}
+          testID="page-full"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export function OwnerProfilePage({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const language = useAppLanguage();
+  const client = useQueryClient();
+  const key = ['owner-page', language];
+  const state = useQuery({
+    queryKey: key,
+    queryFn: () => api.profilePage({ action: 'prepare' }),
+    retry: false,
+  });
+  const [editing, setEditing] = useState<Field | null>(null);
+  const [value, setValue] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [translated, setTranslated] = useState(false);
+  const mutation = useMutation({
+    mutationFn: (change: PageChange) => api.profilePage({ ...change, revision: state.data?.revision ?? 0 }),
+    onSuccess: (result: OwnerPage) => {
+      if (result.state !== 'unavailable') {
+        client.setQueryData(key, result);
+        setEditing(null);
+      }
+    },
+  });
+  const page = state.data;
+  if (state.isLoading)
+    return (
+      <Card tone="muted" testID="page-loading">
+        <Text>{t('aiProfile.page.loading')}</Text>
+      </Card>
+    );
+  if (!page || page.state === 'unavailable')
+    return (
+      <Card>
+        <Text>{t('aiProfile.page.unavailable')}</Text>
+        <Button label={t('aiProfile.page.rewrite')} onPress={() => void state.refetch()} />
+      </Card>
+    );
+  if (page.state === 'empty') return null;
+  const busy = mutation.isPending;
+  return (
+    <View style={styles.stack} testID={`page-${page.state}`}>
+      <Card tone="ai">
+        <Text accessibilityRole="header" variant="title">
+          {t(`aiProfile.page.${page.state}`)}
+        </Text>
+      </Card>
+      {preview ? (
+        <PublishedProfile
+          name={name}
+          sections={Object.fromEntries(
+            Object.entries(page.published).filter(([field]) => page.tiers[field] === 'matches'),
+          )}
+        />
+      ) : (
+        <>
+          {fields.map((field) => {
+            const text = page.draft[field];
+            if (!text) return null;
+            return (
+              <View key={field} style={styles.stack}>
+                {editing === field ? (
+                  <>
+                    <TextField
+                      multiline
+                      label={t(`aiProfile.page.sections.${field}`)}
+                      value={value}
+                      onChangeText={setValue}
+                      testID="page-input"
+                    />
+                    <Button
+                      label={t('aiProfile.page.save')}
+                      disabled={busy}
+                      onPress={() => mutation.mutate({ action: 'edit', section: field, text: value })}
+                      testID="page-save"
+                    />
+                    <Button variant="ghost" label={t('ui.back')} onPress={() => setEditing(null)} />
+                  </>
+                ) : (
+                  <>
+                    <Section field={field} text={text} owner />
+                    <View style={styles.row}>
+                      <Button
+                        variant="ghost"
+                        label={t('aiProfile.page.edit')}
+                        onPress={() => {
+                          setValue(text);
+                          setEditing(field);
+                        }}
+                        testID={`page-edit-${field}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        label={t('aiProfile.page.rewrite')}
+                        onPress={() => mutation.mutate({ action: 'rewrite', section: field })}
+                      />
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        label={t('aiProfile.page.remove')}
+                        onPress={() => mutation.mutate({ action: 'remove', section: field })}
+                      />
+                    </View>
+                    <View
+                      accessibilityRole="radiogroup"
+                      accessibilityLabel={t(`aiProfile.page.sections.${field}`)}
+                      style={styles.row}>
+                      {(['hidden', 'matches', 'close'] as const).map((tier) => (
+                        <Chip
+                          key={tier}
+                          role="radio"
+                          disabled={busy}
+                          selected={page.tiers[field] === tier}
+                          label={t(`ui.visibility.${tier}`)}
+                          onPress={() => mutation.mutate({ action: 'visibility', section: field, tier })}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            );
+          })}
+          {Object.keys(page.translations).length ? (
+            <Button
+              variant="ghost"
+              label={t('aiProfile.page.other')}
+              onPress={() => setTranslated(!translated)}
+            />
+          ) : null}
+          {translated
+            ? Object.entries(page.translations).map(([locale, sections]) => (
+                <View key={locale} style={styles.stack}>
+                  {fields.map((field) =>
+                    sections[field] ? (
+                      <Section key={field} field={field} text={sections[field]} owner />
+                    ) : null,
+                  )}
+                </View>
+              ))
+            : null}
+          {page.state === 'draft' ? (
+            <Button
+              label={t('aiProfile.page.approve')}
+              disabled={busy || !!editing}
+              onPress={() => mutation.mutate({ action: 'approve' })}
+              testID="page-approve"
+            />
+          ) : null}
+        </>
+      )}
+      {mutation.isError || mutation.data?.state === 'unavailable' ? (
+        <Text tone="danger" accessibilityRole="alert">
+          {t('aiProfile.page.failed')}
+        </Text>
+      ) : null}
+      <Button
+        label={t(preview ? 'aiProfile.page.back' : 'aiProfile.page.preview')}
+        variant="secondary"
+        testID="page-preview"
+        onPress={() => setPreview(!preview)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+});

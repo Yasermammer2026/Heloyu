@@ -1,3 +1,4 @@
+import { PublishedProfile } from '@/features/profile';
 import type { Room, RoomMember } from '@heloyu/api-client';
 import { ApiError } from '@heloyu/api-client';
 import { color, radius, space, type PersonTone } from '@heloyu/design-tokens';
@@ -282,6 +283,7 @@ function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; to
           ) : null}
         </View>
       </View>
+      <PublishedProfile sections={member.person.approved_page} name={name} />
       {member.person.hello ? (
         <HelloBubble text={member.person.hello} tone={tone} author={name} />
       ) : (

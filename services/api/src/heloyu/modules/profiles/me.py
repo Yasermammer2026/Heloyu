@@ -226,7 +226,12 @@ async def _set_rhythm(session: AsyncSession, user: User, data: SettingsIn) -> No
 
 
 async def seen_by(
-    session: AsyncSession, owner: User, relationship: Relationship, *, blocked: bool
+    session: AsyncSession,
+    owner: User,
+    relationship: Relationship,
+    *,
+    blocked: bool,
+    locale: str | None = None,
 ) -> PersonOut:
     """Another person, exactly as `relationship` may see them: the lines and photo their tiers allow."""
     profile = await session.get(Profile, owner.id)
@@ -235,7 +240,10 @@ async def seen_by(
     photo = photo_visible(tiers, relationship, blocked=blocked) and (
         await media.current_photo(session, owner.id) is not None
     )
+    from heloyu.modules.profiles.page import public_page
+
     return PersonOut(
+        approved_page=await public_page(session, owner, locale, relationship, blocked) if locale else {},
         user_id=owner.id,
         display_name=profile.display_name if profile else None,
         hello=profile.hello if profile else None,

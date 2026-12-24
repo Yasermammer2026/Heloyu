@@ -27,6 +27,8 @@ SUPPORTED = ("en", "ar")
 
 
 class Content(BaseModel):
+    profile: dict[str, list[str]]
+    details: dict[str, str]
     bank: dict[str, str]
     templates: dict[str, list[str]]
     easy: dict[str, str]

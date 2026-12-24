@@ -9,7 +9,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useAppLanguage } from '@/features/auth/use-language';
 import { useOnboarding } from '@/features/onboarding';
-import { useMyProfile } from '@/features/profile';
+import { PublishedProfile, useMyProfile } from '@/features/profile';
 import { PersonSheet } from '@/features/safety';
 import { api } from '@/lib/api';
 import {
@@ -221,6 +221,7 @@ function PartnerIntro({
           ))}
         </View>
       ) : null}
+      <PublishedProfile sections={them.approved_page} name={theirName} />
       {them.hello ? (
         <HelloBubble
           text={them.hello}

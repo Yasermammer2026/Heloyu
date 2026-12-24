@@ -5,6 +5,32 @@ import type { Shape } from './shape.ts';
  * promises that nothing is kept: the provider may keep requests for abuse checks (brief 4.2).
  */
 export const aiProfileEn = {
+  page: {
+    draft: 'Here’s how we’d introduce you',
+    approved: 'Your approved profile',
+    approve: 'Approve profile',
+    edit: 'Edit',
+    rewrite: 'Try again',
+    remove: 'Remove section',
+    save: 'Save changes',
+    preview: 'See what matches see',
+    back: 'Back to my profile',
+    full: 'Read the full profile',
+    other: 'Other languages',
+    credit: 'Written with AI, approved by {{name}}',
+    unavailable: 'We couldn’t prepare this profile. Your introductions can continue.',
+    loading: 'Preparing your profile…',
+    failed: 'Couldn’t save this change. Check the wording and try again.',
+    sections: {
+      headline: 'Headline',
+      about: 'About me',
+      topics: 'I love talking about',
+      style: 'How I talk',
+      partner: 'A good partner for me',
+      reason: 'Why this language',
+      ask: 'Good things to ask me',
+    },
+  },
   choice: {
     title: 'How AI helps with introductions',
     sentTitle: 'What is sent',
@@ -117,6 +143,32 @@ export const aiProfileEn = {
 };
 
 export const aiProfileAr: Shape<typeof aiProfileEn> = {
+  page: {
+    draft: 'هكذا نودّ أن نعرّف بك',
+    approved: 'ملفك المعتمد',
+    approve: 'اعتماد الملف',
+    edit: 'تعديل',
+    rewrite: 'حاول مجددًا',
+    remove: 'حذف القسم',
+    save: 'حفظ التعديلات',
+    preview: 'شاهد ما يراه شركاؤك',
+    back: 'العودة إلى ملفي',
+    full: 'قراءة الملف كاملًا',
+    other: 'اللغات الأخرى',
+    credit: 'كُتب بمساعدة الذكاء الاصطناعي وبموافقة {{name}}',
+    unavailable: 'تعذّر إعداد هذا الملف. يمكنك مواصلة التعارف.',
+    loading: 'نعدّ ملفك…',
+    failed: 'تعذّر الحفظ. راجع النص وحاول مجددًا.',
+    sections: {
+      headline: 'العنوان',
+      about: 'نبذة عني',
+      topics: 'أحب الحديث عن',
+      style: 'كيف أتحدث',
+      partner: 'شريك يناسبني',
+      reason: 'لماذا هذه اللغة',
+      ask: 'أسئلة يمكنك أن تسألني إياها',
+    },
+  },
   choice: {
     title: 'كيف يساعدك الذكاء الاصطناعي في التعارف',
     sentTitle: 'ما الذي يُرسَل',

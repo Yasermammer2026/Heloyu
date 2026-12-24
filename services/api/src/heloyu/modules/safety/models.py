@@ -145,6 +145,7 @@ class Report(Base):
     )
     # Evidence: the hello exactly as it read when reported, so a later edit can't hide it. Staff see it
     # only on the case (brief: "except the evidence attached to a report").
+    page_snapshot: Mapped[str | None] = mapped_column(Text)
     hello_snapshot: Mapped[str | None] = mapped_column(String(140))
     created_at: Mapped[datetime] = created_at()
 

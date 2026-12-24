@@ -19,6 +19,7 @@ from heloyu.modules.profiles.models import (
     FieldVisibility,
     Preferences,
     Profile,
+    ProfilePage,
     UserInterest,
     UserLanguage,
     UserSettings,
@@ -60,6 +61,7 @@ class Owned:
 
 
 OWNED: tuple[Owned, ...] = (
+    Owned(ProfilePage, "user_id"),
     Owned(Profile, "user_id"),
     Owned(UserLanguage, "user_id"),
     Owned(UserInterest, "user_id"),
@@ -89,7 +91,9 @@ OWNED: tuple[Owned, ...] = (
         Report,
         "reporter_id",
         on_delete="keep",
-        exclude=frozenset({"subject_id", "case_id", "hello_snapshot"}),  # the other person's words
+        exclude=frozenset(
+            {"subject_id", "case_id", "hello_snapshot", "page_snapshot"}
+        ),  # the other person's words
     ),
     Owned(
         Restriction, "user_id", on_delete="keep", exclude=frozenset({"created_by", "lifted_by", "case_id"})

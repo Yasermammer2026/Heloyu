@@ -133,7 +133,7 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
             continue
         relationship = await relationships.relationship(owner.id, user_id)
         blocked = await relationships.blocked(owner.id, user_id)
-        person = await profile_view.seen_by(session, owner, relationship, blocked=blocked)
+        person = await profile_view.seen_by(session, owner, relationship, blocked=blocked, locale=locale)
         zone = None
         if i_show_time and await _shows_time(session, owner.id) and owner.id != user_id:
             preferences = await session.get(Preferences, owner.id)
