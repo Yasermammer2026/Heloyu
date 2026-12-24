@@ -65,6 +65,7 @@ async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 async def set_consent(session: AsyncSession, user: User, enabled: bool) -> bool:
     """Required notice for introductions, independent of Spark. Returns whether a job should be enqueued."""
+    await session.scalar(select(User.id).where(User.id == user.id).with_for_update())
     on = await consented(session, user.id)
     if enabled and not on:
         accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "introductions", NOTICE)
@@ -214,17 +215,39 @@ async def _within_caps(
 ) -> bool:
     """Counts one call against the day's per-person and global caps. Fails closed: no Redis, no call."""
     day = datetime.now(UTC).strftime("%Y%m%d")
-    keys = (f"ai_profile:calls:{day}", f"ai_profile:{purpose}:{day}:{user_id}")
-    limits = (settings.ai_profile_daily_calls, person_limit or settings.ai_profile_person_daily)
+    bucket, limit = budget(purpose, settings)
+    keys = (f"ai_profile:{bucket}:{day}", f"ai_profile:{purpose}:{day}:{user_id}")
     try:
-        counts = []
-        for key in keys:
-            counts.append(await redis.incr(key))
-            await redis.expire(key, 2 * 86400)
+        # Reserve both counters together so a refused attempt cannot exhaust another budget.
+        return bool(
+            await redis.eval(
+                """
+            for i,key in ipairs(KEYS) do
+              if tonumber(redis.call('GET',key) or '0') >= tonumber(ARGV[i]) then return 0 end
+            end
+            for _,key in ipairs(KEYS) do
+              redis.call('INCR',key)
+              redis.call('EXPIRE',key,172800)
+            end
+            return 1
+            """,
+                2,
+                *keys,
+                limit,
+                person_limit or settings.ai_profile_person_daily,
+            )
+        )
     except RedisError:
-        logger.warning("ai_profile caps unavailable; call skipped")
+        logger.warning("ai_profile caps unavailable")
         return False
-    return all(count <= limit for count, limit in zip(counts, limits, strict=True))
+
+
+def budget(purpose: str, settings: Settings) -> tuple[str, int]:
+    if purpose == "question":
+        return "questions", settings.ai_questions_daily_calls
+    if purpose in ("page", "rewrite", "translation"):
+        return "pages", settings.ai_pages_daily_calls
+    return "calls", settings.ai_profile_daily_calls
 
 
 async def _tally(redis: Redis, status: str, result: Any) -> None:

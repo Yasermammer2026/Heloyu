@@ -521,3 +521,24 @@ test('the owner can add detail to a sparse draft without publishing', async () =
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/questions', params: { only: 'about_you' } });
   expect(mocked.profilePage).toHaveBeenCalledTimes(1);
 });
+
+test('a refused edit shows the contact rule and keeps the text editable', async () => {
+  mocked.profilePage
+    .mockResolvedValueOnce({
+      state: 'draft',
+      revision: 1,
+      tiers: {},
+      translations: {},
+      published: {},
+      draft: { headline: 'I like books' },
+    })
+    .mockRejectedValueOnce(
+      new ApiError(422, 'validation_failed', 'invalid', { fields: { text: ['contact'] } }),
+    );
+  await show(<ProfileScreen />);
+  await fireEvent.press(await screen.findByTestId('page-edit-headline'));
+  await fireEvent.changeText(screen.getByTestId('page-input'), 'a@example.org');
+  await fireEvent.press(screen.getByTestId('page-save'));
+  expect(await screen.findByText('Remove contact details and links.')).toBeOnTheScreen();
+  expect(screen.getByTestId('page-input')).toHaveDisplayValue('a@example.org');
+});

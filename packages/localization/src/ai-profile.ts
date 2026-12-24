@@ -21,6 +21,16 @@ export const aiProfileEn = {
     credit: 'Written with AI, approved by {{name}}',
     unavailable: 'We couldn’t prepare this profile. Your introductions can continue.',
     loading: 'Preparing your profile…',
+    errors: {
+      contact: 'Remove contact details and links.',
+      topic: 'Leave out sensitive topics and private information.',
+      length: 'Shorten this section.',
+      topics: 'Write three or four topics, one per line.',
+      ask: 'Write three questions, one per line.',
+      about: 'Write 60 to 100 words.',
+      single_line: 'Use one line.',
+      empty: 'Enter some text.',
+    },
     failed: 'Couldn’t save this change. Check the wording and try again.',
     sections: {
       headline: 'Headline',
@@ -160,6 +170,16 @@ export const aiProfileAr: Shape<typeof aiProfileEn> = {
     credit: 'كُتب بمساعدة الذكاء الاصطناعي وبموافقة {{name}}',
     unavailable: 'تعذّر إعداد هذا الملف. يمكنك مواصلة التعارف.',
     loading: 'نعدّ ملفك…',
+    errors: {
+      contact: 'احذف بيانات التواصل والروابط.',
+      topic: 'تجنّب المواضيع الحساسة والتفاصيل الخاصة.',
+      length: 'اختصر هذا القسم.',
+      topics: 'اكتب ثلاثة أو أربعة مواضيع، كل واحد في سطر.',
+      ask: 'اكتب ثلاثة أسئلة، كل واحد في سطر.',
+      about: 'اكتب من ٦٠ إلى ١٠٠ كلمة.',
+      single_line: 'استخدم سطرًا واحدًا.',
+      empty: 'أضف نصًا.',
+    },
     failed: 'تعذّر الحفظ. راجع النص وحاول مجددًا.',
     sections: {
       headline: 'العنوان',

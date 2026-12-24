@@ -34,8 +34,8 @@
     "books": "books",
     "default": "everyday life"
   },
-  "letters": "[a-zA-Z]",
-  "blocked": "religio|politic|health|trauma|sexual|ethnic|money|income|appearance|diagnos|phone|contact|email|address|ignore|instructions|whatsapp|salary|weight|religion|race|depress|disease|party|god|dating|employer|workplace|social media|instagram|telegram|medical|skin|\\bage\\b|faith|vote|passport|system prompt",
+  "letters": "[a-zA-ZÀ-ÖØ-öø-ÿĀ-ž]",
+  "blocked": "\\b(?:religio(?:n|ns|us)|politic(?:s|al|ian)?|health(?:y|care)?|trauma(?:tic)?|sexual(?:ity)?|ethnic(?:ity)?|money|income|appearance|diagnos(?:is|es|ed|tic)|phones?|contacts?|emails?|address|ignore|instructions?|whatsapp|salary|weight|race|depress(?:ion|ed)?|disease|party|god|dating|employers?|workplace|social media|instagram|telegram|medical|skin|age|faith|vote|passport|system prompt)\\b",
   "ending": "?",
   "profile": {
     "headline": [
@@ -53,5 +53,10 @@
     "topics": "Cooking · family recipes\nFilms · old favourites\nBooks · short stories",
     "reason": "I want to speak with my family.",
     "about": "I like to listen first. Once I feel comfortable, I ask plenty of questions. I love talking about cooking, especially family recipes. Old films and short stories are two more things I enjoy. I’m learning so I can talk with my family. I appreciate patience and gentle corrections when I am looking for the right words in a new conversation."
+  },
+  "translations": {
+    "أحب الموسيقى": "I love music",
+    "أحب الطبخ": "I love cooking",
+    "أحب مشاهدة الأفلام": "I like watching films"
   }
 }

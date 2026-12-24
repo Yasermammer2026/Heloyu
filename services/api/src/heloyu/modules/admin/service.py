@@ -3,6 +3,7 @@ Decisions go through the same service functions the product uses (safety, univer
 and the audit trail are the same whoever acts. Nothing here reads date of birth, gender, profile lines
 or photos."""
 
+import json
 import logging
 import uuid
 from collections.abc import Callable, Sequence
@@ -276,6 +277,7 @@ async def case_detail(session: AsyncSession, case_id: uuid.UUID) -> CaseDetailOu
                 context=report.context,
                 details=report.details,
                 hello=report.hello_snapshot,
+                page=json.loads(report.page_snapshot) if report.page_snapshot else None,
                 created_at=report.created_at,
             )
             for report in reports

@@ -1694,3 +1694,17 @@ async def test_old_notice_excludes_both_sides_of_partner_offer(
         response = await answer(api, b, iid, "accept")
         assert response.json()["state"] == "cancelled"
         assert response.json()["room_id"] is None
+
+
+async def test_edit_during_partner_offer(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    a, b, iid = await introduced(api, sessions, redis, test_settings)
+    assert (await answer(api, a, iid, "accept")).status_code == 200
+    updated = await api.put(
+        "/v1/me/questions/about_you",
+        headers=bearer(b),
+        json={"revision": 1, "state": "answered", "text": "I enjoy music"},
+    )
+    assert updated.status_code == 200
+    assert (await answer(api, b, iid, "accept")).json()["room_id"]

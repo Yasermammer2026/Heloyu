@@ -765,3 +765,10 @@ fresh, including 566 mobile tests. The final screenshots belong on the separate 
 - [Device review](https://github.com/Yasermammer2026/Heloyu/tree/phase-4-screenshots/phase-4-review) contains 22 reviewed captures and a paired index. The orphan commit c47087c has no parent.
 - Ran make release-gate once with a local guard that refuses the reset prerequisite. Formatting passed. Backend coverage stopped at that guard with exit 2. Later release stages did not run. No local database reset, real OpenAI evaluation or CIR-11 implementation.
 - Open work includes automatic translation refresh after edits, review of the proposed bank, complete content quality checks, and approval of the legal points in the report. Keep production matching disabled.
+
+## Review fixes — acceptance and evidence plan
+
+A. Unit and integration regressions must preserve ordinary bilingual writing, reject sensitive and contact content, preserve live offers during tag refresh, check reasoning and usage without logging text, allow concurrent withdrawal, refresh translations privately, restrict report snapshots and isolate daily limits. Verify the API contract, staff case and cap warnings in Playwright and localized errors in Jest.
+B. English and Arabic device checks must show readable notice and question actions, a private editable profile with fixed approval, and localized introduction and room copy. Compare screenshots with V3 and cover the controls in Jest and Maestro.
+C. After A and B pass, prove group eligibility, exchange-first selection and backup consent in engine, integration, migration, privacy and bilingual UI tests. Measure waits with the simulator.
+D. Run one fresh release gate on the final commit. Publish only reviewed test-account captures and the paired index on the orphan screenshot branch.

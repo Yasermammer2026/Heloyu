@@ -11537,6 +11537,36 @@
             "type": "integer",
             "title": "Daily Cap"
           },
+          "questions_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions Today"
+          },
+          "questions_cap": {
+            "type": "integer",
+            "title": "Questions Cap"
+          },
+          "pages_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Today"
+          },
+          "pages_cap": {
+            "type": "integer",
+            "title": "Pages Cap"
+          },
           "errors_today": {
             "anyOf": [
               {
@@ -11586,6 +11616,10 @@
           "paused",
           "calls_today",
           "daily_cap",
+          "questions_today",
+          "questions_cap",
+          "pages_today",
+          "pages_cap",
           "errors_today",
           "tokens_in_today",
           "tokens_out_today",
@@ -12269,6 +12303,20 @@
             ],
             "title": "Details"
           },
+          "page": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
           "hello": {
             "anyOf": [
               {
@@ -12288,7 +12336,7 @@
           }
         },
         "type": "object",
-        "required": ["category", "context", "details", "hello", "created_at"],
+        "required": ["category", "context", "details", "page", "hello", "created_at"],
         "title": "CaseReportOut"
       },
       "CaseStatus": {

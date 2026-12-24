@@ -604,3 +604,26 @@ async def test_an_expired_notice_stops_a_circle(
         result = (await say(api, people[2], iid)).json()
         assert result["state"] == "cancelled"
         assert result["room_id"] is None
+
+
+async def test_edit_during_circle_offer(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people = await learners(api, 3)
+    await only_these_wait(sessions, *people)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    iid = await circle_of(engine, people[0])
+    assert iid
+    for who in people[:2]:
+        await say(api, who, iid)
+    updated = await api.put(
+        "/v1/me/questions/about_you",
+        headers=bearer(people[2]),
+        json={"revision": 1, "state": "answered", "text": "I enjoy music"},
+    )
+    assert updated.status_code == 200
+    assert (await say(api, people[2], iid)).json()["room_id"]

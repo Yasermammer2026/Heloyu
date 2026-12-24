@@ -134,6 +134,8 @@ export default staffPage(
 );
 
 function Ai({ ai, t }: { ai: MatchingOverview['ai']; t: Translate }) {
+  const budget = (used: number | null, limit: number) =>
+    used === null ? '—' : `${used} / ${limit}${used >= limit * 0.8 ? ' · ' + t('matching.warning') : ''}`;
   const count = (value: number | null) => (value === null ? '—' : String(value));
   return (
     <>
@@ -141,7 +143,9 @@ function Ai({ ai, t }: { ai: MatchingOverview['ai']; t: Translate }) {
         testId="matching-ai"
         rows={[
           [t('matching.provider'), `${ai.provider}${ai.paused ? ` · ${t('matching.paused')}` : ''}`],
-          [t('matching.calls'), `${count(ai.calls_today)} / ${ai.daily_cap}`],
+          [t('matching.calls'), budget(ai.calls_today, ai.daily_cap)],
+          [t('matching.questions'), budget(ai.questions_today, ai.questions_cap)],
+          [t('matching.pages'), budget(ai.pages_today, ai.pages_cap)],
           [t('matching.errors'), count(ai.errors_today)],
           [t('matching.tokensIn'), count(ai.tokens_in_today)],
           [t('matching.tokensOut'), count(ai.tokens_out_today)],

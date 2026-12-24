@@ -1,4 +1,4 @@
-import type { OwnerPage, PageChange } from '@heloyu/api-client';
+import { ApiError, type OwnerPage, type PageChange } from '@heloyu/api-client';
 import { space, tone } from '@heloyu/design-tokens';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -71,13 +71,17 @@ export function OwnerProfilePage({ name }: { name: string }) {
   const [translated, setTranslated] = useState(false);
   const mutation = useMutation({
     mutationFn: (change: PageChange) => api.profilePage({ ...change, revision: state.data?.revision ?? 0 }),
-    onSuccess: (result: OwnerPage) => {
+    onSuccess: (result: OwnerPage, change) => {
       if (result.state !== 'unavailable') {
         client.setQueryData(key, result);
         setEditing(null);
+        if (change.action === 'edit') void state.refetch();
       }
     },
   });
+  const issues = ['contact', 'topic', 'length', 'topics', 'ask', 'about', 'single_line', 'empty'] as const;
+  const error = mutation.error;
+  const rule = error instanceof ApiError ? issues.find((code) => code === error.fields.text?.[0]) : undefined;
   const page = state.data;
   if (state.isLoading)
     return (
@@ -225,7 +229,7 @@ export function OwnerProfilePage({ name }: { name: string }) {
       )}
       {mutation.isError || mutation.data?.state === 'unavailable' ? (
         <Text tone="danger" accessibilityRole="alert">
-          {t('aiProfile.page.failed')}
+          {rule ? t(`aiProfile.page.errors.${rule}`) : t('aiProfile.page.failed')}
         </Text>
       ) : null}
       <Button

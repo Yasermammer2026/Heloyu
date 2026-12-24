@@ -4,6 +4,8 @@ import asyncio
 import logging
 import re
 import time
+import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -27,6 +29,7 @@ SUPPORTED = ("en", "ar")
 
 
 class Content(BaseModel):
+    translations: dict[str, str]
     profile: dict[str, list[str]]
     details: dict[str, str]
     bank: dict[str, str]
@@ -50,13 +53,31 @@ def content(
     return data
 
 
+@lru_cache(maxsize=1)
+def _blocked() -> tuple[str, ...]:
+    return tuple(content(locale).blocked for locale in SUPPORTED)
+
+
+def owner_problem(text: str) -> str | None:
+    normalized = unicodedata.normalize("NFKC", text)
+    if scrub(normalized) != normalized or re.search(
+        r"@|://|www\.|(?:\d[ ./()+-]*){7}|\b[\w-]+\.[a-z]{2,}\b", normalized, re.I
+    ):
+        return "contact"
+    plain = re.sub(r"[\u0640\u064b-\u065f]", "", normalized)
+    if any(re.search(pattern, plain, re.I) for pattern in _blocked()):
+        return "topic"
+    return None
+
+
 def safe(text: str, c: Content) -> bool:
+    """Generated output must additionally be in the requested script."""
     letters = [x for x in text if x.isalpha()]
     return bool(
         letters
         and all(re.fullmatch(c.letters, x) for x in letters)
-        and scrub(text) == text
-        and not re.search(r"[@<>:/\\\d\n]|\w\.\w|" + c.blocked, text, re.I)
+        and owner_problem(text) is None
+        and not re.search(r"[<>\\\n]", text)
     )
 
 
@@ -107,10 +128,12 @@ class Remote:
 
         self.client = AsyncOpenAI(api_key=settings.openai_api_key.get_secret_value(), max_retries=0)
         self.model = settings.openai_profile_model
+        self.reasoning = settings.openai_profile_reasoning
 
     async def write(self, data: Context) -> Generated:
         result = await self.client.responses.parse(
             model=self.model,
+            reasoning={"effort": self.reasoning},
             store=False,
             text_format=Generated,
             max_output_tokens=220,
@@ -124,7 +147,10 @@ class Remote:
         )
         if result.usage:
             logging.getLogger(__name__).info(
-                "question tokens_in=%d tokens_out=%d", result.usage.input_tokens, result.usage.output_tokens
+                "question model=%s tokens_in=%d tokens_out=%d",
+                self.model,
+                result.usage.input_tokens,
+                result.usage.output_tokens,
             )
         return Generated.model_validate(result.output_parsed)
 
@@ -173,13 +199,14 @@ async def prepare(
     swaps = (row.swaps if row else 0) + int(action == "swap")
     if swaps > 2:
         raise conflict("swap_limit", "No more swaps for this question.")
-    c = content(user.language)
     previous = {
         a.question: scrub(a.body)
         for a in await session.scalars(
             select(ProfileAnswer).where(ProfileAnswer.user_id == user.id, ProfileAnswer.state == "answered")
         )
-        if a.body and a.question in TEXT_QUESTIONS[: TEXT_QUESTIONS.index(code)] and safe(a.body, c)
+        if a.body
+        and a.question in TEXT_QUESTIONS[: TEXT_QUESTIONS.index(code)]
+        and owner_problem(a.body) is None
     }
     target = (
         await session.execute(

@@ -276,6 +276,8 @@ test.describe('matching overview and pause switches (Phase 4)', () => {
     await expect(page.getByTestId('queue-partner')).toBeVisible();
     await expect(page.getByTestId('queue-circle')).toBeVisible();
     await expect(page.getByTestId('matching-ai')).toContainText('fake');
+    await expect(page.getByTestId('matching-ai')).toContainText('Question requests');
+    await expect(page.getByTestId('matching-ai')).toContainText('Profile requests');
 
     const reason = `E2E check ${randomUUID().slice(0, 6)}`;
     await expect(page.getByTestId('switch-state-ai_profile')).toContainText('Running');

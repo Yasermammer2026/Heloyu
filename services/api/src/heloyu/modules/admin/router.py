@@ -40,6 +40,7 @@ from heloyu.modules.admin.schemas import (
     UniversityIn,
     UniversityUpdateIn,
 )
+from heloyu.modules.audit.service import record
 from heloyu.modules.safety.models import AppealStatus, CaseStatus, SupportStatus
 from heloyu.modules.staff.dependencies import StaffPrincipal, require
 from heloyu.modules.staff.permissions import Permission
@@ -104,8 +105,19 @@ async def cases(
 
 
 @router.get("/cases/{case_id}")
-async def case_detail(case_id: uuid.UUID, _: Safety, session: Session) -> CaseDetailOut:
-    return await service.case_detail(session, case_id)
+async def case_detail(case_id: uuid.UUID, principal: Safety, session: Session) -> CaseDetailOut:
+    detail = await service.case_detail(session, case_id)
+    if any(item.page or item.hello for item in detail.reports_list):
+        record(
+            session,
+            "case.evidence_viewed",
+            actor_type="staff",
+            actor_id=principal.member.id,
+            subject_type="case",
+            subject_id=case_id,
+        )
+        await session.commit()
+    return detail
 
 
 @router.post("/cases/{case_id}/move")

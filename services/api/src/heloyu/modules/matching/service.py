@@ -81,6 +81,8 @@ async def load_people(
     ids: Collection[uuid.UUID],
     now: datetime | None = None,
     settings: Settings | None = None,
+    *,
+    wait_for_tags: bool = True,
 ) -> dict[uuid.UUID, Person]:
     """Everyone in `ids` who has a learning language and practice preferences, as engine values."""
     now = now or utcnow()
@@ -149,16 +151,17 @@ async def load_people(
             )
         )
     )
-    cutoff = now - timedelta(minutes=get_settings().ai_profile_wait_minutes)
-    ready.difference_update(
-        await session.scalars(
-            select(ProfileEnrichment.user_id).where(
-                ProfileEnrichment.user_id.in_(ready),
-                ProfileEnrichment.state != "ready",
-                ProfileEnrichment.requested_at > cutoff,
+    if wait_for_tags:
+        cutoff = now - timedelta(minutes=get_settings().ai_profile_wait_minutes)
+        ready.difference_update(
+            await session.scalars(
+                select(ProfileEnrichment.user_id).where(
+                    ProfileEnrichment.user_id.in_(ready),
+                    ProfileEnrichment.state != "ready",
+                    ProfileEnrichment.requested_at > cutoff,
+                )
             )
         )
-    )
     suggestions = {
         row.user_id: effective(row)
         for row in await session.scalars(
@@ -268,7 +271,7 @@ async def recheck(
     """Every hard filter again, from PostgreSQL, never from a cache: before an offer, an acceptance and a
     room (MAT-08, MAT-14). Returns the reason they may not meet, or None. `capacity=False` leaves free
     capacity to the caller, which counts it itself under its locks (a partner final yes, CIR-10)."""
-    people = await load_people(session, [a, b], now, settings)
+    people = await load_people(session, [a, b], now, settings, wait_for_tags=False)
     if a not in people or b not in people:
         return "not_ready"
     first, second = people[a], people[b]

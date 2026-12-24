@@ -99,6 +99,8 @@ class Settings(BaseSettings):
     ai_profile_max_output_tokens: int = Field(default=400, ge=100, le=2000)
     ai_profile_max_attempts: int = Field(default=3, ge=1, le=5)
     ai_profile_person_daily: int = Field(default=4, ge=1, le=50, description="Calls per person per day.")
+    ai_questions_daily_calls: int = Field(default=2000, ge=0, le=100_000)
+    ai_pages_daily_calls: int = Field(default=1000, ge=0, le=100_000)
     ai_profile_daily_calls: int = Field(
         default=500, ge=0, le=100_000, description="Calls per day, all people."
     )

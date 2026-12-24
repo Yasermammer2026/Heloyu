@@ -169,7 +169,8 @@ async def invite(
         return None
     if user_id in await _recently_declined(session, room_id, settings, now):
         return None
-    people = await matching.load_people(session, [user_id, *members], now)
+    people = await matching.load_people(session, members, now, wait_for_tags=False)
+    people.update(await matching.load_people(session, [user_id], now))
     if user_id not in people or len(people) != len(members) + 1:
         return None
     if why_not_joining(people[user_id], [people[member] for member in members]) is not None:
@@ -230,7 +231,7 @@ async def complete(
 async def _open_room(
     session: AsyncSession, introduction: Introduction, ids: list[uuid.UUID], now: datetime
 ) -> Room | None:
-    people = await matching.load_people(session, ids, now)
+    people = await matching.load_people(session, ids, now, wait_for_tags=False)
     reason = "not_ready" if len(people) != len(ids) else why_not_together([people[i] for i in ids])
     if reason is not None:
         logger.info("circle cancelled at the final yes: %s", reason)
@@ -257,7 +258,7 @@ async def _take_seat(
     if room is None or room.closed_at is not None or len(members) >= room.capacity:
         await service._close(session, introduction, "cancelled", now)
         return None
-    people = await matching.load_people(session, [newcomer, *members], now)
+    people = await matching.load_people(session, [newcomer, *members], now, wait_for_tags=False)
     fits = newcomer in people and len(people) == len(members) + 1
     if not fits or why_not_joining(people[newcomer], [people[member] for member in members]):
         await service._close(session, introduction, "cancelled", now)

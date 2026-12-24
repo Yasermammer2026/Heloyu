@@ -750,3 +750,145 @@ async def test_page_rewrite_cap_export_notice_and_deletion(
     async with AsyncSession(engine) as db:
         assert await db.scalar(select(ProfilePage).where(ProfilePage.user_id == uid(me))) is None
         assert await db.scalar(select(ConsentRecord).where(ConsentRecord.user_id == uid(me))) is None
+
+
+async def test_stop_does_not_wait_for_page(
+    api: AsyncClient, queued: list[uuid.UUID], monkeypatch: pytest.MonkeyPatch, engine: AsyncEngine
+) -> None:
+    import asyncio
+
+    from heloyu.modules.profiles import page
+    from heloyu.modules.profiles.models import ProfilePage
+
+    me = await ready_person(api, queued)
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(settings: Settings, facts: list[str], rewrite: str | None) -> page.Draft:
+        started.set()
+        await release.wait()
+        return page.fake(facts, False)
+
+    monkeypatch.setattr(page, "generate", slow)
+    running = asyncio.create_task(
+        api.post("/v1/me/profile/page", headers=bearer(me), json={"action": "prepare"})
+    )
+    await asyncio.wait_for(started.wait(), 5)
+    from heloyu.modules.accounts.models import User
+
+    async def lock_user() -> None:
+        async with AsyncSession(engine) as db:
+            assert await db.get(User, uid(me), with_for_update=True)
+
+    lock = asyncio.create_task(lock_user())
+    unlocked, _ = await asyncio.wait([lock], timeout=1)
+    stopping = asyncio.create_task(consent(api, me, False))
+    done, _ = await asyncio.wait([stopping], timeout=2)
+    release.set()
+    await stopping
+    response = await running
+    await lock
+    assert unlocked
+    assert done
+    assert response.status_code == 409
+    async with AsyncSession(engine) as db:
+        assert await db.get(ProfilePage, (uid(me), "en")) is None
+
+
+async def test_edited_translation_refresh(api: AsyncClient, queued: list[uuid.UUID]) -> None:
+    me = await ready_person(api, queued)
+
+    async def write(**kwargs: Any) -> dict[str, Any]:
+        r = await api.post("/v1/me/profile/page", headers=bearer(me), json=kwargs)
+        assert r.status_code == 200
+        result: dict[str, Any] = r.json()
+        return result
+
+    draft = await write(action="prepare")
+    edit = await write(action="edit", section="headline", text="I love music", revision=draft["revision"])
+    refreshed = await write(action="prepare")
+    assert refreshed["translations"]["ar"]["headline"] == "أحب الموسيقى"
+    assert refreshed["published"] == {}
+    assert refreshed["revision"] >= edit["revision"]
+    assert (await write(action="approve", revision=refreshed["revision"]))["state"] == "approved"
+
+
+async def test_independent_budgets(redis: Redis, test_settings: Settings) -> None:
+    settings = test_settings.model_copy(
+        update={
+            "ai_profile_daily_calls": await today(redis, "calls") + 1,
+            "ai_questions_daily_calls": await today(redis, "questions") + 1,
+            "ai_pages_daily_calls": await today(redis, "pages") + 1,
+        }
+    )
+    who = uuid.uuid4()
+    for purpose in ("question", "page", "person"):
+        assert await enrichment._within_caps(redis, settings, who, purpose=purpose)
+        assert not await enrichment._within_caps(redis, settings, who, purpose=purpose)
+
+
+async def test_measured_onboarding_and_owner_validation(
+    api: AsyncClient,
+    redis: Redis,
+    sessions: async_sessionmaker[AsyncSession],
+    roomy: Settings,
+    queued: list[uuid.UUID],
+) -> None:
+    me = await onboarded(api)
+    headers = bearer(me)
+    await consent(api, me)
+    buckets = ("questions", "pages", "calls")
+    before = {k: await today(redis, k) for k in buckets}
+    for code, body in ANSWERS.items():
+        if code in ("about_you", "enjoy_talking", "partner_qualities"):
+            res = await api.post(f"/v1/me/questions/{code}/prepare", headers=headers)
+            assert res.status_code == 200
+        assert (await put(api, me, code, body)).status_code == 200
+    assert await enrichment.run(sessions, redis, Counting(), roomy, uid(me)) == "ok"
+    path = "/v1/me/profile/page"
+    draft = (await api.post(path, json={"action": "prepare"}, headers=headers)).json()
+    assert draft["state"] == "draft"
+    assert {k: await today(redis, k) - before[k] for k in buckets} == {"questions": 3, "pages": 1, "calls": 1}
+    edit = {"action": "edit", "section": "headline", "revision": draft["revision"]}
+    for text, reason in [
+        ("My phone is 0123456789", "contact"),
+        ("أحب الحديث عن الدين", "topic"),
+        ("x" * 61, "length"),
+        ("", "empty"),
+    ]:
+        result = await api.post(path, json={**edit, "text": text}, headers=headers)
+        assert result.status_code == 422
+        assert result.json()["error"]["fields"]["text"] == [reason]
+    edited = await api.post(path, json={**edit, "text": "أحب مشاهدة Netflix منذ 3 سنوات"}, headers=headers)
+    assert edited.status_code == 200
+    assert edited.json()["draft"]["headline"] == "أحب مشاهدة Netflix منذ 3 سنوات"
+
+
+async def test_approval_before_translation_uses_only_published_source(
+    api: AsyncClient, queued: list[uuid.UUID], engine: AsyncEngine
+) -> None:
+    from heloyu.modules.accounts.models import User
+    from heloyu.modules.profiles.page import public_page
+
+    me = await ready_person(api, queued)
+
+    async def write(**kwargs: Any) -> dict[str, Any]:
+        response = await api.post("/v1/me/profile/page", headers=bearer(me), json=kwargs)
+        assert response.status_code == 200
+        obj: dict[str, Any] = response.json()
+        return obj
+
+    async def headline() -> str:
+        async with AsyncSession(engine) as db:
+            owner = await db.get(User, uid(me))
+            assert owner
+            return (await public_page(db, owner, "ar", "match", False))["headline"]
+
+    draft = await write(action="prepare")
+    changed = await write(action="edit", section="headline", text="I love music", revision=draft["revision"])
+    await write(action="approve", revision=changed["revision"])
+    assert await headline() == "I love music"
+    pending = await write(action="prepare")
+    assert pending["state"] == "draft"
+    assert await headline() == "I love music"
+    await write(action="approve", revision=pending["revision"])
+    assert await headline() == "أحب الموسيقى"

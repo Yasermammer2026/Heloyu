@@ -411,3 +411,41 @@ async def test_stats_are_aggregates_and_the_audit_log_is_for_administrators(
     ).json()
     assert all(event["occurred_at"] < events[-1]["occurred_at"] for event in older)
     assert (await api.get("/admin/v1/audit", params={"limit": 500}, headers=admin.headers)).status_code == 422
+
+
+async def test_page_evidence_only_for_moderation(
+    api: AsyncClient, engine: AsyncEngine, test_settings: Settings
+) -> None:
+    from heloyu.modules.safety.models import Report
+
+    staff = await staff_session(api, engine, test_settings, StaffRole.MODERATOR)
+    support = await staff_session(api, engine, test_settings, StaffRole.SUPPORT)
+    reporter, subject = await onboarded(api), await onboarded(api)
+    sid = uuid.UUID(subject["account"]["id"])
+    assert (
+        await api.post(
+            "/v1/reports", headers=bearer(reporter), json={"user_id": str(sid), "category": "threats"}
+        )
+    ).status_code == 201
+    async with AsyncSession(engine) as db:
+        report = await db.scalar(select(Report).where(Report.subject_id == sid))
+        assert report
+        report.page_snapshot = '{"headline":"evidence-only"}'
+        path = f"/admin/v1/cases/{report.case_id}"
+        await db.commit()
+    assert (await api.get(path, headers=support.headers)).status_code == 403
+    assert "evidence-only" not in (await api.get("/admin/v1/cases", headers=staff.headers)).text
+    response = await api.get(path, headers=staff.headers)
+    assert response.json()["reports_list"][0]["page"] == {"headline": "evidence-only"}
+
+    async with AsyncSession(engine) as db:
+        events = list(
+            await db.scalars(
+                select(AuditEvent).where(
+                    AuditEvent.subject_id == uuid.UUID(path.split("/")[-1]),
+                    AuditEvent.action == "case.evidence_viewed",
+                )
+            )
+        )
+        assert len(events) == 1
+        assert events[0].details == {}

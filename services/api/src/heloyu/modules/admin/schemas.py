@@ -63,6 +63,7 @@ class CaseReportOut(BaseModel):
     category: ReportCategory
     context: str
     details: str | None
+    page: dict[str, str] | None
     hello: str | None = Field(description="Evidence: their hello as it read when reported, if attached.")
     created_at: datetime
 
@@ -219,6 +220,10 @@ class AiUsageOut(BaseModel):
     paused: bool
     calls_today: int | None = Field(description="Provider calls today (UTC); null if Redis is unavailable.")
     daily_cap: int
+    questions_today: int | None
+    questions_cap: int
+    pages_today: int | None
+    pages_cap: int
     errors_today: int | None = Field(description="Failed attempts today (UTC); null if Redis is unavailable.")
     tokens_in_today: int | None
     tokens_out_today: int | None
