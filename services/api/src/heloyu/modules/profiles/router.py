@@ -82,8 +82,13 @@ async def put_preferences(data: PreferencesIn, principal: EligibleAccount, sessi
 @router.post("/v1/me/onboarding/complete", dependencies=[Writes])
 async def complete_onboarding(data: CompleteIn, principal: EligibleAccount, session: Session) -> AccountOut:
     """The promise (V3 p. 7): 18+ attestation and community rules; Spark stays optional."""
+    from heloyu.modules.enrichment import jobs, service
+
     await profiles.complete(session, principal.user, data)
+    wanted = await service.refresh(session, principal.user)
     await session.commit()
+    if wanted:
+        jobs.enqueue(principal.user.id)
     return accounts.account_out(principal.user, principal.claims.email)
 
 

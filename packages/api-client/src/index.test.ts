@@ -355,7 +355,11 @@ test('AI profile help: read, opt in and out, remove and restore a suggestion', a
     ]),
     [
       ['GET', '/v1/me/ai-profile', null],
-      ['PUT', '/v1/me/ai-profile/consent', JSON.stringify({ enabled: false })],
+      [
+        'PUT',
+        '/v1/me/ai-profile/notice',
+        JSON.stringify({ enabled: false, version: 'introductions-1', delete_answers: false }),
+      ],
       ['DELETE', '/v1/me/ai-profile/suggestions/topics/films', null],
       ['PUT', '/v1/me/ai-profile/suggestions/partner_preferences/corrects_gently', null],
     ],

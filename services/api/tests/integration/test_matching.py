@@ -80,6 +80,12 @@ async def matchable(
         headers=bearer(session),
     )
     assert done.status_code == 200, done.text
+    notice = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": True},
+        headers=bearer(session),
+    )
+    assert notice.status_code == 200
     if answers:
         for code in QUESTIONS:
             saved = await api.put(f"/v1/me/questions/{code}", json=NOT_SURE, headers=bearer(session))
@@ -235,6 +241,13 @@ async def test_formats_and_circles(api: AsyncClient, engine: AsyncEngine, redis:
 # --- AI suggestions: consent only, never a call -----------------------------------------------------------
 async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: AsyncEngine) -> None:
     lina = await matchable(api)
+    assert (
+        await api.put(
+            "/v1/me/ai-profile/notice",
+            json={"version": "introductions-1", "enabled": False},
+            headers=bearer(lina),
+        )
+    ).status_code == 200
     async with AsyncSession(engine) as db:
         db.add(
             ProfileEnrichment(
@@ -249,7 +262,9 @@ async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: 
         await db.commit()
         person = (await service.load_people(db, [uid(lina)]))[uid(lina)]
     assert person.topics == frozenset()  # a row without consent is ignored
-    consent = await api.put("/v1/me/ai-profile/consent", json={"enabled": True}, headers=bearer(lina))
+    consent = await api.put(
+        "/v1/me/ai-profile/notice", json={"version": "introductions-1", "enabled": True}, headers=bearer(lina)
+    )
     assert consent.status_code == 200
     async with AsyncSession(engine) as db:
         row = await db.get(ProfileEnrichment, uid(lina))
@@ -433,6 +448,8 @@ async def test_real_answers_and_only_the_active_target_are_loaded(
     assert (await api.put("/v1/me/languages", json=two_targets, headers=bearer(lina))).status_code == 200
     async with AsyncSession(engine) as db:
         person = (await service.load_people(db, [uid(lina)]))[uid(lina)]
+        assert not person.ready
+        person = (await service.load_people(db, [uid(lina)], utcnow() + timedelta(minutes=11)))[uid(lina)]
     assert person.ready
     assert person.talk_style == "listener"
     assert person.motivations == frozenset({"family", "travel"})

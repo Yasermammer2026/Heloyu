@@ -1534,3 +1534,20 @@ async def test_final_yes_after_helper_lowers_level(
     async with AsyncSession(engine) as db:
         assert await db.scalar(select(Room).where(Room.introduction_id == introduction_id)) is None
     assert (await state(api, omar))["state"] == "waiting"
+
+
+@pytest.mark.parametrize("kind", ["partner", "circle"])
+async def test_stopping_blocks_both_searches_and_old_notice_cannot_restart(
+    api: AsyncClient, kind: str
+) -> None:
+    me = await matchable(api)
+    headers = bearer(me)
+    path = "/v1/me/ai-profile/notice"
+    stopped = await api.put(
+        path, json={"enabled": False, "version": "introductions-1", "delete_answers": True}, headers=headers
+    )
+    assert stopped.status_code == 200
+    assert (await api.get("/v1/me/questions", headers=headers)).json()["answers"] == []
+    assert (await api.put(path, json={"enabled": True, "version": "old"}, headers=headers)).status_code == 422
+    for action in ("start", "resume"):
+        assert (await api.post(f"/v1/me/matching/{kind}/{action}", headers=headers)).status_code == 409

@@ -3206,12 +3206,12 @@
         }
       }
     },
-    "/v1/me/ai-profile/consent": {
+    "/v1/me/ai-profile/notice": {
       "put": {
         "tags": ["ai profile"],
         "summary": "Set Ai Profile Consent",
-        "description": "Opt in or out, separately from Spark. Opting out deletes the suggestions at once.",
-        "operationId": "set_ai_profile_consent_v1_me_ai_profile_consent_put",
+        "description": "Acknowledge this version, or stop new introductions and erase derived data.",
+        "operationId": "set_ai_profile_consent_v1_me_ai_profile_notice_put",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11302,7 +11302,7 @@
           "consent": {
             "type": "boolean",
             "title": "Consent",
-            "description": "Whether the person chose AI help with their profile."
+            "description": "Whether the current introduction notice was accepted."
           },
           "available": {
             "type": "boolean",
@@ -12239,11 +12239,21 @@
           "enabled": {
             "type": "boolean",
             "title": "Enabled"
+          },
+          "version": {
+            "type": "string",
+            "const": "introductions-1",
+            "title": "Version"
+          },
+          "delete_answers": {
+            "type": "boolean",
+            "title": "Delete Answers",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["enabled"],
+        "required": ["enabled", "version"],
         "title": "ConsentIn"
       },
       "ConsentKind": {
@@ -14314,6 +14324,10 @@
       },
       "QuestionsOut": {
         "properties": {
+          "notice_accepted": {
+            "type": "boolean",
+            "title": "Notice Accepted"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -14339,7 +14353,7 @@
           }
         },
         "type": "object",
-        "required": ["version", "questions", "answers", "ready_for_matching"],
+        "required": ["notice_accepted", "version", "questions", "answers", "ready_for_matching"],
         "title": "QuestionsOut"
       },
       "QuietHours": {

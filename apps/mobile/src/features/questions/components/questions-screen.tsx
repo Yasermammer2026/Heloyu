@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { AiChoiceScreen } from '@/features/ai-profile';
 import { useSession } from '@/features/auth/public';
 import {
   Chip,
@@ -77,8 +78,15 @@ export function QuestionsScreen({ mode, only }: QuestionsScreenProps) {
     );
   }
 
+  if (state.data.notice_accepted === false)
+    return (
+      <AiChoiceScreen
+        mode={mode === 'standalone' ? 'settings' : 'onboarding'}
+        onAccepted={() => void state.refetch()}
+      />
+    );
   const finish = () => {
-    if (mode === 'onboarding') router.push('/onboarding/ai');
+    if (mode === 'onboarding') router.push('/onboarding/promise');
     else if (router.canGoBack()) router.back();
     else router.replace('/how-we-match');
   };

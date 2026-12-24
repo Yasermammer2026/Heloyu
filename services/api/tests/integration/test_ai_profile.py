@@ -91,7 +91,11 @@ def uid(session: dict[str, Any]) -> uuid.UUID:
 
 
 async def consent(api: AsyncClient, session: dict[str, Any], enabled: bool = True) -> dict[str, Any]:
-    response = await api.put("/v1/me/ai-profile/consent", json={"enabled": enabled}, headers=bearer(session))
+    response = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": enabled},
+        headers=bearer(session),
+    )
     assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()
     return body
@@ -368,6 +372,10 @@ async def test_an_outage_is_retried_a_few_times_then_the_answers_are_used(
     row = await row_of(engine, uid(session))
     assert row is not None
     assert (row.state, row.attempts) == ("failed", roomy.ai_profile_max_attempts)
+    assert row.next_attempt_at == now + timedelta(hours=roomy.ai_profile_retry_hours)
+    async with AsyncSession(engine) as db:
+        assert uid(session) not in await enrichment.due(db, now)
+        assert uid(session) in await enrichment.due(db, row.next_attempt_at)
     body = await ai(api, session)
     assert body["state"] == "unavailable"
     assert body["suggestions"]["topics"] == []
@@ -586,14 +594,16 @@ async def test_removing_before_any_suggestions_exist_is_not_found(api: AsyncClie
 # --- permissions and privacy ---------------------------------------------------------------------
 async def test_signed_out_people_cannot_read_or_change_anything(api: AsyncClient) -> None:
     assert (await api.get("/v1/me/ai-profile")).status_code == 401
-    assert (await api.put("/v1/me/ai-profile/consent", json={"enabled": True})).status_code == 401
+    assert (
+        await api.put("/v1/me/ai-profile/notice", json={"version": "introductions-1", "enabled": True})
+    ).status_code == 401
     assert (await api.delete("/v1/me/ai-profile/suggestions/topics/food")).status_code == 401
 
 
 async def test_the_consent_body_is_strict(api: AsyncClient) -> None:
     session = await onboarded(api)
     for body in ({}, {"enabled": "maybe"}, {"enabled": True, "extra": 1}):
-        response = await api.put("/v1/me/ai-profile/consent", json=body, headers=bearer(session))
+        response = await api.put("/v1/me/ai-profile/notice", json=body, headers=bearer(session))
         assert response.status_code == 422, body
 
 

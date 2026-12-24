@@ -78,6 +78,12 @@ async def change_matching(
     user_id = principal.user.id
     if action in ("start", "resume"):
         await _available(session, settings)
+        from heloyu.modules.questions.service import ready_many
+
+        if user_id not in await ready_many(session, [user_id]):
+            raise AppError(
+                409, "profile_incomplete", "Review the introduction notice and finish the questions."
+            )
         await introductions.start(session, redis, user_id, format, settings)
     elif action == "pause":
         await introductions.pause(session, redis, user_id, format)

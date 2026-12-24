@@ -89,6 +89,13 @@ async def test_answering_everything_makes_an_active_account_ready_and_not_sure_c
 ) -> None:
     session = await onboarded(api)
     await answer_all(api, session)
+    assert not (await read(api, session))["ready_for_matching"]
+    notice = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": True},
+        headers=bearer(session),
+    )
+    assert notice.status_code == 200
     body = await read(api, session)
     assert body["ready_for_matching"] is True
     answers = answers_of(body)
@@ -108,6 +115,12 @@ async def test_answering_everything_makes_an_active_account_ready_and_not_sure_c
 
 async def test_drafts_never_count_and_one_missing_answer_keeps_someone_not_ready(api: AsyncClient) -> None:
     session = await onboarded(api)
+    notice = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": True},
+        headers=bearer(session),
+    )
+    assert notice.status_code == 200
     await answer_all(api, session, skip="about_you")
     assert (await read(api, session))["ready_for_matching"] is False
     draft = await put(api, session, "about_you", {"state": "draft", "text": "Quiet at fi"})

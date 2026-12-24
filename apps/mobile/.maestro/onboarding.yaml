@@ -113,16 +113,9 @@ tags: [onboarding, smoke]
     timeout: 20000
 - tapOn:
     id: rhythm-next
-# Phase 4.1: the questions about you, explained first (only you see them; AI help is a separate choice).
+# Review the required notice before introductions.
 - extendedWaitUntil:
-    visible: 'A few questions about you'
-    timeout: 20000
-- assertVisible: '.*Only you see them.*'
-- assertVisible: '.*Optional AI help with your profile is a separate choice.*'
-- runFlow: subflows/questions-not-sure.yaml
-# 4.2: optional AI help, its own choice; two equal buttons, then the promise either way.
-- extendedWaitUntil:
-    visible: 'Want help describing yourself\?'
+    visible: 'How AI helps with introductions'
     timeout: 20000
 - assertVisible: 'What is sent'
 - assertVisible: 'What is never sent'
@@ -130,7 +123,14 @@ tags: [onboarding, smoke]
 - assertVisible:
     id: ai-yes
 - tapOn:
-    id: ai-no
+    id: ai-yes
+# Phase 4.1: the questions about you, explained first (only you see them; Spark stays separate).
+- extendedWaitUntil:
+    visible: 'A few questions about you'
+    timeout: 20000
+- assertVisible: '.*Only you see them.*'
+- assertVisible: '.*AI reading is required for new introductions.*'
+- runFlow: subflows/questions-not-sure.yaml
 # p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
 - extendedWaitUntil:
     visible: 'Invisible until you’re matched'

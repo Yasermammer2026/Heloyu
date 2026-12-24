@@ -36,7 +36,7 @@ from heloyu.modules.enrichment.scrub import EnrichmentInput, build_input
 from heloyu.modules.enrichment.vocabulary import CATEGORIES, VERSION
 from heloyu.modules.profiles.models import UserLanguage
 from heloyu.modules.questions.models import ProfileAnswer
-from heloyu.modules.questions.service import ready_for_matching
+from heloyu.modules.questions.service import NOTICE, accepted, ready_for_matching
 from heloyu.modules.switches.service import is_paused
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ BACKOFF = (timedelta(minutes=2), timedelta(minutes=15), timedelta(hours=2))
 
 # --- consent ----------------------------------------------------------------------------------------
 async def consented(session: AsyncSession, user_id: uuid.UUID) -> bool:
-    return await accounts.consent_on(session, user_id, ConsentKind.AI_PROFILE)
+    return await accepted(session, user_id)
 
 
 async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
@@ -59,10 +59,10 @@ async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 
 async def set_consent(session: AsyncSession, user: User, enabled: bool) -> bool:
-    """Separate from Spark and never a condition of anything. Returns whether a job should be enqueued."""
+    """Required notice for introductions, independent of Spark. Returns whether a job should be enqueued."""
     on = await consented(session, user.id)
     if enabled and not on:
-        accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "settings")
+        accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "introductions", NOTICE)
     elif not enabled and on:
         await accounts.withdraw(session, user.id, ConsentKind.AI_PROFILE)
     if enabled != on:
@@ -122,6 +122,7 @@ async def refresh(session: AsyncSession, user: User) -> bool:
         session.add(row)
     # Suggestions from the old answers no longer apply: until the new ones arrive, matching uses the answers.
     row.topics, row.communication, row.motivations, row.partner_preferences = [], [], [], []
+    row.requested_at = utcnow()
     row.state, row.input_hash, row.attempts = "pending", digest, 0
     row.next_attempt_at, row.lease_until = None, None
     await session.flush()
@@ -151,6 +152,8 @@ async def ai_profile_out(session: AsyncSession, user: User, settings: Settings) 
         state = "unavailable"
     elif not await ready_for_matching(session, user):
         state = "waiting"
+    elif row is None and await current_input(session, user.id) is None:
+        state = "ready"
     elif row is None or row.state in ("pending", "working"):
         state = "working"
     elif row.state == "failed":
@@ -255,7 +258,11 @@ async def run(
     async with sessions() as session:
         row = await session.get(ProfileEnrichment, user_id, with_for_update=True)
         user = await session.get(User, user_id)
-        if row is None or row.state in ("ready", "failed"):
+        if (
+            row is None
+            or row.state == "ready"
+            or (row.state == "failed" and (not row.next_attempt_at or row.next_attempt_at > now))
+        ):
             return "skipped"
         if row.state == "working" and row.lease_until and row.lease_until > now:
             return "skipped"  # another job holds it
@@ -272,8 +279,11 @@ async def run(
             row.next_attempt_at = now + timedelta(hours=1)
             await session.commit()
             return "capped"
+        if row.state == "failed":
+            row.attempts = 0
         row.state, row.attempts = "working", row.attempts + 1
         row.lease_until = now + timedelta(seconds=settings.ai_profile_timeout_seconds * 2 + 10)
+        requested = row.requested_at
         digest, attempt = row.input_hash, row.attempts
         await session.commit()
 
@@ -291,7 +301,12 @@ async def run(
     async with sessions() as session:
         row = await session.get(ProfileEnrichment, user_id, with_for_update=True)
         user = await session.get(User, user_id)
-        if not await _still_wanted(session, user, row) or row is None or row.input_hash != digest:
+        if (
+            not await _still_wanted(session, user, row)
+            or row is None
+            or row.input_hash != digest
+            or row.requested_at != requested
+        ):
             await session.rollback()
             logger.info("ai_profile result discarded (stale) attempt=%s", attempt)
             return "discarded"
@@ -312,7 +327,8 @@ async def run(
             )
         elif attempt >= settings.ai_profile_max_attempts:
             row.state, row.lease_until = "failed", None  # the structured answers are used instead
-            logger.warning("ai_profile gave up status=%s attempts=%s", status, attempt)
+            row.next_attempt_at = now + timedelta(hours=settings.ai_profile_retry_hours)
+            logger.warning("ai_profile deferred status=%s attempts=%s", status, attempt)
         else:
             row.state, row.lease_until = "pending", None
             row.next_attempt_at = utcnow() + BACKOFF[min(attempt - 1, len(BACKOFF) - 1)]
@@ -328,7 +344,7 @@ async def due(session: AsyncSession, now: datetime | None = None) -> list[uuid.U
         select(ProfileEnrichment.user_id)
         .where(
             or_(
-                (ProfileEnrichment.state == "pending")
+                (ProfileEnrichment.state.in_(("pending", "failed")))
                 & or_(ProfileEnrichment.next_attempt_at.is_(None), ProfileEnrichment.next_attempt_at <= now),
                 (ProfileEnrichment.state == "working") & (ProfileEnrichment.lease_until <= now),
             )

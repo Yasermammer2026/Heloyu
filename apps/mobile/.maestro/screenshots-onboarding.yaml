@@ -88,17 +88,17 @@ tags: [screenshots]
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
-    visible: 'A few questions about you'
-    timeout: 20000
-- takeScreenshot: onboarding-questions-en
-- runFlow: subflows/questions-not-sure.yaml
-- extendedWaitUntil:
     visible:
       id: ai-choice
     timeout: 20000
 - takeScreenshot: onboarding-ai-choice-en
 - tapOn:
-    id: ai-no
+    id: ai-yes
+- extendedWaitUntil:
+    visible: 'A few questions about you'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-en
+- runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
     visible: 'Invisible until you’re matched'
     timeout: 20000
@@ -172,17 +172,17 @@ tags: [screenshots]
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
-    visible: 'بعض الأسئلة عنك'
-    timeout: 20000
-- takeScreenshot: onboarding-questions-ar
-- runFlow: subflows/questions-not-sure.yaml
-- extendedWaitUntil:
     visible:
       id: ai-choice
     timeout: 20000
 - takeScreenshot: onboarding-ai-choice-ar
 - tapOn:
-    id: ai-no
+    id: ai-yes
+- extendedWaitUntil:
+    visible: 'بعض الأسئلة عنك'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-ar
+- runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
     visible:
       id: onboarding-promise

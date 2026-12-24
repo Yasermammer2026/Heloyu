@@ -252,6 +252,7 @@ export const questionsSchema = z.object({
   version: z.number().int(),
   questions: z.array(questionSchema),
   answers: z.array(answerSchema),
+  notice_accepted: z.boolean().optional(),
   ready_for_matching: z.boolean(),
 });
 export type Questions = z.infer<typeof questionsSchema>;
@@ -688,7 +689,7 @@ export const endpoints = {
   aiProfile: { method: 'get', path: '/v1/me/ai-profile', status: 200, response: aiProfileSchema },
   setAiProfileConsent: {
     method: 'put',
-    path: '/v1/me/ai-profile/consent',
+    path: '/v1/me/ai-profile/notice',
     status: 200,
     response: aiProfileSchema,
   },
@@ -1083,8 +1084,11 @@ export function createApiClient({
         auth: true,
       }),
     aiProfile: () => call('get', e.aiProfile.path, aiProfileSchema, { auth: true }),
-    setAiProfileConsent: (enabled: boolean) =>
-      call('put', e.setAiProfileConsent.path, aiProfileSchema, { body: { enabled }, auth: true }),
+    setAiProfileConsent: (enabled: boolean, delete_answers = false) =>
+      call('put', e.setAiProfileConsent.path, aiProfileSchema, {
+        body: { enabled, version: 'introductions-1', delete_answers },
+        auth: true,
+      }),
     removeSuggestion: (category: SuggestionCategory, value: string) =>
       call<undefined>('delete', suggestionPath(e.removeSuggestion.path, category, value), null, {
         auth: true,

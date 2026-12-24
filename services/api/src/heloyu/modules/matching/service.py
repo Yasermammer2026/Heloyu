@@ -9,12 +9,12 @@ import dataclasses
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Collection
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from heloyu.core.config import Settings
+from heloyu.core.config import Settings, get_settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts.models import ConsentKind, ConsentRecord, User
 from heloyu.modules.enrichment.models import ProfileEnrichment
@@ -31,7 +31,7 @@ from heloyu.modules.profiles.models import (
     UserSettings,
 )
 from heloyu.modules.questions.models import ProfileAnswer
-from heloyu.modules.questions.service import ready_many
+from heloyu.modules.questions.service import NOTICE, ready_many
 from heloyu.modules.safety.models import Block
 from heloyu.modules.universities.models import University, UniversityMembership, UniversityStatus
 
@@ -144,7 +144,18 @@ async def load_people(
             select(ConsentRecord.user_id).where(
                 ConsentRecord.user_id.in_(ids),
                 ConsentRecord.kind == ConsentKind.AI_PROFILE,
+                ConsentRecord.document_version == NOTICE,
                 ConsentRecord.revoked_at.is_(None),
+            )
+        )
+    )
+    cutoff = now - timedelta(minutes=get_settings().ai_profile_wait_minutes)
+    ready.difference_update(
+        await session.scalars(
+            select(ProfileEnrichment.user_id).where(
+                ProfileEnrichment.user_id.in_(ready),
+                ProfileEnrichment.state != "ready",
+                ProfileEnrichment.requested_at > cutoff,
             )
         )
     )

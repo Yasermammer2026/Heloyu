@@ -1,9 +1,11 @@
-# The optional AI choice after the questions (4.2): "No, use my answers". Nothing is pre-chosen.
+# Defer introductions before any questions.
 appId: com.heloyu.app
 ---
 - extendedWaitUntil:
     visible:
       id: ai-choice
     timeout: 20000
+- assertVisible:
+    id: ai-yes
 - tapOn:
     id: ai-no

@@ -65,7 +65,7 @@ async def consents(session: AsyncSession, user: User) -> list[ConsentOut]:
             source=row.source,
             granted_at=row.granted_at,
             revoked_at=row.revoked_at,
-            optional=ConsentKind(row.kind) in OPTIONAL_CONSENTS,
+            optional=ConsentKind(row.kind) in OPTIONAL_CONSENTS and row.kind != ConsentKind.AI_PROFILE,
         )
         for row in rows
     ]
@@ -87,7 +87,9 @@ async def revoke_consent(session: AsyncSession, user: User, kind: ConsentKind) -
     )
     if kind == ConsentKind.AI_PROFILE:  # withdrawing deletes what was derived, at once
         from heloyu.modules.enrichment.service import forget
+        from heloyu.modules.introductions.service import withdraw
 
+        await withdraw(session, None, user.id)
         await forget(session, user.id)
     if result.rowcount:  # type: ignore[attr-defined]
         record(

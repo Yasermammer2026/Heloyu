@@ -10,22 +10,30 @@ import { useSetAiConsent } from '../data';
 
 type Line = { icon: IconComponent; title: string; body: string; testID: string };
 
-/**
- * The AI choice (brief §5.3.2, MAT-12): one lilac page, three plain lines on what is sent, what never is,
- * and who reads it, then two buttons of the same size. Nothing is pre-chosen and "No" loses nothing.
- * `onboarding` continues to the promise; otherwise it returns to How we match you.
- */
-export function AiChoiceScreen({ mode }: { mode: 'onboarding' | 'settings' }) {
+/** Required before a question. Deferring continues onboarding without introductions. */
+export function AiChoiceScreen({
+  mode,
+  onAccepted,
+}: {
+  onAccepted?: () => void;
+  mode: 'onboarding' | 'settings';
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const choose = useSetAiConsent();
 
   const done = () => {
-    if (mode === 'onboarding') router.push('/onboarding/promise');
+    if (onAccepted) onAccepted();
+    else if (mode === 'onboarding') router.push('/onboarding/questions');
     else if (router.canGoBack()) router.back();
     else router.replace('/how-we-match');
   };
   const pick = (enabled: boolean) => {
+    if (!enabled) {
+      if (mode === 'onboarding') router.push('/onboarding/promise');
+      else router.back();
+      return;
+    }
     choose.mutate(enabled, { onSuccess: done });
   };
 

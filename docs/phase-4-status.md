@@ -672,3 +672,12 @@ A partner must self-report native, C1 or C2 for the relevant language on each si
 The engine tests cover both directions and dialects. The final acceptance regression is in test_introductions.py.
 Backend lint and mypy passed and 401 unit tests passed. The focused mobile run passed 72 tests.
 Integration and live contract execution are blocked by the no-reset instruction. The affected plan invokes test-db-reset, which drops the isolated test schema. Only the plan and standalone safe checks ran for these edits.
+
+## v1.3 B · Introduction notice and stopping
+
+The notice comes before the questions. Deferral continues to the promise without enabling introductions.
+The API accepts version introductions-1. Readiness, bulk loading and rechecks use current acknowledgements.
+Stopping cancels open requests and offers, preserves rooms, drops derived tags and optionally clears answers.
+The configurable ranking wait is ten minutes and exhausted jobs become due again after 24 hours.
+The targeted Jest run reported 30 passing tests and an open-handle warning. The API client passed 38 tests, localization 9 and backend units 402 before the final onboarding enqueue adjustment.
+Integration tests for withdrawal, wait boundaries and stale versions require the isolated reset. Device review remains pending.

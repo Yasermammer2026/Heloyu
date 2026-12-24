@@ -51,8 +51,8 @@ beforeEach(() => {
 describe('the AI choice', () => {
   test('says what is sent, what never is and who reads it, with two equal buttons and no default', async () => {
     await show(<AiChoiceScreen mode="onboarding" />);
-    expect(screen.getByText('Want help describing yourself?')).toBeOnTheScreen();
-    expect(screen.getByTestId('ai-sent')).toHaveTextContent(/three of the questions/);
+    expect(screen.getByText('How AI helps with introductions')).toBeOnTheScreen();
+    expect(screen.getByTestId('ai-sent')).toHaveTextContent(/learning language, level and interests/);
     expect(screen.getByTestId('ai-never')).toHaveTextContent(/name, photo, e-mail, university/);
     // It never promises that nothing is kept (brief 4.2).
     expect(screen.getByTestId('ai-who')).toHaveTextContent(/up to 30 days/);
@@ -63,20 +63,20 @@ describe('the AI choice', () => {
     expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
   });
 
-  test('"Yes" opts in, then onboarding goes on to the promise', async () => {
+  test('Continue acknowledges the notice before the first question', async () => {
     mocked.setAiProfileConsent.mockResolvedValue(profile({ consent: true, state: 'working' }));
     await show(<AiChoiceScreen mode="onboarding" />);
     await fireEvent.press(screen.getByTestId('ai-yes'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/questions'));
     expect(mocked.setAiProfileConsent).toHaveBeenCalledWith(true);
   });
 
-  test('"No" records the choice and loses nothing; from settings it goes back', async () => {
+  test('Not now sends nothing; from settings it goes back', async () => {
     mocked.setAiProfileConsent.mockResolvedValue(profile());
     await show(<AiChoiceScreen mode="settings" />);
     await fireEvent.press(screen.getByTestId('ai-no'));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
-    expect(mocked.setAiProfileConsent).toHaveBeenCalledWith(false);
+    expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
@@ -92,9 +92,9 @@ describe('the AI choice', () => {
   test('in Arabic', async () => {
     await switchToArabic();
     await show(<AiChoiceScreen mode="onboarding" />);
-    expect(screen.getByText('هل تريد مساعدة في وصف نفسك؟')).toBeOnTheScreen();
-    expect(screen.getByText('نعم، ساعدني')).toBeOnTheScreen();
-    expect(screen.getByText('لا، استخدم إجاباتي')).toBeOnTheScreen();
+    expect(screen.getByText('كيف يساعدك الذكاء الاصطناعي في التعارف')).toBeOnTheScreen();
+    expect(screen.getByText('متابعة')).toBeOnTheScreen();
+    expect(screen.getByText('ليس الآن')).toBeOnTheScreen();
   });
 });
 
@@ -102,7 +102,9 @@ describe('suggestions in How we match you', () => {
   test('off: says the answers are used as they are and offers the choice', async () => {
     mocked.aiProfile.mockResolvedValue(profile());
     await show(<AiSuggestions />);
-    expect(await screen.findByText('Off: we use your answers as they are.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('New introductions are off. Review the AI notice to start.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId('ai-group-topics')).toBeNull();
     await fireEvent.press(screen.getByTestId('ai-turn-on'));
     expect(mockRouter.push).toHaveBeenCalledWith('/ai-help');
@@ -110,8 +112,8 @@ describe('suggestions in How we match you', () => {
 
   test.each([
     ['waiting', 'We’ll start once you’ve answered the questions.'],
-    ['working', 'Reading your answers. This takes a minute or so.'],
-    ['unavailable', 'AI help isn’t available right now. Your answers work just as well.'],
+    ['working', 'We’re still reading your answers.'],
+    ['unavailable', 'AI is unavailable. We’ll retry and use your answers in the meantime.'],
   ] as const)('%s is said plainly', async (state, words) => {
     mocked.aiProfile.mockResolvedValue(profile({ consent: true, state }));
     await show(<AiSuggestions />);
@@ -168,11 +170,17 @@ describe('suggestions in How we match you', () => {
     mocked.setAiProfileConsent.mockResolvedValue(profile());
     await show(<AiSuggestions />);
     await fireEvent.press(await screen.findByTestId('ai-turn-off'));
-    expect(screen.getByText('Its suggestions are deleted at once. Your answers stay.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'This cancels open introductions and removes tags and profile drafts. Existing rooms stay.',
+      ),
+    ).toBeOnTheScreen();
     expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('ai-turn-off-dialog-confirm'));
     await waitFor(() => expect(mocked.setAiProfileConsent).toHaveBeenCalledWith(false));
-    expect(await screen.findByText('Off: we use your answers as they are.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('New introductions are off. Review the AI notice to start.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId('ai-group-topics')).toBeNull();
   });
 

@@ -24,6 +24,7 @@ class AnswerOut(BaseModel):
 
 
 class QuestionsOut(BaseModel):
+    notice_accepted: bool
     version: int
     questions: list[QuestionOut]
     answers: list[AnswerOut]

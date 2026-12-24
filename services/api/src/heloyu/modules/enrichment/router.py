@@ -41,11 +41,27 @@ async def read_ai_profile(
     return await enrichment.ai_profile_out(session, principal.user, settings)
 
 
-@router.put("/v1/me/ai-profile/consent", dependencies=[Writes])
+@router.put("/v1/me/ai-profile/notice", dependencies=[Writes])
 async def set_ai_profile_consent(
     data: ConsentIn, principal: EligibleAccount, session: Session, settings: AppSettings
 ) -> AiProfileOut:
-    """Opt in or out, separately from Spark. Opting out deletes the suggestions at once."""
+    """Acknowledge this version, or stop new introductions and erase derived data."""
+    if not data.enabled:
+        from sqlalchemy import delete
+
+        from heloyu.modules.introductions.service import withdraw
+        from heloyu.modules.questions.models import ProfileAnswer
+
+        await withdraw(session, None, principal.user.id)
+        if data.delete_answers:
+            from sqlalchemy import update
+
+            from heloyu.modules.profiles.models import Preferences
+
+            await session.execute(
+                update(Preferences).where(Preferences.user_id == principal.user.id).values(frequency=None)
+            )
+            await session.execute(delete(ProfileAnswer).where(ProfileAnswer.user_id == principal.user.id))
     wanted = await enrichment.set_consent(session, principal.user, data.enabled)
     await session.commit()
     if wanted:

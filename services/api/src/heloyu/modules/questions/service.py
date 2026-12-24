@@ -2,12 +2,12 @@
 
 import uuid
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import Select, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.errors import AppError, conflict, invalid, not_found
-from heloyu.modules.accounts.models import AccountStatus, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRecord, User
 from heloyu.modules.profiles.models import Preferences
 from heloyu.modules.profiles.text import clean, problem
 from heloyu.modules.questions.catalogue import BY_CODE, QUESTIONS, VERSION, Question
@@ -15,6 +15,19 @@ from heloyu.modules.questions.models import ProfileAnswer
 from heloyu.modules.questions.schemas import AnswerIn, AnswerOut, QuestionOut, QuestionsOut
 
 FREQUENCY = "frequency"
+NOTICE = "introductions-1"
+
+
+def current_notices() -> Select[uuid.UUID]:
+    return select(ConsentRecord.user_id).where(
+        ConsentRecord.kind == ConsentKind.AI_PROFILE,
+        ConsentRecord.document_version == NOTICE,
+        ConsentRecord.revoked_at.is_(None),
+    )
+
+
+async def accepted(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    return await session.scalar(current_notices().where(ConsentRecord.user_id == user_id)) is not None
 
 
 def _changed() -> AppError:
@@ -155,7 +168,11 @@ def _complete(answers: list[AnswerOut]) -> bool:
 
 async def ready_for_matching(session: AsyncSession, user: User) -> bool:
     """Onboarding finished and every question answered or "Not sure yet". Account status never changes."""
-    return user.status == AccountStatus.ACTIVE and _complete(await _answers(session, user.id))
+    return (
+        user.status == AccountStatus.ACTIVE
+        and await accepted(session, user.id)
+        and _complete(await _answers(session, user.id))
+    )
 
 
 async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
@@ -165,7 +182,9 @@ async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uu
         return set()
     active = set(
         await session.scalars(
-            select(User.id).where(User.id.in_(user_ids), User.status == AccountStatus.ACTIVE)
+            select(User.id).where(
+                User.id.in_(user_ids), User.id.in_(current_notices()), User.status == AccountStatus.ACTIVE
+            )
         )
     )
     done: dict[uuid.UUID, set[str]] = {user_id: set() for user_id in active}
@@ -187,7 +206,9 @@ async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uu
 
 async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
     answers = await _answers(session, user.id)
+    notice = await accepted(session, user.id)
     return QuestionsOut(
+        notice_accepted=notice,
         version=VERSION,
         questions=[
             QuestionOut(
@@ -200,5 +221,5 @@ async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
             for question in QUESTIONS
         ],
         answers=answers,
-        ready_for_matching=user.status == AccountStatus.ACTIVE and _complete(answers),
+        ready_for_matching=notice and user.status == AccountStatus.ACTIVE and _complete(answers),
     )

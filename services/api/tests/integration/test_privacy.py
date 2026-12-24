@@ -73,7 +73,11 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
     and the revocation broke the `revoked_after_granted` check with a 500."""
     session = await onboarded(api)
     assert (
-        await api.put("/v1/me/ai-profile/consent", json={"enabled": True}, headers=bearer(session))
+        await api.put(
+            "/v1/me/ai-profile/notice",
+            json={"version": "introductions-1", "enabled": True},
+            headers=bearer(session),
+        )
     ).status_code == 200
     user_id = uuid.UUID(session["account"]["id"])
     ahead = utcnow() + timedelta(seconds=5)  # as if the grant's clock had run ahead of the revocation's
@@ -93,7 +97,11 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
         assert record is not None
         assert record.revoked_at == record.granted_at
     # The same through the AI choice itself.
-    again = await api.put("/v1/me/ai-profile/consent", json={"enabled": True}, headers=bearer(session))
+    again = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": True},
+        headers=bearer(session),
+    )
     assert again.status_code == 200
     async with AsyncSession(engine) as db:
         latest = await db.scalar(
@@ -104,7 +112,11 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
         assert latest is not None
         latest.granted_at = utcnow() + timedelta(seconds=5)
         await db.commit()
-    off = await api.put("/v1/me/ai-profile/consent", json={"enabled": False}, headers=bearer(session))
+    off = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-1", "enabled": False},
+        headers=bearer(session),
+    )
     assert off.status_code == 200, off.text
     assert off.json()["consent"] is False
 

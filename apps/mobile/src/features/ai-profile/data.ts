@@ -19,10 +19,13 @@ export function useAiProfile(enabled = true) {
 export function useSetAiConsent() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (enabled: boolean) => api.setAiProfileConsent(enabled),
+    mutationFn: (enabled: boolean | 'erase') =>
+      enabled === 'erase' ? api.setAiProfileConsent(false, true) : api.setAiProfileConsent(enabled),
     onSuccess: (profile) => {
       client.setQueryData<AiProfile>(AI_PROFILE_KEY, profile);
       void client.invalidateQueries({ queryKey: ['consents'] });
+      void client.invalidateQueries({ queryKey: ['questions'] });
+      void client.invalidateQueries({ queryKey: ['matching'] });
     },
   });
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Dialog, Text } from '@/ui';
+import { Button, Checkbox, Dialog, Text } from '@/ui';
 import { Sparkles, X } from '@/ui/icons';
 
 import { useAiProfile, useRemoveSuggestion, useRestoreSuggestion, useSetAiConsent } from '../data';
@@ -30,6 +30,7 @@ export function AiSuggestions() {
   const remove = useRemoveSuggestion();
   const restore = useRestoreSuggestion();
   const [removed, setRemoved] = useState<Removed | null>(null);
+  const [erase, setErase] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const profile = state.data;
@@ -114,6 +115,14 @@ export function AiSuggestions() {
       ) : null}
 
       {profile.consent ? (
+        <Checkbox
+          label={t('aiProfile.section.erase')}
+          checked={erase}
+          onChange={setErase}
+          testID="ai-delete-answers"
+        />
+      ) : null}
+      {profile.consent ? (
         <Button
           label={t('aiProfile.section.turnOff')}
           variant="secondary"
@@ -138,7 +147,7 @@ export function AiSuggestions() {
         onConfirm={() => {
           setConfirming(false);
           setRemoved(null);
-          consent.mutate(false);
+          consent.mutate(erase ? 'erase' : false);
         }}
         onCancel={() => setConfirming(false)}
         testID="ai-turn-off-dialog"

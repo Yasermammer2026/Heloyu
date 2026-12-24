@@ -26,7 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from heloyu.core.config import Settings, get_settings
 from heloyu.core.errors import AppError
 from heloyu.infrastructure.models import utcnow
-from heloyu.modules.accounts.models import AccountStatus, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentKind, User
+from heloyu.modules.accounts.service import grant
 from heloyu.modules.introductions import service as introductions
 from heloyu.modules.introductions.models import Introduction
 from heloyu.modules.introductions.models import IntroductionParticipant as Participant
@@ -36,6 +37,7 @@ from heloyu.modules.matching import service as matching
 from heloyu.modules.profiles.models import Interest, Preferences, Profile, UserInterest, UserLanguage
 from heloyu.modules.questions.catalogue import QUESTIONS
 from heloyu.modules.questions.models import ProfileAnswer
+from heloyu.modules.questions.service import NOTICE
 from heloyu.modules.rooms.models import Room, RoomMember
 from heloyu.modules.test_people.models import TestPerson
 
@@ -206,6 +208,7 @@ async def add(session: AsyncSession, redis: Redis, owner: User) -> list[str]:
                 frequency="weekly",
             )
         )
+        grant(session, person.id, ConsentKind.AI_PROFILE, "test", NOTICE)
         for question in QUESTIONS:  # every question "Not sure yet": ready, and nothing invented about them
             if question.code != "frequency":
                 session.add(ProfileAnswer(user_id=person.id, question=question.code, state="not_sure"))

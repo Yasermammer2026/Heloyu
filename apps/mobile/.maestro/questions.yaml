@@ -22,6 +22,8 @@ tags: [questions, smoke]
     timeout: 30000
 - tapOn:
     id: home-hero-action
+- tapOn:
+    id: ai-yes
 # Question 1: an example answer, edited, saved as a draft while typing.
 - extendedWaitUntil:
     visible: 'How would you describe yourself, and how you like to talk\?'
@@ -127,26 +129,6 @@ tags: [questions, smoke]
 - extendedWaitUntil:
     visible: ".*Old films and my grandmother's village.*"
     timeout: 15000
-# 4.2: optional AI help from How we match you. Off by default; turning it on asks the same lilac question.
-- scrollUntilVisible:
-    element:
-      id: ai-section
-    direction: DOWN
-    timeout: 15000
-- assertVisible: 'Off: we use your answers as they are.'
-- tapOn:
-    id: ai-turn-on
-- extendedWaitUntil:
-    visible: 'Want help describing yourself\?'
-    timeout: 15000
-- tapOn:
-    id: ai-yes
-- scrollUntilVisible:
-    element:
-      id: ai-section-status
-    direction: DOWN
-    timeout: 15000
-- assertVisible: 'On: we suggest a few tags from your answers.'
 # Turning it off asks first, then everything it made is deleted and the answers stand alone.
 - scrollUntilVisible:
     element:
@@ -156,10 +138,30 @@ tags: [questions, smoke]
 - tapOn:
     id: ai-turn-off
 - extendedWaitUntil:
-    visible: 'Its suggestions are deleted at once. Your answers stay.'
+    visible: 'This cancels open introductions and removes tags and profile drafts. Existing rooms stay.'
     timeout: 15000
 - tapOn:
     id: ai-turn-off-dialog-confirm
 - extendedWaitUntil:
-    visible: 'Off: we use your answers as they are.'
+    visible: 'New introductions are off. Review the AI notice to start.'
     timeout: 15000
+# Review the required notice before introductions.
+- scrollUntilVisible:
+    element:
+      id: ai-section
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'New introductions are off. Review the AI notice to start.'
+- tapOn:
+    id: ai-turn-on
+- extendedWaitUntil:
+    visible: 'How AI helps with introductions'
+    timeout: 15000
+- tapOn:
+    id: ai-yes
+- scrollUntilVisible:
+    element:
+      id: ai-section-status
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'On: we suggest a few tags from your answers.'

@@ -27,7 +27,7 @@ class Suggestions(BaseModel):
 
 
 class AiProfileOut(BaseModel):
-    consent: bool = Field(description="Whether the person chose AI help with their profile.")
+    consent: bool = Field(description="Whether the current introduction notice was accepted.")
     available: bool = Field(description="False while the feature is switched off; answers work just as well.")
     state: State = Field(
         description="off (not chosen), waiting (questions not finished), working, ready, or unavailable."
@@ -39,6 +39,8 @@ class AiProfileOut(BaseModel):
 class ConsentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
+    version: Literal["introductions-1"]
+    delete_answers: bool = False
 
 
 CategoryPath = Category

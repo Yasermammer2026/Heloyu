@@ -93,6 +93,8 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = SecretStr("")
     openai_profile_model: str = Field(default="gpt-6-luna", min_length=1, max_length=64)
     openai_profile_reasoning: Literal["none", "low", "medium"] = "none"
+    ai_profile_wait_minutes: int = Field(default=10, ge=0, le=1440)
+    ai_profile_retry_hours: int = Field(default=24, ge=1, le=168)
     ai_profile_timeout_seconds: float = Field(default=20, ge=1, le=60)
     ai_profile_max_output_tokens: int = Field(default=400, ge=100, le=2000)
     ai_profile_max_attempts: int = Field(default=3, ge=1, le=5)
@@ -125,6 +127,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CAMPUS_HASH_KEY must be set to a secret of at least 32 characters in production"
             )
+        if self.is_production and self.matching_on and self.ai_profile_provider == "off":
+            raise ValueError("Production matching requires an AI provider")
         if self.environment == "production" and self.ai_profile_provider == "fake":
             raise ValueError("AI_PROFILE_PROVIDER=fake is for development and tests only")
         if self.ai_profile_provider == "openai" and not self.openai_api_key.get_secret_value():

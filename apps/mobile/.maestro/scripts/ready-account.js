@@ -94,6 +94,7 @@ call(
   token,
 );
 if (questions === 'not_sure') {
+  call('PUT', '/v1/me/ai-profile/notice', { enabled: true, version: 'introductions-1' }, token);
   var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
   for (var i = 0; i < catalogue.length; i++) {
     call('PUT', '/v1/me/questions/' + catalogue[i].code, { state: 'not_sure', revision: 0 }, token);

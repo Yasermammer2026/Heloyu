@@ -133,7 +133,7 @@ describe('the questions flow', () => {
     await show(<QuestionsScreen mode="onboarding" />);
     expect(await screen.findByText('A few questions about you')).toBeOnTheScreen();
     expect(screen.getByText(/Only you see them/)).toBeOnTheScreen();
-    expect(screen.getByText(/Optional AI help with your profile is a separate choice/)).toBeOnTheScreen();
+    expect(screen.getByText(/AI reading is required for new introductions/)).toBeOnTheScreen();
     expect(
       screen.getByRole('header', { name: 'How would you describe yourself, and how you like to talk?' }),
     ).toBeOnTheScreen();
@@ -298,7 +298,7 @@ describe('the questions flow', () => {
     expect(screen.getByTestId('question-next')).toHaveTextContent('Done');
     await fireEvent.press(screen.getByRole('radio', { name: 'A few times a week' }));
     await fireEvent.press(screen.getByTestId('question-next'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/ai'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
   });
 
   test('editing one answer from How we match you saves it and goes back', async () => {
