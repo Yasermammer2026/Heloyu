@@ -76,16 +76,37 @@ const SIGNED_IN = [
 /** The Phase 4 people flows: introductions, circles and rooms, driven by the test worker's matching pass. */
 const PEOPLE = ['people', 'people-not-now', 'people-circle', 'people-break', 'people-break-arabic'];
 
+const NOTICES = ['ai-notice', 'ai-notice-arabic'];
+const PAGES = ['profile-page', 'profile-page-arabic'];
+
 export const FEATURE_FLOWS: Record<string, string[]> = {
   auth: SIGNED_IN,
   home: [...SIGNED_IN, ...PEOPLE],
   onboarding: ['onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
   campus: ['campus', 'journey'],
-  profile: ['profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
+  profile: [...PAGES, 'profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
   safety: ['safety', 'journey', 'profile', 'people'],
-  questions: ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
-  // Shown in onboarding after the questions and inside How we match you.
-  'ai-profile': ['questions', 'onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
+  questions: [
+    ...NOTICES,
+    ...PAGES,
+    'questions',
+    'onboarding',
+    'auth-email',
+    'auth-arabic',
+    'campus',
+    'journey',
+  ],
+  // Shown in onboarding before the questions and inside How we match you.
+  'ai-profile': [
+    ...NOTICES,
+    ...PAGES,
+    'questions',
+    'onboarding',
+    'auth-email',
+    'auth-arabic',
+    'campus',
+    'journey',
+  ],
   // Introductions, rooms, Talk, Explore and your hello; the People home and its rooms show in every signed-in flow.
   introductions: [...PEOPLE, ...SIGNED_IN],
 };

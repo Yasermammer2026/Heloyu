@@ -772,3 +772,18 @@ A. Unit and integration regressions must preserve ordinary bilingual writing, re
 B. English and Arabic device checks must show readable notice and question actions, a private editable profile with fixed approval, and localized introduction and room copy. Compare screenshots with V3 and cover the controls in Jest and Maestro.
 C. After A and B pass, prove group eligibility, exchange-first selection and backup consent in engine, integration, migration, privacy and bilingual UI tests. Measure waits with the simulator.
 D. Run one fresh release gate on the final commit. Publish only reviewed test-account captures and the paired index on the orphan screenshot branch.
+
+### Part A — review regressions
+
+Reproduced all seven issues. Normal bilingual edits now use independent contact and topic checks.
+The wait for tags only affects new searches. Generation releases database locks, checks the grant,
+facts and revisions again and logs only usage metadata. Edited translations require approval.
+Reported pages are visible on authorized case detail only and evidence access is audited.
+One isolated onboarding consumed three questions, one page generation and one tag job.
+Proposed separate global request limits are 2,000, 1,000 and 500 respectively, with 80% warnings.
+A page generation counts as one job including its review. Fake translation uses a small fixture dictionary.
+
+The initial check caught missing flow mappings. With those fixed, fresh make check passed with 1,015
+backend tests, 97% overall backend coverage and 567 mobile tests. All 22 Playwright tests passed.
+Under low host memory both profile flows initially timed out at the last scroll. Added intermediate
+partner section assertions and both languages passed. Used the documented low-memory option.

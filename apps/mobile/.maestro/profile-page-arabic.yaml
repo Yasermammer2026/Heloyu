@@ -39,11 +39,21 @@ tags: [profile]
     id: page-save
 - scrollUntilVisible:
     element:
+      id: page-edit-partner
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
       id: page-approve
     direction: DOWN
     timeout: 20000
 - tapOn:
     id: page-approve
+- scrollUntilVisible:
+    element:
+      id: page-edit-partner
+    direction: UP
+    timeout: 20000
 - scrollUntilVisible:
     element:
       text: 'ملفك المعتمد'
