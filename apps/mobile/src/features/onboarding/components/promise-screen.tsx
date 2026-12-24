@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { errorMessage, LegalSheet, updateAccount, useAppLanguage } from '@/features/auth/public';
 import { afterOnboardingHref } from '@/features/campus';
+import { prepareOwnerPage } from '@/features/questions';
 import { api } from '@/lib/api';
 import { Button, Card, Checkbox, IconButton, Text, Toggle } from '@/ui';
 import { Eye, Flag, MessagesSquare, Shield, Sparkles } from '@/ui/icons';
@@ -51,6 +52,7 @@ export function PromiseScreen() {
       });
       client.removeQueries({ queryKey: ONBOARDING_KEY });
       updateAccount(account);
+      prepareOwnerPage(client, language);
       router.replace(await afterOnboardingHref());
     } catch (caught) {
       setError(errorMessage(caught, t));

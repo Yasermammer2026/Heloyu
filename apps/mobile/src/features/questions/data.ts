@@ -1,5 +1,5 @@
 import type { Answer, AnswerBody, QuestionCode, Questions } from '@heloyu/api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 
@@ -53,4 +53,21 @@ export function useRemoveAnswer() {
 
 export function answerOf(data: Questions | undefined, code: QuestionCode): Answer | undefined {
   return data?.answers.find((answer) => answer.question === code);
+}
+
+/** Kick off the private page after completion without waiting for generation to navigate. */
+export function prepareOwnerPage(client: QueryClient, language: string) {
+  const data = client.getQueryData<Questions>(QUESTIONS_KEY);
+  if (
+    !data?.notice_accepted ||
+    !questionsDone(data) ||
+    !data.answers.some((a) => a.state === 'answered' && a.text)
+  )
+    return;
+  void client.prefetchQuery({
+    queryKey: ['owner-page', language],
+    queryFn: () => api.profilePage({ action: 'prepare' }),
+    retry: false,
+    staleTime: 0,
+  });
 }

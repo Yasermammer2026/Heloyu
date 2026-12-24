@@ -1,6 +1,7 @@
 import type { OwnerPage, PageChange } from '@heloyu/api-client';
 import { space, tone } from '@heloyu/design-tokens';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, StyleSheet } from 'react-native';
@@ -55,6 +56,7 @@ export function PublishedProfile({ sections, name }: { sections: Sections | unde
 
 export function OwnerProfilePage({ name }: { name: string }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const language = useAppLanguage();
   const client = useQueryClient();
   const key = ['owner-page', language];
@@ -92,6 +94,14 @@ export function OwnerProfilePage({ name }: { name: string }) {
     );
   if (page.state === 'empty') return null;
   const busy = mutation.isPending;
+  const missingGoal =
+    !page.draft.about || !page.draft.style
+      ? 'about_you'
+      : !page.draft.topics || !page.draft.ask
+        ? 'enjoy_talking'
+        : !page.draft.partner
+          ? 'partner_qualities'
+          : null;
   return (
     <View style={styles.stack} testID={`page-${page.state}`}>
       <Card tone="ai">
@@ -176,6 +186,15 @@ export function OwnerProfilePage({ name }: { name: string }) {
               </View>
             );
           })}
+          {missingGoal ? (
+            <Button
+              variant="secondary"
+              label={t('aiProfile.page.fill')}
+              testID="page-fill"
+              disabled={busy || !!editing}
+              onPress={() => router.push({ pathname: '/questions', params: { only: missingGoal } })}
+            />
+          ) : null}
           {Object.keys(page.translations).length ? (
             <Button
               variant="ghost"

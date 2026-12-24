@@ -9,7 +9,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { api } from '@/lib/api';
 import { AiChoiceScreen } from '@/features/ai-profile';
-import { useSession } from '@/features/auth/public';
+import { useAppLanguage, useSession } from '@/features/auth/public';
 import {
   Button,
   Chip,
@@ -24,7 +24,7 @@ import {
   useReduceMotionSetting,
 } from '@/ui';
 
-import { QUESTIONS_KEY, answerOf, useQuestions, useSaveAnswer } from '../data';
+import { QUESTIONS_KEY, answerOf, prepareOwnerPage, useQuestions, useSaveAnswer } from '../data';
 import { forgetOnPhone, keepOnPhone, keptOnPhone } from '../local-drafts';
 
 export type QuestionsScreenProps = {
@@ -62,6 +62,8 @@ export function QuestionsScreen({ mode, only }: QuestionsScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const state = useQuestions();
+  const client = useQueryClient();
+  const language = useAppLanguage();
   const [start, setStart] = useState<{ index: number; resumed: boolean } | null>(null);
 
   // Decided once, when the answers first arrive (a later refetch must not move the person).
@@ -89,6 +91,7 @@ export function QuestionsScreen({ mode, only }: QuestionsScreenProps) {
       />
     );
   const finish = () => {
+    if (mode === 'standalone') prepareOwnerPage(client, language);
     if (mode === 'onboarding') router.push('/onboarding/promise');
     else if (router.canGoBack()) router.back();
     else router.replace('/how-we-match');
@@ -118,6 +121,7 @@ type FlowProps = {
 };
 
 function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: FlowProps) {
+  const [exampleFor, setExampleFor] = useState<QuestionCode | null>(null);
   const [index, setIndex] = useState(initialIndex);
   const question = data.questions[index];
   const previous = index > 0 && !only ? data.questions[index - 1] : undefined;
@@ -156,7 +160,9 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
     <Step
       key={question.code}
       question={question}
-      canAsk={!data.questions.some((q) => q.followup)}
+      canAsk={!exampleFor && !data.questions.some((q) => q.followup)}
+      requestExample={() => setExampleFor(question.code)}
+      showExample={exampleFor === question.code}
       answer={answerOf(data, question.code)}
       total={data.questions.length}
       position={index + 1}
@@ -173,6 +179,8 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
 
 type StepProps = {
   canAsk: boolean;
+  requestExample: () => void;
+  showExample: boolean;
   question: Question;
   answer: Answer | undefined;
   total: number;
@@ -188,6 +196,8 @@ type StepProps = {
 
 function Step({
   canAsk,
+  requestExample,
+  showExample,
   question,
   answer,
   total,
@@ -306,6 +316,17 @@ function Step({
       }
     }
     setProblem(null);
+    // Keep a short reply as a draft. Never turn arbitrary free text into a follow-up.
+    if (
+      state === 'answered' &&
+      question.kind === 'text' &&
+      canAsk &&
+      /^(yes|no|ok|okay|maybe|نعم|لا|ربما|حسنًا)[.!؟?]?$/iu.test(text.trim())
+    ) {
+      requestExample();
+      void send('draft', { text });
+      return;
+    }
     setBusy(true);
     if (
       state === 'not_sure' &&
@@ -405,6 +426,7 @@ function Step({
                   testID="question-swap"
                 />
               ) : null}
+              {showExample ? <Text accessibilityRole="alert">{t('questions.exampleRequest')}</Text> : null}
               <TextField
                 label={t('questions.yourAnswer')}
                 value={text}

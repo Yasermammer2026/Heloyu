@@ -11,11 +11,12 @@ import { endSession, resetSessionForTests, startSession } from '@/features/auth/
 import { api } from '@/lib/api';
 import { switchToArabic } from '@/test-support/rtl';
 
-import { HowWeMatchScreen, QuestionsScreen } from '..';
+import { HowWeMatchScreen, QuestionsScreen, prepareOwnerPage, QUESTIONS_KEY } from '..';
 
 jest.mock('@/lib/api', () => ({
   api: {
     questions: jest.fn(),
+    profilePage: jest.fn(),
     prepareQuestion: jest.fn(),
     saveAnswer: jest.fn(),
     removeAnswer: jest.fn(),
@@ -404,4 +405,54 @@ test('a saved AI question is shown exactly and the swap cap is enforced', async 
   expect(await screen.findByText('How do you start a chat?')).toBeOnTheScreen();
   expect(screen.getByText('AI question')).toBeOnTheScreen();
   expect(screen.queryByTestId('question-swap')).toBeNull();
+});
+
+test('a minimal reply gets one optional example request with the original text intact', async () => {
+  await show(<QuestionsScreen mode="onboarding" />);
+  await fireEvent.changeText(await screen.findByTestId('question-text'), 'yes');
+  await fireEvent.press(screen.getByTestId('question-next'));
+  expect(await screen.findByText(/Could you give an example/)).toBeOnTheScreen();
+  expect(screen.getByDisplayValue('yes')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId('question-next'));
+  expect(await screen.findByRole('radio', { name: 'Listener' })).toBeOnTheScreen();
+  expect(server[0]).toMatchObject({ state: 'answered', text: 'yes' });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Listener' }));
+  await fireEvent.press(screen.getByTestId('question-next'));
+  await fireEvent.changeText(await screen.findByTestId('question-text'), 'نعم');
+  await fireEvent.press(screen.getByTestId('question-next'));
+  await waitFor(() =>
+    expect(server.find((a) => a.question === 'enjoy_talking')).toMatchObject({
+      state: 'answered',
+      text: 'نعم',
+    }),
+  );
+  expect(screen.queryByText(/Could you give an example/)).toBeNull();
+});
+
+test('preparing a draft needs a notice, complete questions and some written detail', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  mocked.profilePage.mockResolvedValue({
+    state: 'empty',
+    revision: 0,
+    tiers: {},
+    translations: {},
+    published: {},
+    draft: {},
+  });
+  for (const data of [
+    { ...questions(ALL), notice_accepted: false },
+    { ...questions(ALL.slice(1)), notice_accepted: true },
+    {
+      ...questions(ALL.map((a) => ({ ...a, text: null, state: 'not_sure' as const }))),
+      notice_accepted: true,
+    },
+  ]) {
+    client.setQueryData(QUESTIONS_KEY, data);
+    prepareOwnerPage(client, 'en');
+    expect(mocked.profilePage).not.toHaveBeenCalled();
+  }
+  client.setQueryData(QUESTIONS_KEY, { ...questions(ALL), notice_accepted: true });
+  prepareOwnerPage(client, 'en');
+  await waitFor(() => expect(mocked.profilePage).toHaveBeenCalledWith({ action: 'prepare' }));
+  client.clear();
 });

@@ -174,6 +174,8 @@ test('introductions require notice but Spark remains optional in both languages'
     assert.doesNotMatch(JSON.stringify(common.aiProfile), /optional|اختياري/i);
     assert.match(common.aiProfile.choice.later, /required|مطلوب/i);
     assert.match(common.aiProfile.choice.who, /30/);
+    assert.match(common.questions.noContact, /health|الصحة/);
+    assert.match(common.questions.noContact, /religion|الدين/);
     assert.match(common.questions.aiSeparate, /Spark.*(optional|اختياري)/);
   }
 });

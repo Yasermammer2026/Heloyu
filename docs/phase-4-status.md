@@ -736,3 +736,14 @@ Matching isolation now checks that adding private and approved profile content l
 inputs and order unchanged and guards all three provider entry points. The targeted integration
 case passed directly, with 428 unit tests passing before the reset guard stopped test-changed.
 All four GitHub checks passed at 150649e.
+
+### Mobile follow-up after device review
+
+The flow now offers one optional example for short neutral replies such as yes and نعم, keeps
+the words as a draft and accepts them unchanged on Next. This local hint shares the easier-question
+budget during a session. Its state does not persist after restarting the app. A sparse profile can
+reopen a relevant question. Completion prefetches the private draft when the current notice and
+complete written input are in the cache. Opening the profile remains the fallback.
+The text field explicitly asks users to leave out health and religion in both languages.
+All six test-changed steps passed fresh, including 566 mobile and 10 localization tests.
+Jest reported an open handle and exited successfully after a delay.

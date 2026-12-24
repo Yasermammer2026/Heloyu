@@ -506,3 +506,18 @@ test('a private page can be edited without changing the published preview', asyn
     }),
   );
 });
+
+test('the owner can add detail to a sparse draft without publishing', async () => {
+  mocked.profilePage.mockResolvedValue({
+    state: 'draft',
+    revision: 1,
+    tiers: {},
+    translations: {},
+    published: {},
+    draft: { headline: 'I like books' },
+  });
+  await show(<ProfileScreen />);
+  await fireEvent.press(await screen.findByTestId('page-fill'));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/questions', params: { only: 'about_you' } });
+  expect(mocked.profilePage).toHaveBeenCalledTimes(1);
+});
