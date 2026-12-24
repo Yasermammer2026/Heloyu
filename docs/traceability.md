@@ -55,3 +55,5 @@ still to be run; see that file's 4.7 section.
 - ACC-03, MAT-02 and MAT-06 map to migration 0016, profile language inputs, matching filters and rules, the language and finding screens, engine tests, final acceptance integration tests and the matching simulation.
 - ACC-13–16, MAT-12–13 and SAF-07 follow [decision 0014](decisions/0014-required-ai-notice.md). Track implementation and evidence separately in [Phase 4 status](phase-4-status.md).
 - CIR-11, MAT-03, MAT-15 and CIR-02 remain pending until the introduction changes pass their gates.
+- ACC-15 uses migration 0017, `modules/questions/smart.py`, the localized question files and the mobile questions screen. See `test_question_order.py` and the questions and ai-notice Maestro flows.
+- ACC-16 uses migration 0018, `modules/profiles/page.py`, owner controls and approved viewer fields. See the page lifecycle cases in `test_ai_profile.py` and profile-page flows. Translation refresh and full content review remain open.

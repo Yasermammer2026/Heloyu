@@ -29,6 +29,11 @@ tags: [questions, smoke]
     visible: 'When discussing everyday life, how do you usually join in\?'
     timeout: 20000
 - assertVisible: '.*Only you see them.*'
+- scrollUntilVisible:
+    element:
+      text: 'Calm, I like slow conversations'
+    direction: DOWN
+    timeout: 15000
 - tapOn: 'Calm, I like slow conversations'
 - extendedWaitUntil:
     visible: 'Saved'
@@ -66,7 +71,15 @@ tags: [questions, smoke]
 - assertVisible: "Old films and my grandmother's village"
 - tapOn:
     id: question-next
-# Question 4: "Not sure yet" in one tap.
+# Question 4: up to three reasons.
+- extendedWaitUntil:
+    visible: 'Why are you learning\?'
+    timeout: 15000
+- tapOn: 'Family'
+- tapOn: 'Travel'
+- tapOn:
+    id: question-next
+# Question 5: one easier question before moving on.
 - extendedWaitUntil:
     visible: 'How could a partner help you talk about films\?'
     timeout: 15000
@@ -77,14 +90,6 @@ tags: [questions, smoke]
     timeout: 10000
 - tapOn:
     id: question-not-sure
-# Question 5: up to three reasons.
-- extendedWaitUntil:
-    visible: 'Why are you learning\?'
-    timeout: 15000
-- tapOn: 'Family'
-- tapOn: 'Travel'
-- tapOn:
-    id: question-next
 # Question 6, then back home: the card is gone.
 - extendedWaitUntil:
     visible: 'How often would you like to practise\?'

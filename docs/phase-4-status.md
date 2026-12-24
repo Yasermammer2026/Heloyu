@@ -710,3 +710,15 @@ Added English and Arabic Maestro deferral flows. Device results pending.
 The standard integration and end-to-end targets require a database reset, which this task forbids.
 Only the plan was run for affected test-changed targets alongside direct tests. Gates will stop at reset.
 Coverage of every denial, logging and provider failure combination remains unverified.
+
+## G — device verification in progress
+
+GitHub run 51519671711 passed all four jobs for 9a9ca29. Local make check stopped at Prettier
+on two untracked input prompts. Formatting alone passed with those prompts outside the tree.
+CIR-11 remains blocked. No local database reset was performed.
+
+Both notice flows and English onboarding passed. Maestro could not see the second example below
+the fold. The questions flow now scrolls to it and keeps all assertions. A new test reproduced
+adjacent written prompts. Moving motivation before partner preferences fixed the order test
+and the revised questions flow passed, including draft resume, removal, undo, stopping and re-entry.
+The isolated API runs with a fake provider. Local integration gates still require a reset.

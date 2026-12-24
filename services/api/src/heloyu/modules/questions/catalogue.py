@@ -31,13 +31,13 @@ QUESTIONS: tuple[Question, ...] = (
     Question("about_you", "text"),  # describe yourself and how you like to talk
     Question("talk_style", "choice", ("listener", "balanced", "talker")),
     Question("enjoy_talking", "text"),  # topics; the person's interest chips are offered as examples
-    Question("partner_qualities", "text"),  # what you'd like in a language partner
     Question(
         "motivation",
         "multi",
         ("travel", "family", "work", "study", "culture", "friends", "heritage", "fun"),
         max_choices=3,
     ),
+    Question("partner_qualities", "text"),  # what you'd like in a language partner
     # Stored in preferences.frequency, which settings already edit, so it is never asked twice.
     Question("frequency", "choice", FREQUENCIES),
 )
