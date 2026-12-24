@@ -6,17 +6,17 @@ weights stay unchanged. Bump VERSION whenever any number here changes: cached ra
 
 from dataclasses import dataclass
 
-VERSION = "rules-2026-12-c"
+VERSION = "rules-2026-12-d"
 
 
 @dataclass(frozen=True)
 class Weights:
     language: float = 30
     level: float = 20
-    interests: float = 15
-    availability: float = 15
+    interests: float = 20
+    availability: float = 5
     commitment: float = 10
-    communication: float = 10
+    communication: float = 15
 
     def as_dict(self) -> dict[str, float]:
         return {
@@ -30,6 +30,7 @@ class Weights:
 
 
 BASELINE = Weights()
+PREVIOUS = Weights(interests=15, availability=15, communication=10)
 # The alternative the simulator compares against (brief 4.3): availability and interests count more.
 PRACTICAL = Weights(language=25, level=15, interests=20, availability=25, commitment=10, communication=5)
 

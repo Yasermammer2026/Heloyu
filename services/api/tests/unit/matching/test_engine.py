@@ -147,10 +147,10 @@ def test_the_baseline_weights_are_mat_06_and_versioned() -> None:
     assert BASELINE.as_dict() == {
         "language": 30,
         "level": 20,
-        "interests": 15,
-        "availability": 15,
+        "interests": 20,
+        "availability": 5,
         "commitment": 10,
-        "communication": 10,
+        "communication": 15,
     }
     assert sum(BASELINE.as_dict().values()) == 100
     assert sum(PRACTICAL.as_dict().values()) == 100
@@ -293,7 +293,7 @@ def test_only_eligible_people_are_ranked_and_the_list_is_bounded() -> None:
 
 
 def test_an_alternative_weighting_can_change_the_order() -> None:
-    """Baseline: level counts 20 and availability 15; PRACTICAL: 15 and 25. A same-level partner with
+    """Baseline: level counts 20 and availability 5; PRACTICAL: 15 and 25. A same-level partner with
     half the hours in common wins under the baseline, a far-level one with every hour in common under
     PRACTICAL. Dublin mornings are 06-12 UTC on 1 March; Moscow mornings are 03-09 UTC."""
     a = dataclasses.replace(A, target_level="a2", usually_free=frozenset({"mornings"}))

@@ -55,6 +55,7 @@ def test_the_report_compares_two_weightings_and_says_nothing_is_final(tmp_path: 
     text = out.read_text(encoding="utf-8")
     assert "baseline (MAT-06)" in text
     assert "practical" in text
+    assert "previous" in text
     assert "no weights are final" in text
     assert "women_only" in text
     assert BASELINE != PRACTICAL

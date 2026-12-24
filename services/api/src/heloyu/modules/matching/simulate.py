@@ -20,7 +20,7 @@ from pathlib import Path
 from heloyu.modules.matching.engine.filters import why_not
 from heloyu.modules.matching.engine.person import Lang, Person
 from heloyu.modules.matching.engine.rank import rank
-from heloyu.modules.matching.engine.rules import BASELINE, PRACTICAL, VERSION, Weights
+from heloyu.modules.matching.engine.rules import BASELINE, PRACTICAL, PREVIOUS, VERSION, Weights
 from heloyu.modules.matching.engine.scoring import score
 
 EN, AR = Lang(uuid.UUID(int=1)), Lang(uuid.UUID(int=2))
@@ -174,7 +174,11 @@ def report(sizes: list[int], seed: int) -> str:
     ]
     for size in sizes:
         people = population(size, seed)
-        outcomes = [run(people, BASELINE, "baseline (MAT-06)"), run(people, PRACTICAL, "practical")]
+        outcomes = [
+            run(people, BASELINE, "baseline (MAT-06)"),
+            run(people, PREVIOUS, "previous"),
+            run(people, PRACTICAL, "practical"),
+        ]
         lines += [
             f"## {size} people",
             "",

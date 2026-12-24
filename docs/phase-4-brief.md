@@ -104,7 +104,7 @@ Slice 4.0, faster tests, is in section 6.1. Section 4.8, local test people, is p
 Write it as pure functions, separate from the database.
 
 - **Hard filters first, checked in both directions:** active and ready accounts, not fictional, not paused, no block, not excluded, language pair open, shared mode, the same format wanted, both people's comfort choice, both people's scope, and free capacity. Never relax one silently.
-- **Then rank** with the MAT-06 baseline: language 30, level 20, interests 15, availability 15, commitment 10, communication 10. Count goals with interests, and style and partner wishes with communication, so the approved weights stay unchanged. Version the rules.
+- **Then rank** with the MAT-06 baseline: language 30, level 20, interests 20, availability 5, commitment 10, communication 15. Count goals with interests, and style and partner wishes with communication, so the approved weights stay unchanged. Version the rules.
 - Convert availability with real time zones and daylight saving. Missing or "not sure" answers score neutral: never a penalty, never a bonus.
 - Results are reproducible. Break ties by waiting time, then a stable ID. Waiting time slowly raises priority but never bypasses a filter.
 - Explain with shared facts both people may see ("You both like philosophy"). Never show a score, a private answer or an AI-derived label.

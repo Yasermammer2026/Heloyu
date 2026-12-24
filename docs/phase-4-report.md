@@ -130,8 +130,8 @@ I checked the jobs through GitHub's public API; there was no token to read the l
 
 All are settings or constants, marked **proposed** in the ADRs.
 
-- **Weights.** MAT-06 baseline: language 30, level 20, interests 15, availability 15, commitment 10,
-  communication 10. Waiting adds at most 3 points over 14 days.
+- **Weights.** MAT-06 baseline: language 30, level 20, interests 20, availability 5, commitment 10,
+  communication 15. Waiting adds at most 3 points over 14 days.
 - **Time limits.** Introductions last 48 h. The "Not now" cooldown is 90 days. Two expiries in a row pause you.
 - **Circles.** Same exact language, levels at most two steps apart, and every pair must fit. Opens at 3 and
   fills to 5. A strong speaker is preferred, never required. A block inside a circle: the blocker leaves, the
