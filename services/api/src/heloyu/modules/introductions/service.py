@@ -801,6 +801,11 @@ async def on_deletion(session: AsyncSession, user_id: uuid.UUID, now: datetime |
 
 
 # --- e-mail -----------------------------------------------------------------------------------------
+# The wall clock can step back by up to a second (seen on WSL2 hosts): an e-mail due "now" at the offer
+# still goes at once, not a pass later. A few seconds early after quiet hours wakes nobody.
+CLOCK_STEP = timedelta(seconds=5)
+
+
 async def due_notices(session: AsyncSession, now: datetime) -> list[tuple[uuid.UUID, uuid.UUID]]:
     """Claims the e-mails that may go now (at most once each): open introductions only, after quiet hours."""
     rows = await session.execute(
@@ -809,7 +814,7 @@ async def due_notices(session: AsyncSession, now: datetime) -> list[tuple[uuid.U
             Participant.open,
             Participant.notified_at.is_(None),
             Participant.notify_after.is_not(None),
-            Participant.notify_after <= now,
+            Participant.notify_after <= now + CLOCK_STEP,
             Participant.response == "pending",
             Participant.introduction_id.in_(
                 select(Introduction.id).where(Introduction.state == "offered", Introduction.expires_at > now)

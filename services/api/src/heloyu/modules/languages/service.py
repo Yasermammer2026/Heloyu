@@ -180,7 +180,9 @@ async def leave_waitlist(session: AsyncSession, user: User, code: str, format_: 
         return
     consent = await session.get(ConsentRecord, entry.consent_id)
     if consent is not None and consent.revoked_at is None:
-        consent.revoked_at = utcnow()
+        consent.revoked_at = max(
+            utcnow(), consent.granted_at
+        )  # never before the grant (the clock can step back)
     await session.delete(entry)
     await session.flush()
 

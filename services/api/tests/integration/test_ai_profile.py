@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 from redis.asyncio import Redis
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from heloyu.core.config import Settings
@@ -273,6 +273,40 @@ async def test_withdrawing_from_privacy_settings_deletes_the_suggestions(
     # Opting in again starts from the answers, fresh.
     await consent(api, session)
     assert queued == [uid(session), uid(session)]
+
+
+async def stamped_later(engine: AsyncEngine, user_id: uuid.UUID, kind: str) -> None:
+    """As if every consent so far had been stamped while the clock read 5 s later (WSL2 steps it back)."""
+    async with AsyncSession(engine) as db:
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == kind)
+            .values(
+                granted_at=func.now() + timedelta(seconds=5),
+                revoked_at=case(
+                    (ConsentRecord.revoked_at.is_(None), None), else_=func.now() + timedelta(seconds=6)
+                ),
+            )
+        )
+        await db.commit()
+
+
+async def test_opting_in_again_after_the_clock_stepped_back_turns_it_on(
+    api: AsyncClient, engine: AsyncEngine, queued: list[uuid.UUID]
+) -> None:
+    """Regression (flaky `test_withdrawing_from_privacy_settings_deletes_the_suggestions`): a new consent
+    stamped a moment "before" the one just withdrawn still counts. Whether it is on never depends on the
+    order of the clock readings."""
+    session = await ready_person(api, queued)
+    revoked = await api.post("/v1/me/consents/ai_profile/revoke", headers=bearer(session))
+    assert revoked.status_code == 200, revoked.text
+    await stamped_later(engine, uid(session), "ai_profile")
+    body = await consent(api, session)
+    assert body["consent"] is True
+    assert body["state"] != "off"
+    assert queued == [uid(session), uid(session)]
+    off = await consent(api, session, enabled=False)  # and withdrawing it works the same way
+    assert off["consent"] is False
 
 
 async def test_a_job_for_a_gone_or_deleting_account_does_nothing(

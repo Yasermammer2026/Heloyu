@@ -8,12 +8,12 @@ the signed-in owner can read or change any of it.
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from heloyu.modules.accounts.models import ConsentRecord
@@ -199,6 +199,42 @@ async def test_spark_is_a_revocable_consent(api: AsyncClient, engine: AsyncEngin
         actions = (await check.scalars(select(AuditEvent.action).where(AuditEvent.actor_id == user_id))).all()
     assert [(record.source, record.revoked_at is not None) for record in records] == [("settings", True)]
     assert {"consent.ai_assist_granted", "consent.ai_assist_revoked"} <= set(actions)
+
+
+async def test_spark_turns_on_again_after_the_clock_stepped_back(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Regression: a new consent stamped a moment "before" the withdrawn one (WSL2 steps the clock back)
+    still counts, and withdrawing it never fails on the order of the clock readings."""
+    session = await onboarded(api)
+    user_id = uuid.UUID(session["account"]["id"])
+    assert (
+        await api.patch("/v1/me/settings", json={"spark": True}, headers=bearer(session))
+    ).status_code == 200
+    assert (
+        await api.patch("/v1/me/settings", json={"spark": False}, headers=bearer(session))
+    ).status_code == 200
+    async with AsyncSession(engine) as db:  # as if both were stamped while the clock read 5 s later
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_assist")
+            .values(
+                granted_at=func.now() + timedelta(seconds=5), revoked_at=func.now() + timedelta(seconds=6)
+            )
+        )
+        await db.commit()
+    on = await api.patch("/v1/me/settings", json={"spark": True}, headers=bearer(session))
+    assert on.json()["spark"] is True
+    async with AsyncSession(engine) as db:  # the new one is stamped "before" the old: withdraw must not fail
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.revoked_at.is_(None))
+            .values(granted_at=func.now() + timedelta(seconds=5))
+        )
+        await db.commit()
+    off = await api.patch("/v1/me/settings", json={"spark": False}, headers=bearer(session))
+    assert off.status_code == 200, off.text
+    assert off.json()["spark"] is False
 
 
 async def test_scope_frequency_and_home_country_follow_the_rules(api: AsyncClient) -> None:

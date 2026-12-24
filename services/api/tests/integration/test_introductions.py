@@ -831,6 +831,25 @@ async def test_the_email_is_content_free_and_sent_once(
         assert leak not in text
 
 
+async def test_an_email_due_now_goes_even_if_the_clock_stepped_back(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    """Regression (flaky `test_the_worker_tasks_expire_offer_and_notify`): WSL2 steps the wall clock back by
+    up to a second. An email due "now" at the offer must still go when the sender's clock reads a moment
+    earlier, instead of waiting for the next pass."""
+    lina, omar = await pair(api)
+    for who in (lina, omar):
+        await quiet_hours(api, who, False)
+        await wait(api, who)
+    now = utcnow()
+    await offer(sessions, redis, test_settings, lina, omar, now)
+    assert await send(engine, test_settings, now - timedelta(seconds=1)) >= 2
+
+
 async def test_quiet_hours_delay_the_email_and_switching_it_off_stops_it(
     api: AsyncClient,
     engine: AsyncEngine,

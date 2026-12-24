@@ -11,9 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.errors import AppError, invalid
-from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts import service as accounts
-from heloyu.modules.accounts.models import ConsentKind, ConsentRecord, User
+from heloyu.modules.accounts.models import ConsentKind, User
 from heloyu.modules.audit.service import record
 from heloyu.modules.languages.models import Scope
 from heloyu.modules.media import service as media
@@ -163,16 +162,10 @@ async def settings(session: AsyncSession, user: User) -> SettingsOut:
 
 async def _set_spark(session: AsyncSession, user: User, enabled: bool) -> None:
     """Spark is a separate, revocable consent (ACC-09); never a condition of using Heloyu."""
-    latest = await session.scalar(
-        select(ConsentRecord)
-        .where(ConsentRecord.user_id == user.id, ConsentRecord.kind == ConsentKind.AI_ASSIST)
-        .order_by(ConsentRecord.granted_at.desc())
-        .limit(1)
-    )
-    if latest is not None and latest.revoked_at is None:  # on now
+    if await accounts.consent_on(session, user.id, ConsentKind.AI_ASSIST):  # on now
         if enabled:
             return
-        latest.revoked_at = utcnow()
+        await accounts.withdraw(session, user.id, ConsentKind.AI_ASSIST)
     else:
         if not enabled:
             return

@@ -22,7 +22,7 @@ from heloyu.core.config import Settings
 from heloyu.core.errors import AppError
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts import service as accounts
-from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRecord, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentKind, User
 from heloyu.modules.audit.service import record
 from heloyu.modules.enrichment.models import ProfileEnrichment
 from heloyu.modules.enrichment.providers import (
@@ -46,18 +46,8 @@ BACKOFF = (timedelta(minutes=2), timedelta(minutes=15), timedelta(hours=2))
 
 
 # --- consent ----------------------------------------------------------------------------------------
-async def _latest_consent(session: AsyncSession, user_id: uuid.UUID) -> ConsentRecord | None:
-    return await session.scalar(
-        select(ConsentRecord)
-        .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == ConsentKind.AI_PROFILE)
-        .order_by(ConsentRecord.granted_at.desc())
-        .limit(1)
-    )
-
-
 async def consented(session: AsyncSession, user_id: uuid.UUID) -> bool:
-    latest = await _latest_consent(session, user_id)
-    return latest is not None and latest.revoked_at is None
+    return await accounts.consent_on(session, user_id, ConsentKind.AI_PROFILE)
 
 
 async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
@@ -70,14 +60,11 @@ async def forget(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 async def set_consent(session: AsyncSession, user: User, enabled: bool) -> bool:
     """Separate from Spark and never a condition of anything. Returns whether a job should be enqueued."""
-    latest = await _latest_consent(session, user.id)
-    on = latest is not None and latest.revoked_at is None
+    on = await consented(session, user.id)
     if enabled and not on:
         accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "settings")
-    elif not enabled and on and latest is not None:
-        latest.revoked_at = max(
-            utcnow(), latest.granted_at
-        )  # never before the grant, whatever the clock does
+    elif not enabled and on:
+        await accounts.withdraw(session, user.id, ConsentKind.AI_PROFILE)
     if enabled != on:
         record(
             session,
