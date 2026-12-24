@@ -1504,3 +1504,33 @@ async def test_a_restricted_person_is_hidden_from_the_introduction_as_in_the_roo
     assert body["facts"] == []
     assert str(uid(omar)) not in view.text
     assert (await api.get(path, headers=bearer(lina))).status_code == 404
+
+
+async def test_final_yes_after_helper_lowers_level(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    lina, omar, introduction_id = await introduced(api, sessions, redis, test_settings)
+    await answer(api, lina, introduction_id, "accept")
+    changed = await api.put(
+        "/v1/me/languages",
+        json={
+            "targets": [{"code": "ar", "level": "b1"}],
+            "active": "ar",
+            "spoken": ["en"],
+            "spoken_levels": {"en": "b2"},
+        },
+        headers=bearer(lina),
+    )
+    assert changed.json()["languages"]["spoken_levels"] == {"en": "b2"}
+    assert changed.status_code == 200, changed.text
+    last = await answer(api, omar, introduction_id, "accept")
+    assert last.status_code == 200
+    assert last.json()["state"] == "cancelled"
+    assert last.json()["room_id"] is None
+    async with AsyncSession(engine) as db:
+        assert await db.scalar(select(Room).where(Room.introduction_id == introduction_id)) is None
+    assert (await state(api, omar))["state"] == "waiting"

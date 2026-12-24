@@ -381,6 +381,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
 
       <ListGroup>
         <ListRow
+          icon={GraduationCap}
+          title={t('onboarding.languages.speak')}
+          onPress={() => router.push('/spoken-languages')}
+          testID="row-spoken"
+        />
+        <ListRow
           icon={UsersRound}
           title={t('questions.how.title')}
           onPress={() => router.push('/how-we-match')}

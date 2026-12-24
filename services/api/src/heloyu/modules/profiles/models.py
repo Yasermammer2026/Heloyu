@@ -59,7 +59,11 @@ class UserLanguage(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "language_id", "role", name="uq_user_languages_user_language_role"),
         CheckConstraint("role IN ('target', 'spoken')", name="role_known"),
-        CheckConstraint(f"level IS NULL OR level IN ({_in(LEVELS)})", name="level_known"),
+        CheckConstraint(
+            f"level IS NULL OR level IN ({_in(LEVELS)})"
+            " OR (role = 'spoken' AND level IN ('native', 'not_advanced'))",
+            name="level_known",
+        ),
         CheckConstraint("role = 'spoken' OR level IS NOT NULL", name="target_has_level"),
         CheckConstraint("role = 'target' OR NOT is_active", name="only_targets_active"),
         Index(

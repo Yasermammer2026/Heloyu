@@ -25,7 +25,11 @@ class TargetIn(BaseModel):
     level: Level
 
 
+SpokenLevel = Level | Literal["native", "not_advanced"]
+
+
 class LanguagesIn(BaseModel):
+    spoken_levels: dict[str, SpokenLevel] = Field(default_factory=dict, max_length=10)
     targets: list[TargetIn] = Field(min_length=1, max_length=5)
     active: str = Field(min_length=2, max_length=35, description="Which target is being learned now.")
     spoken: list[str] = Field(min_length=1, max_length=10, description="Languages the person can help with.")
@@ -38,6 +42,7 @@ class TargetOut(BaseModel):
 
 
 class UserLanguagesOut(BaseModel):
+    spoken_levels: dict[str, SpokenLevel]
     targets: list[TargetOut]
     spoken: list[LanguageOut]
 

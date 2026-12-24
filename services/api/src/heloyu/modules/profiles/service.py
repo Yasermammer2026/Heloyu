@@ -84,6 +84,8 @@ async def set_languages(session: AsyncSession, user: User, data: LanguagesIn) ->
     spoken = await _resolve(session, data.spoken, "spoken")
     if {language.id for language in targets} & {language.id for language in spoken}:
         raise invalid({"spoken": ["also_a_target"]})
+    if data.spoken_levels.keys() - {language.code for language in spoken}:
+        raise invalid({"spoken_levels": ["unknown_language"]})
     active = await catalogue.find(session, data.active)
     await session.execute(delete(UserLanguage).where(UserLanguage.user_id == user.id))
     for position, (language, target) in enumerate(zip(targets, data.targets, strict=True)):
@@ -98,7 +100,15 @@ async def set_languages(session: AsyncSession, user: User, data: LanguagesIn) ->
             )
         )
     for position, language in enumerate(spoken):
-        session.add(UserLanguage(user_id=user.id, language_id=language.id, role="spoken", position=position))
+        session.add(
+            UserLanguage(
+                user_id=user.id,
+                language_id=language.id,
+                role="spoken",
+                level=data.spoken_levels.get(language.code),
+                position=position,
+            )
+        )
     await session.flush()
 
 
@@ -191,7 +201,17 @@ async def languages_out(session: AsyncSession, user_id: uuid.UUID, locale: str) 
         if row.role == "target"
     ]
     spoken = [out for row, out in zip(rows, named, strict=True) if row.role == "spoken"]
-    return UserLanguagesOut(targets=targets, spoken=spoken)
+    return UserLanguagesOut.model_validate(
+        {
+            "targets": targets,
+            "spoken": spoken,
+            "spoken_levels": {
+                languages[row.language_id].code: row.level
+                for row in rows
+                if row.role == "spoken" and row.level
+            },
+        }
+    )
 
 
 async def _interest_codes(session: AsyncSession, user_id: uuid.UUID) -> list[str]:

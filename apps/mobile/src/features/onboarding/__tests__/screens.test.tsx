@@ -157,12 +157,14 @@ describe('languages (V3 p. 4)', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'C1, I’m fluent' }));
     expect(screen.getByTestId('level-name')).toHaveTextContent('I’m fluent');
     expect(screen.getByRole('button', { name: 'Remove English' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('spoken-level-en-native'));
     await fireEvent.press(screen.getByTestId('languages-next'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/you'));
     expect(mocked.putLanguages).toHaveBeenCalledWith({
       targets: [{ code: 'ar', level: 'c1' }],
       active: 'ar',
       spoken: ['en'],
+      spoken_levels: { en: 'native' },
     });
     expect(mocked.joinWaitlist).not.toHaveBeenCalled();
   });
@@ -256,6 +258,7 @@ describe('languages (V3 p. 4)', () => {
     expect(cards[0]?.props.testID).toBe('language-card-en');
     expect(I18nManager.isRTL).toBe(true);
     expect(screen.getByRole('button', { name: 'إزالة Arabic' })).toBeOnTheScreen(); // Arabic spoken by default
+    expect(screen.getByTestId('spoken-level-ar-native')).toHaveTextContent('لغتي الأم');
   });
 
   test('a load failure offers a retry', async () => {

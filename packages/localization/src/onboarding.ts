@@ -21,6 +21,11 @@ export const onboardingEn = {
     notSure: 'Not sure yet',
     levelLabel: 'Your level in {{language}}',
     needTarget: 'Choose the language you want to speak.',
+    strength: 'Partners help each other, so each needs a strong language.',
+    tryCircle: 'Partners need at least one native or advanced language. You can practise in a circle.',
+    native: 'Native',
+    c1: 'Advanced (C1 or C2)',
+    not_advanced: 'Not advanced yet',
     needSpoken: 'Add at least one language you speak.',
     level: {
       unknown: 'Not sure yet',
@@ -117,6 +122,11 @@ export const onboardingAr: Shape<typeof onboardingEn> = {
     notSure: 'لست متأكدًا بعد',
     levelLabel: 'مستواك في {{language}}',
     needTarget: 'اختر اللغة التي تريد أن تتحدثها.',
+    strength: 'يساعد الشريكان أحدهما الآخر، لذا يحتاج كل منهما إلى لغة يتقنها.',
+    tryCircle: 'تحتاج إلى لغة أم أو لغة تتقنها بمستوى متقدم لتساعد شريكًا. يمكنك التدرب في حلقة.',
+    native: 'لغتي الأم',
+    c1: 'متقدم (C1 أو C2)',
+    not_advanced: 'لم أصل إلى المستوى المتقدم بعد',
     needSpoken: 'أضف لغة واحدة على الأقل تتحدثها.',
     level: {
       unknown: 'لست متأكدًا بعد',

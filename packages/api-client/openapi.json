@@ -13325,6 +13325,23 @@
       },
       "LanguagesIn": {
         "properties": {
+          "spoken_levels": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["unknown", "beginner", "a1", "a2", "b1", "b2", "c1", "c2"]
+                },
+                {
+                  "type": "string",
+                  "enum": ["native", "not_advanced"]
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Spoken Levels"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/TargetIn"
@@ -15892,6 +15909,22 @@
       },
       "UserLanguagesOut": {
         "properties": {
+          "spoken_levels": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["unknown", "beginner", "a1", "a2", "b1", "b2", "c1", "c2"]
+                },
+                {
+                  "type": "string",
+                  "enum": ["native", "not_advanced"]
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Spoken Levels"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/TargetOut"
@@ -15908,7 +15941,7 @@
           }
         },
         "type": "object",
-        "required": ["targets", "spoken"],
+        "required": ["spoken_levels", "targets", "spoken"],
         "title": "UserLanguagesOut"
       },
       "VerifyIn": {

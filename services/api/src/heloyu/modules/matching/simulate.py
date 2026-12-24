@@ -79,7 +79,24 @@ def population(size: int, seed: int) -> list[Simulated]:
                     target=target,
                     target_level=rng.choice(LEVELS),
                     target_open=True,
-                    spoken=spoken,
+                    spoken=frozenset(
+                        replace(
+                            lang,
+                            spoken_level=(
+                                "native",
+                                "c1",
+                                "native",
+                                "c2",
+                                "native",
+                                "native",
+                                "native",
+                                "native",
+                                "native",
+                                "b2",
+                            )[n % 10],
+                        )
+                        for lang in spoken
+                    ),
                     modes=frozenset(rng.sample(("text", "voice", "video"), rng.randint(1, 3))),
                     formats=frozenset({"partner"}),
                     free_formats=frozenset({"partner"}),
@@ -174,7 +191,18 @@ def report(sizes: list[int], seed: int) -> str:
     ]
     for size in sizes:
         people = population(size, seed)
+        before = [
+            replace(
+                item,
+                person=replace(
+                    item.person,
+                    spoken=frozenset(replace(lang, spoken_level="native") for lang in item.person.spoken),
+                ),
+            )
+            for item in people
+        ]
         outcomes = [
+            run(before, BASELINE, "before proficiency filter"),
             run(people, BASELINE, "baseline (MAT-06)"),
             run(people, PREVIOUS, "previous"),
             run(people, PRACTICAL, "practical"),

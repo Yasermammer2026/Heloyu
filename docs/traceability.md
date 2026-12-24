@@ -49,3 +49,9 @@ still to be run; see that file's 4.7 section.
 | — (local test people)             | 4.8     | Done        | `modules/test_people`, `make test-people`                                                  | —                                                                              | 0013      | `integration/test_test_people.py`                                                                                             |
 | ADM-01–03 (matching, switches)    | 4.7     | Partial     | `modules/admin/matching.py`; `apps/admin/src/app/[lang]/(staff)/matching/`                 | `GET /admin/v1/matching`, `PUT /admin/v1/switches/{name}`                      | —         | `integration/test_admin_matching.py`, `test_admin.py`, `unit/staff/test_permissions.py`, `admin.test.ts`, `staff.spec.ts`     |
 | UX-* (navigation, People screens) | 4.4–4.6 | Partial     | `src/app/(app)/(places)/`, `ui/` People components, dev gallery `src/dev/people-states*`   | —                                                                              | —         | `places.test.tsx`, `ui/__tests__/people.test.tsx`, `dev/__tests__/people-states.test.tsx`; ADR 0013                           |
+
+## Requirements v1.3
+
+- ACC-03, MAT-02 and MAT-06 map to migration 0016, profile language inputs, matching filters and rules, the language and finding screens, engine tests, final acceptance integration tests and the matching simulation.
+- ACC-13–16, MAT-12–13 and SAF-07 follow [decision 0014](decisions/0014-required-ai-notice.md). Track implementation and evidence separately in [Phase 4 status](phase-4-status.md).
+- CIR-11, MAT-03, MAT-15 and CIR-02 remain pending until the introduction changes pass their gates.

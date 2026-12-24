@@ -145,6 +145,9 @@ export const onboardingSchema = z.object({
       z.object({ language: catalogueLanguageSchema, level: levelSchema, active: z.boolean() }),
     ),
     spoken: z.array(catalogueLanguageSchema),
+    spoken_levels: z
+      .record(z.string(), z.union([levelSchema, z.enum(['native', 'not_advanced'])]))
+      .optional(),
   }),
   profile: profileSchema,
   preferences: preferencesSchema.nullable(),
@@ -817,6 +820,7 @@ export interface LanguagesBody {
   targets: { code: string; level: Level }[];
   active: string;
   spoken: string[];
+  spoken_levels?: Record<string, Level | 'native' | 'not_advanced'>;
 }
 
 export interface ProfileBody {

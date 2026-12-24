@@ -54,7 +54,11 @@ const ENGLISH = {
 };
 const ONBOARDING = {
   step: 'done',
-  languages: { targets: [{ language: ARABIC, level: 'b1', active: true }], spoken: [ENGLISH] },
+  languages: {
+    targets: [{ language: ARABIC, level: 'b1', active: true }],
+    spoken: [ENGLISH],
+    spoken_levels: { en: 'native' },
+  },
   profile: { gender: 'woman', home_country: 'IE' },
   preferences: {
     interests: ['food'],

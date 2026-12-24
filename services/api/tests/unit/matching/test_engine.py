@@ -15,9 +15,13 @@ from heloyu.modules.matching.engine.rules import BASELINE, PRACTICAL, VERSION
 from heloyu.modules.matching.engine.scoring import score
 from tests.support.seed import seeded_random
 
-EN, AR, FR = Lang(uuid.UUID(int=1)), Lang(uuid.UUID(int=2)), Lang(uuid.UUID(int=3))
-ARZ = Lang(uuid.UUID(int=4), parent_id=AR.id)  # Egyptian Arabic, a dialect of Arabic
-APC = Lang(uuid.UUID(int=5), parent_id=AR.id)  # Levantine Arabic
+EN, AR, FR = (
+    Lang(uuid.UUID(int=1), spoken_level="native"),
+    Lang(uuid.UUID(int=2), spoken_level="native"),
+    Lang(uuid.UUID(int=3), spoken_level="native"),
+)
+ARZ = Lang(uuid.UUID(int=4), parent_id=AR.id, spoken_level="c2")  # Egyptian Arabic, a dialect of Arabic
+APC = Lang(uuid.UUID(int=5), parent_id=AR.id, spoken_level="c2")  # Levantine Arabic
 NOW = datetime(2027, 3, 1, 12, tzinfo=UTC)
 ON = NOW.date()
 
@@ -382,3 +386,18 @@ def test_group_facts_are_the_language_and_up_to_three_interests_everyone_chose()
         ("same_language", None)
     ]
     assert [(f.kind, f.value) for f in group_facts([])] == [("same_language", None)]
+
+
+@pytest.mark.parametrize(
+    "level", [None, "unknown", "not_advanced", "beginner", "a1", "a2", "b1", "b2", "c1", "c2", "native"]
+)
+def test_spoken_level_required_for_each_helper(level: str | None) -> None:
+    advanced = level in {"native", "c1", "c2"}
+    for speaker, learner, language in [(A, B, EN), (B, A, AR), (B, A, ARZ)]:
+        changed = dataclasses.replace(
+            speaker, spoken=frozenset({dataclasses.replace(language, spoken_level=level)})
+        )
+        assert helps(changed, learner) == ((0.6 if language == ARZ else 1.0) if advanced else 0.0)
+        assert eligible(changed, learner) == advanced
+        assert eligible(learner, changed) == advanced
+    assert eligible(dataclasses.replace(A, spoken=frozenset()), person(12), "circle")

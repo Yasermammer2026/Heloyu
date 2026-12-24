@@ -61,7 +61,12 @@ async def matchable(
         "timezone": "Europe/Dublin",
         **preferences,
     }
-    languages = {"targets": [{"code": learns, "level": level}], "active": learns, "spoken": list(speaks)}
+    languages = {
+        "targets": [{"code": learns, "level": level}],
+        "active": learns,
+        "spoken": list(speaks),
+        "spoken_levels": dict.fromkeys(speaks, "c1"),
+    }
     for path, payload in (
         ("/v1/me/languages", languages),
         ("/v1/me/profile", PROFILE),

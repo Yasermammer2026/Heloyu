@@ -189,7 +189,7 @@ async def add(session: AsyncSession, redis: Redis, owner: User) -> list[str]:
                     level=_level(spec, target.level),
                     is_active=True,
                 ),
-                UserLanguage(user_id=person.id, language_id=speaks, role="spoken"),
+                UserLanguage(user_id=person.id, language_id=speaks, role="spoken", level="native"),
             ]
         )
         mine = {*owner_interests[:1], *interests[index % max(len(interests), 1) :][:2]}

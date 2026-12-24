@@ -71,11 +71,13 @@ if (!code) throw new Error('No code e-mail for the ready account');
 
 var session = call('POST', '/v1/auth/verify', { email: email, code: code, device_binding: binding });
 var token = session.access_token;
+var levels = {};
 var spoken = target === 'en' ? 'ar' : 'en';
+levels[spoken] = 'native';
 call(
   'PUT',
   '/v1/me/languages',
-  { targets: [{ code: target, level: 'b1' }], active: target, spoken: [spoken] },
+  { targets: [{ code: target, level: 'b1' }], active: target, spoken: [spoken], spoken_levels: levels },
   token,
 );
 call('PUT', '/v1/me/profile', { display_name: name }, token);

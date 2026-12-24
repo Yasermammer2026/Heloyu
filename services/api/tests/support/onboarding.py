@@ -6,7 +6,12 @@ from httpx import AsyncClient
 
 from tests.support.accounts import LEGAL, bearer, register_and_verify
 
-LANGUAGES = {"targets": [{"code": "ar", "level": "b1"}], "active": "ar", "spoken": ["en"]}
+LANGUAGES = {
+    "targets": [{"code": "ar", "level": "b1"}],
+    "active": "ar",
+    "spoken": ["en"],
+    "spoken_levels": {"en": "native"},
+}
 PROFILE = {
     "display_name": "Lina",
     "home_region": "Galway, Ireland",

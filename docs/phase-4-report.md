@@ -179,3 +179,7 @@ Both need the device review before you judge them.
    the only nudge.
 3. **A gentle "how is it going?"** after the first week in a room, to feed the matching weights with real
    outcomes instead of guesses.
+
+## v1.3 pilot comparison
+
+The new weights alone matched the same numbers as before. Mean availability overlap fell from 62% to 56% at 1,000 people before the proficiency filter. With one in ten synthetic speakers set to B2, the new rule reduced matches from 58 to 56 in 100, 216 to 198 in 400 and 564 to 510 in 1,000. The 90th percentile among matched people stayed at seven days or less. This excludes people who never matched. The assumed level distribution needs pilot data.

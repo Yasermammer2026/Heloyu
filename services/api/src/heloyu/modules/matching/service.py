@@ -107,7 +107,7 @@ async def load_people(
     for user_id, role, active, level, language_id, parent_id, status in rows.all():
         lang = Lang(language_id, parent_id)
         if role == "spoken":
-            spoken[user_id].add(lang)
+            spoken[user_id].add(Lang(language_id, parent_id, level))
         elif active:
             targets[user_id] = (lang, level or "unknown", status == MatchingStatus.OPEN)
 

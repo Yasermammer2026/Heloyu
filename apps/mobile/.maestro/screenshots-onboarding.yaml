@@ -38,6 +38,13 @@ tags: [screenshots]
     id: language-card-ar
 - scrollUntilVisible:
     element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: spoken-level-.*-native
+- scrollUntilVisible:
+    element:
       id: languages-next
     direction: DOWN
     timeout: 20000
@@ -119,6 +126,13 @@ tags: [screenshots]
 - tapOn:
     id: language-card-en
 - takeScreenshot: onboarding-languages-ar
+- scrollUntilVisible:
+    element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: spoken-level-.*-native
 - scrollUntilVisible:
     element:
       id: languages-next

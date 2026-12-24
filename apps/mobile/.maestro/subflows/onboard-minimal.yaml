@@ -11,6 +11,13 @@ appId: com.heloyu.app
     id: language-card-${TARGET}
 - scrollUntilVisible:
     element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: spoken-level-.*-native
+- scrollUntilVisible:
+    element:
       id: languages-next
     direction: DOWN
     timeout: 20000

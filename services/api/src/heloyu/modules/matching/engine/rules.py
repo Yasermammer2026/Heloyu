@@ -6,7 +6,7 @@ weights stay unchanged. Bump VERSION whenever any number here changes: cached ra
 
 from dataclasses import dataclass
 
-VERSION = "rules-2026-12-d"
+VERSION = "rules-2026-12-e"
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,7 @@ LEVEL_ORDER = ("beginner", "a1", "a2", "b1", "b2", "c1", "c2")  # "unknown" scor
 CIRCLE_LEVEL_SPREAD = 2
 CIRCLE_OPENS_AT = 3
 CIRCLE_CAPACITY = 5
+HELP_LEVELS = frozenset({"native", "c1", "c2"})
 STRONG_LEVELS = frozenset({"c1", "c2"})
 FREQUENCY_ORDER = ("weekly", "few_times_a_week", "daily")
 

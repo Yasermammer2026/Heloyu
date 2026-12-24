@@ -664,3 +664,11 @@ The owner closed other applications, and the preflight passed (3,102 MiB free).
 
 **Still not done:** the §5.7 visual review (scored screenshots in rounds) and the gallery in
 `~/heloyu-review/phase-4/`; the OpenAI evaluation (no key).
+
+## v1.3 A · Language help and ranking
+
+The supplied revision was based on an unchanged requirements file. Decision 0014 preserves 0009 as history.
+A partner must self-report native, C1 or C2 for the relevant language on each side. Missing answers fail closed. Same-language circles stay available.
+The engine tests cover both directions and dialects. The final acceptance regression is in test_introductions.py.
+Backend lint and mypy passed and 401 unit tests passed. The focused mobile run passed 72 tests.
+Integration and live contract execution are blocked by the no-reset instruction. The affected plan invokes test-db-reset, which drops the isolated test schema. Only the plan and standalone safe checks ran for these edits.

@@ -5,6 +5,7 @@ from heloyu.modules.matching.engine.person import Lang, Person
 from heloyu.modules.matching.engine.rules import (
     CIRCLE_LEVEL_SPREAD,
     EXACT_LANGUAGE,
+    HELP_LEVELS,
     LEVEL_ORDER,
     RELATED_LANGUAGE,
 )
@@ -34,9 +35,9 @@ def helps(speaker: Person, learner: Person) -> float:
     learner learns a parent language (Arabic) and the speaker speaks one of its dialects (Egyptian);
     otherwise 0. A learner of a specific dialect is never given another one (brief §2.5)."""
     target = learner.target
-    if any(spoken.id == target.id for spoken in speaker.spoken):
+    if any(spoken.id == target.id for spoken in speaker.spoken if spoken.spoken_level in HELP_LEVELS):
         return EXACT_LANGUAGE
-    if any(_dialect_of(spoken, target) for spoken in speaker.spoken):
+    if any(_dialect_of(spoken, target) for spoken in speaker.spoken if spoken.spoken_level in HELP_LEVELS):
         return RELATED_LANGUAGE
     return 0.0
 

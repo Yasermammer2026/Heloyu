@@ -7,6 +7,7 @@ from datetime import datetime
 class Lang:
     id: uuid.UUID
     parent_id: uuid.UUID | None = None
+    spoken_level: str | None = None
 
     def family(self) -> uuid.UUID:
         """The language a dialect belongs to (Egyptian Arabic -> Arabic); a language is its own family."""

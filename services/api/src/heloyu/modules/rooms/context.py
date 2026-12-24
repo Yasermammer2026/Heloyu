@@ -76,7 +76,7 @@ async def shared_contexts(
         .where(UserLanguage.user_id.in_(counted))
     ):
         if role == "spoken":
-            spoken[user_id].add(Lang(language_id, parent_id))
+            spoken[user_id].add(Lang(language_id, parent_id, level))
         elif is_active:
             targets[user_id] = (Lang(language_id, parent_id), code, level)
     practice = {

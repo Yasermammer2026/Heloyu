@@ -71,8 +71,17 @@ export function FindingScreen() {
 
   // A partner with no place left (no break, or the cap, CIR-10): say so calmly and offer no search.
   const noPlace = format === 'partner' && !looking && !paused && state?.room_for_another === false;
+  const needsLanguage =
+    format === 'partner' &&
+    !looking &&
+    !paused &&
+    onboarding.data &&
+    !Object.values(onboarding.data.languages.spoken_levels ?? {}).some((level) =>
+      ['native', 'c1', 'c2'].includes(level),
+    );
   let status = t('people.finding.idle');
   if (noPlace) status = state.at_cap ? t('people.finding.atCap') : t('people.finding.hasPartner');
+  else if (needsLanguage) status = t('onboarding.languages.tryCircle');
   else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');
   else if (looking && state.nobody_fits) status = t('people.finding.nobody');
@@ -83,7 +92,13 @@ export function FindingScreen() {
       testID="finding-screen"
       footer={
         <View style={styles.footer}>
-          {noPlace ? null : !looking && !paused ? (
+          {noPlace ? null : needsLanguage ? (
+            <Button
+              label={t('people.finding.startCircle')}
+              onPress={() => setFormat('circle')}
+              testID="finding-try-circle"
+            />
+          ) : !looking && !paused ? (
             <Button
               label={format === 'circle' ? t('people.finding.startCircle') : t('people.finding.startPartner')}
               variant="you"
