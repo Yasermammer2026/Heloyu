@@ -6,6 +6,12 @@ Branch `phase-4`, pull request #1 (draft). Every criterion and its evidence is i
 
 ## v1.3 verification
 
+[GitHub CI](https://github.com/Yasermammer2026/Heloyu/actions/runs/51633912487) passed on the final code commit f38754b.
+The single local release-gate attempt passed formatting and stopped at the prohibited database reset
+before backend coverage. The gate did not pass. Both final notice flows and Arabic approval passed on
+the emulator. The [review folder](https://github.com/Yasermammer2026/Heloyu/tree/phase-4-screenshots/phase-4-review)
+contains 11 pairs of English and Arabic screenshots. Open index.html locally alongside the images.
+
 See [decision 0014](decisions/0014-required-ai-notice.md) for the current introduction rule.
 The previous gate results below predate these changes. The current local check stopped at formatting
 on the untracked prompt inputs. Formatting passed separately with the inputs outside the project.

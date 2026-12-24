@@ -757,3 +757,11 @@ hit a driver connection timeout. The earlier Arabic approval flow had passed.
 The sensitive information reminder pushed the first chip under the footer at the default size.
 Shortened both reminders while preserving the explicit examples. All six affected steps passed
 fresh, including 566 mobile tests. The final screenshots belong on the separate orphan branch only.
+
+## Final verification for the v1.3 changes
+
+- All four GitHub checks passed on f38754b in [run 51633912487](https://github.com/Yasermammer2026/Heloyu/actions/runs/51633912487).
+- The Arabic draft, edit and approval retry passed. Both final notice and question checks passed with the first example visible. The English check also confirmed that a short reply can be kept as written.
+- [Device review](https://github.com/Yasermammer2026/Heloyu/tree/phase-4-screenshots/phase-4-review) contains 22 reviewed captures and a paired index. The orphan commit c47087c has no parent.
+- Ran make release-gate once with a local guard that refuses the reset prerequisite. Formatting passed. Backend coverage stopped at that guard with exit 2. Later release stages did not run. No local database reset, real OpenAI evaluation or CIR-11 implementation.
+- Open work includes automatic translation refresh after edits, review of the proposed bank, complete content quality checks, and approval of the legal points in the report. Keep production matching disabled.
