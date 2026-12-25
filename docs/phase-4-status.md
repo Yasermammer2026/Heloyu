@@ -813,3 +813,16 @@ Yasser approved all 24 bilingual pairs on 25 December 2026 with one Arabic chang
 “متى تشعر بالراحة في الحديث؟”. Each goal has eight alternatives. A stable per-account
 starting point varies the bank across people without sending an identifier to the provider.
 The local prefetch fallback uses the first approved item for each goal.
+
+### One agreement, 25 December 2026
+
+The promise now records adult confirmation, rules and introductions-2 together. Questions
+resume after acceptance. Completion checks all six final answers before activation. Spark
+is absent from the promise and settings, with the independent API and records preserved.
+The restart screen uses the same details and a back arrow. See decision 0014.
+
+Fresh make check passed with 1,028 backend and 568 mobile tests. All 22 Playwright tests
+passed. Maestro passed onboarding, bilingual stop and restart, questions and the bilingual
+onboarding screenshots. Reviewed promise, Details, restart and first-question captures.
+During testing, fixed two time-sensitive fixtures by tracking live requests by ID and
+allowing zero-delay test accounts to respond immediately. No real OpenAI evaluation.
