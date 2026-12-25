@@ -307,7 +307,7 @@ describe('a partner break (CIR-10)', () => {
     expect(screen.getByTestId('home-partner-row-break-room-1')).toBeOnTheScreen();
   });
 
-  test('at the cap: up to five partners, a calm line, and no search', async () => {
+  test('at the cap: retain every partnership, a calm line, and no search', async () => {
     mocked.matching.mockResolvedValue(
       matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: true }]),
     );
@@ -324,7 +324,7 @@ describe('a partner break (CIR-10)', () => {
     expect(await screen.findByTestId('home-at-cap')).toHaveTextContent(
       'You have as many partners as Heloyu allows for now.',
     );
-    expect(screen.getAllByTestId(/^home-partner-row-break-/)).toHaveLength(4); // five, one of them the hero
+    expect(screen.getAllByTestId(/^home-partner-row-break-/)).toHaveLength(5); // all six, one of them the hero
     expect(screen.queryByTestId('home-format-partner')).toBeNull();
   });
 
@@ -340,4 +340,26 @@ describe('a partner break (CIR-10)', () => {
     await show();
     expect(await screen.findByTestId('home-partner-row-break-room-1')).toHaveTextContent(/في استراحة/);
   });
+});
+
+test.each([2, 5, 8])('all %i partners get equal cards and a server limit', async (count) => {
+  mocked.matching.mockResolvedValue(
+    matching([{ chosen: true, state: 'matched', room_for_another: false }], {
+      partner_limit: count,
+      partner_cap: count + 2,
+    }),
+  );
+  mocked.rooms.mockResolvedValue(
+    Array.from({ length: count }, (_, i) =>
+      roomItem({ id: 'partner' + i, others: [person({ display_name: 'أميرة الطويلة جدًا ' + i })] }),
+    ),
+  );
+  await show();
+  expect(await screen.findByTestId('home-partners')).toHaveTextContent('Your partners');
+  expect(screen.getAllByTestId(/^partner-card-/)).toHaveLength(count);
+  expect(screen.queryByTestId('home-hero-partner')).toBeNull();
+  expect(screen.getByTestId('home-limit')).toHaveTextContent(
+    'You can have ' + count + ' active partners. Take a break or end a partnership to meet someone new.',
+  );
+  expect(screen.queryByTestId('home-format-partner')).toBeNull();
 });

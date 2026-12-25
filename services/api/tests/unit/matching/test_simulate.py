@@ -78,3 +78,10 @@ def test_circle_trial_counts_people_once_and_reports_wait() -> None:
         assert mean >= 0
         assert 0 <= waited <= total
         assert 0 <= backup <= total if exchange else backup == 0
+
+
+def test_uneven_supply_prefers_a_first_partner() -> None:
+    from heloyu.modules.matching.simulate import uneven_partners
+
+    assert uneven_partners(1) == (20, 10, 0, 190)
+    assert uneven_partners(5) == (60, 50, 100 / 60, 150)

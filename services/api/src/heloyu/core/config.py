@@ -115,8 +115,8 @@ class Settings(BaseSettings):
     introduction_expiries_before_pause: int = Field(default=2, ge=1, le=10)
     # Partner break (CIR-10): the normal limit counts partnerships where neither person is on a break;
     # the cap counts every partnership plus an open partner introduction. Proposed, configurable.
-    partner_limit: int = Field(default=1, ge=1, le=5, description="Active partners (none on a break).")
-    partner_cap: int = Field(default=5, ge=1, le=10, description="All partners, on a break or not.")
+    partner_limit: int = Field(default=5, ge=1, description="Active partners (none on a break).")
+    partner_cap: int = Field(default=7, ge=1, description="All partners, on a break or not.")
 
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod

@@ -10,6 +10,7 @@ import { isolated, nameOf, useHello, useMatching, useRooms } from '@/features/in
 import { useOnboarding } from '@/features/onboarding';
 import { useMyProfile, useSettings } from '@/features/profile';
 import { useQuestions } from '@/features/questions';
+import { languageLabel } from '@/lib/language-label';
 import { devToolsEnabled } from '@/lib/dev-tools';
 import {
   Button,
@@ -40,7 +41,7 @@ type Hero =
 /**
  * People, the home screen (V3 pp. 12–13, brief 5.3.8): "Hi Lina" and one large hero card for the most
  * important thing now (a waiting introduction, else your partner, else your circle, else looking, else
- * a partner on a break, else "Meet someone"). Everything else sits smaller and quieter below: up to five
+ * a partner on a break, else "Meet someone"). Everything else sits smaller and quieter below: all
  * partners, active ones first and the ones on a break quieter (CIR-10).
  */
 export function HomeScreen() {
@@ -64,9 +65,12 @@ export function HomeScreen() {
   }
   const name = profile.data?.display_name ?? null;
   const formats = matching.data?.formats ?? [];
-  const partnerRooms = (rooms.data ?? []).filter((room) => room.kind === 'partner').slice(0, 5);
+  const partnerRooms = (rooms.data ?? [])
+    .filter((room) => room.kind === 'partner')
+    .sort((a, b) => Number(isResting(a)) - Number(isResting(b)));
   const circleRoom = rooms.data?.find((room) => room.kind === 'circle');
   const hero = pickHero(matching.data, partnerRooms, circleRoom, questions.data?.ready_for_matching ?? true);
+  const group = partnerRooms.filter((r) => !isResting(r)).length >= 2;
   const partnerState = formats.find((state) => state.format === 'partner');
   const membership = campus.data && campusActive(campus.data) ? campus.data.membership : null;
   const paused = settings.data?.matching_paused ?? false;
@@ -93,16 +97,37 @@ export function HomeScreen() {
 
       {matching.isPending || rooms.isPending ? (
         <Skeleton height={320} radius={radius.lg} testID="home-hero-loading" />
-      ) : (
+      ) : group && hero.kind === 'partner' ? null : (
         <HeroCard hero={hero} myName={name ?? ''} />
       )}
 
       <View style={styles.quiet}>
+        {group ? (
+          <Text variant="headline" accessibilityRole="header" testID="home-partners">
+            {t('people.finding.group')}
+          </Text>
+        ) : null}
         {partnerRooms
-          .filter((room) => !(hero.kind === 'partner' && hero.room.id === room.id))
+          .filter((room) => group || !(hero.kind === 'partner' && hero.room.id === room.id))
           .map((room) => {
             const name = isolated(nameOf(room.others[0] ?? { display_name: null }, ''));
             const resting = isResting(room);
+            const other = room.others[0];
+            const code = room.context.members.find((m) => m.user_id === other?.user_id)?.learning?.code;
+            const detail = code ? languageLabel({ code, name: code }, t) : undefined;
+            if (group)
+              return (
+                <Row
+                  key={room.id}
+                  icon={MessageCircle}
+                  avatar={other?.display_name ?? '·'}
+                  title={resting ? t('people.home.alsoPartnerBreak', { name }) : name}
+                  detail={detail}
+                  quiet={resting}
+                  onPress={() => router.push(`/room/${room.id}`)}
+                  testID={'partner-card-' + room.id}
+                />
+              );
             return (
               <Row
                 key={room.id}
@@ -142,6 +167,14 @@ export function HomeScreen() {
             onPress={() => router.push('/profile')}
             testID="home-campus"
           />
+        ) : null}
+        {matching.data &&
+        partnerState?.state === 'matched' &&
+        !partnerState.room_for_another &&
+        !partnerState.at_cap ? (
+          <Text variant="note" tone="muted" testID="home-limit">
+            {t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit })}
+          </Text>
         ) : null}
         {partnerState?.at_cap ? (
           <Text variant="note" tone="muted" testID="home-at-cap">
@@ -369,6 +402,7 @@ function FormatRow({ state, hero }: { state: FormatState; hero: Hero }) {
 }
 
 function Row({
+  avatar,
   icon: Icon,
   title,
   detail,
@@ -376,6 +410,7 @@ function Row({
   onPress,
   testID,
 }: {
+  avatar?: string;
   icon: IconComponent;
   title: string;
   detail?: string;
@@ -390,8 +425,12 @@ function Row({
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Icon color={color.textMuted} size={size.icon} />
+      style={({ pressed }) => [styles.row, avatar ? styles.compact : null, pressed && styles.pressed]}>
+      {avatar ? (
+        <PersonBubble name={avatar} tone={quiet ? 'you' : 'partner'} decorative size={size.touchTarget} />
+      ) : (
+        <Icon color={color.textMuted} size={size.icon} />
+      )}
       <View style={styles.flex}>
         <Text variant={quiet ? 'body' : 'bodyStrong'} tone={quiet ? 'muted' : 'default'}>
           {title}
@@ -426,6 +465,7 @@ const styles = StyleSheet.create({
   },
   art: { minHeight: 200, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   quiet: { gap: space.xs, marginTop: space.md },
+  compact: { backgroundColor: color.surface, borderRadius: radius.md, paddingHorizontal: space.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

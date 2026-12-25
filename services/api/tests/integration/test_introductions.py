@@ -1708,3 +1708,35 @@ async def test_edit_during_partner_offer(
     )
     assert updated.status_code == 200
     assert (await answer(api, b, iid, "accept")).json()["room_id"]
+
+
+async def test_partner_sweep_reaches_a_pair_behind_two_hundred_unsuitable_requests(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    from heloyu.modules.accounts.models import User
+
+    first = await matchable(api)
+    second = await matchable(api, learns="en", speaks=("ar",))
+    await wait(api, first)
+    await wait(api, second)
+    await only_these_wait(sessions, first, second)
+    async with sessions() as db:
+        language = await db.scalar(select(MatchRequest.language_id).where(MatchRequest.user_id == uid(first)))
+        seekers = [User(auth_subject=uuid.uuid4(), status="pending_eligibility") for _ in range(200)]
+        db.add_all(seekers)
+        await db.flush()
+        db.add_all(
+            [
+                MatchRequest(
+                    user_id=u.id,
+                    format="partner",
+                    language_id=language,
+                    waiting_since=utcnow() - timedelta(days=1),
+                )
+                for u in seekers
+            ]
+        )
+        await db.commit()
+    assert await service.run(sessions, redis, test_settings) == 0
+    assert await service.run(sessions, redis, test_settings) == 1
+    assert (await state(api, first))["introduction"]["id"] == (await state(api, second))["introduction"]["id"]

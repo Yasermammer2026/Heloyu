@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Sheet, Text } from '@/ui';
 
 export type TakeBreakSheetProps = {
+  name: string;
   visible: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -19,14 +20,14 @@ export type TakeBreakSheetProps = {
  * to the existing pause. One button starts it, one cancels. Nothing here speaks about the partner meeting
  * anyone (owner's decision).
  */
-export function TakeBreakSheet({ visible, onClose, onConfirm, pending, failed }: TakeBreakSheetProps) {
+export function TakeBreakSheet({ name, visible, onClose, onConfirm, pending, failed }: TakeBreakSheetProps) {
   const { t } = useTranslation();
   const router = useRouter();
   return (
     <Sheet visible={visible} onClose={onClose} title={t('people.takeBreak.title')} testID="take-break">
       <View style={styles.lines}>
         <Text>{t('people.takeBreak.stays')}</Text>
-        <Text>{t('people.takeBreak.seen')}</Text>
+        <Text>{t('people.takeBreak.seen', { name })}</Text>
         <Text>{t('people.takeBreak.meanwhile')}</Text>
         <Text tone="muted">{t('people.takeBreak.whenever')}</Text>
       </View>

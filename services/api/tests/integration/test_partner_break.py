@@ -6,7 +6,7 @@ break, idempotently, in a partner room only; outsiders and former members get 40
 introduced and matched, only after asking. A new partner needs fewer active partnerships than the limit (1)
 and fewer partnerships in total than the cap (5), counted again under locks at the offer and the final yes.
 Ending a break always works and nobody loses a partnership; someone back at the limit has their waiting
-request closed while an open introduction stays valid. `holds_place` is recomputed for everyone affected
+request closed while an open introduction stays valid. Activity is recomputed for everyone affected
 on every change. With several partnerships, ending or leaving one closes only that room. Block, deletion
 and restriction work as before and clear the break; pause, mute and Close are untouched. Nothing tells one
 partner about the other's other partners.
@@ -50,6 +50,12 @@ pytestmark = [
 ]
 
 Person = dict[str, Any]
+
+
+@pytest.fixture(autouse=True)
+def original_limits(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(test_settings, "partner_limit", 1)
+    monkeypatch.setattr(test_settings, "partner_cap", 5)
 
 
 @pytest.fixture
@@ -107,14 +113,11 @@ async def read_room(api: AsyncClient, who: Person, room_id: uuid.UUID) -> dict[s
 
 
 async def places(engine: AsyncEngine, who: Person) -> dict[uuid.UUID, bool]:
-    """Which of this person's current partnerships hold their place."""
+    """Active partnerships, counting a break by either member."""
+    from heloyu.modules.introductions.partners import partnerships
+
     async with AsyncSession(engine) as db:
-        rows = await db.execute(
-            select(RoomMember.room_id, RoomMember.holds_place).where(
-                RoomMember.user_id == uid(who), RoomMember.kind == "partner", RoomMember.left_at.is_(None)
-            )
-        )
-        return {room_id: bool(held) for room_id, held in rows.all()}
+        return {r.room_id: not r.on_break for r in (await partnerships(db, [uid(who)]))[uid(who)]}
 
 
 async def open_rooms(engine: AsyncEngine, who: Person) -> set[uuid.UUID]:
@@ -235,11 +238,15 @@ async def test_without_a_break_a_second_partner_is_refused(
         await db.commit()
     async with sessions() as db:
         assert await service.offer(db, redis, test_settings, uid(sara), uid(maya)) is None
-    async with AsyncSession(engine) as db:  # and the database refuses a second place-holding partnership
-        other = Room(kind="partner", language_id=language_id, capacity=2)
+    async with AsyncSession(engine) as db:  # the unique index now protects circles only
+        other = Room(kind="circle", language_id=language_id, capacity=3)
+        first = Room(kind="circle", language_id=language_id, capacity=3)
+        db.add(first)
         db.add(other)
         await db.flush()
-        db.add(RoomMember(room_id=other.id, user_id=uid(sara), kind="partner", holds_place=True))
+        db.add(RoomMember(room_id=first.id, user_id=uid(sara), kind="circle"))
+        await db.flush()
+        db.add(RoomMember(room_id=other.id, user_id=uid(sara), kind="circle"))
         with pytest.raises(IntegrityError):
             await db.flush()
     assert await open_rooms(engine, sara) == {room_id}
@@ -392,7 +399,7 @@ async def test_a_higher_limit_in_settings_is_honoured_at_the_offer_and_at_the_fi
         await db.commit()
     assert done.state == "accepted"
     assert len(await open_rooms(engine, sara)) == 2
-    assert sum((await places(engine, sara)).values()) == 1  # the database guard still holds one place
+    assert sum((await places(engine, sara)).values()) == 2
 
 
 async def test_a_second_introduction_never_opens_so_two_final_yeses_cannot_race_to_the_cap(
@@ -473,7 +480,7 @@ async def test_the_place_moves_with_every_change(
     assert await places(engine, omar) == {with_omar: False}
 
     assert (await take_break(api, sara, with_omar, on=False)).status_code == 204  # back with Omar
-    assert await places(engine, sara) == {with_omar: False, with_maya: True}  # Maya filled it first
+    assert await places(engine, sara) == {with_omar: True, with_maya: True}
     assert await places(engine, omar) == {with_omar: True}  # but it holds Omar's
     assert (await state(api, sara))["room_for_another"] is False  # two active partners: over the limit
 
@@ -533,7 +540,7 @@ async def test_several_breaks_ending_together_keep_every_partnership_and_close_t
 
     await asyncio.gather(back(with_omar), back(with_maya))
     assert await open_rooms(engine, sara) == {with_omar, with_maya}  # nobody lost a partnership
-    assert sum((await places(engine, sara)).values()) == 1
+    assert sum((await places(engine, sara)).values()) == 2
     assert await search_state(engine, search_id) == "cancelled"  # no search that can't succeed
     found = await state(api, sara)
     assert (found["state"], found["room_for_another"]) == ("matched", False)
@@ -575,7 +582,7 @@ async def test_a_break_ends_while_an_introduction_is_open_and_it_still_becomes_a
     assert final.json()["state"] == "accepted", final.text  # Maya isn't let down
     with_maya = uuid.UUID(final.json()["room_id"])
     assert await open_rooms(engine, sara) == {with_omar, with_maya}
-    assert sum((await places(engine, sara)).values()) == 1
+    assert sum((await places(engine, sara)).values()) == 2
     assert (await places(engine, maya)) == {with_maya: True}
 
 
@@ -640,8 +647,8 @@ async def test_both_with_other_partners_ending_their_breaks_at_once(
             await db.commit()
 
     await asyncio.wait_for(asyncio.gather(back(sara), back(omar)), timeout=30)
-    assert await places(engine, sara) == {together: False, with_maya: True}
-    assert await places(engine, omar) == {together: False, with_lina: True}
+    assert await places(engine, sara) == {together: True, with_maya: True}
+    assert await places(engine, omar) == {together: True, with_lina: True}
     room = await read_room(api, sara, together)
     assert (room["on_break"], room["partner_on_break"]) == (False, False)
     for who in (sara, omar):
@@ -784,7 +791,7 @@ async def test_a_block_during_a_break_ends_it_and_gives_the_place_back(
     assert (await take_break(api, sara, with_omar)).status_code == 204
     with_maya = await befriend(api, sessions, redis, test_settings, sara, maya)
     assert (await take_break(api, sara, with_omar, on=False)).status_code == 204
-    assert await places(engine, sara) == {with_omar: False, with_maya: True}
+    assert await places(engine, sara) == {with_omar: True, with_maya: True}
 
     blocked = await api.post("/v1/blocks", json={"user_id": str(uid(maya))}, headers=bearer(sara))
     assert blocked.status_code == 204
@@ -934,3 +941,32 @@ async def test_no_response_tells_a_partner_about_the_others_other_partners(
         "joined_at",
         "context",
     }
+
+
+async def test_five_partners_then_breaks_and_lowering_limit(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    test_settings.partner_limit = 5
+    test_settings.partner_cap = 7
+    me = await sara_like(api)
+    others = [await her_kind(api) for _ in range(7)]
+    rooms = []
+    for person in others[:5]:
+        rooms.append(await befriend(api, sessions, redis, test_settings, me, person))
+        assert not (await state(api, me))["introduction"]
+    assert (await ask(api, me)).json()["error"]["code"] == "partner_active"
+    for index in range(2):
+        assert (await take_break(api, me, rooms[index])).status_code == 204
+        rooms.append(await befriend(api, sessions, redis, test_settings, me, others[index + 5]))
+    assert (await ask(api, me)).json()["error"]["code"] == "partners_full"
+    assert (await take_break(api, me, rooms[0], False)).status_code == 204
+    test_settings.partner_limit = 3
+    matching = (await api.get("/v1/me/matching", headers=bearer(me))).json()
+    assert matching["partner_limit"] == 3
+    assert matching["partner_cap"] == 7
+    assert await open_rooms(engine, me) == set(rooms)
+    assert (await ask(api, me)).status_code == 409

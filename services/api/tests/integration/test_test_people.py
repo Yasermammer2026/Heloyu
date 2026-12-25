@@ -277,6 +277,7 @@ async def test_nothing_of_it_works_in_production_even_if_the_rows_exist(
 
 # --- removing ---------------------------------------------------------------------------------------------
 async def test_removal_takes_only_them_and_what_exists_because_of_them(
+    monkeypatch: pytest.MonkeyPatch,
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -309,6 +310,7 @@ async def test_removal_takes_only_them_and_what_exists_because_of_them(
         )
         partner_id, shared_id = partner.id, shared.id
         await db.commit()
+    monkeypatch.setattr(test_settings, "partner_limit", 1)
     # The owner has a partner (no break), so asking for another is refused (CIR-10); the pass below
     # still runs with the test people waiting, as before.
     refused = await api.post("/v1/me/matching/partner/start", headers=bearer(owner))

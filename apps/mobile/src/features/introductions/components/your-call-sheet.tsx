@@ -40,6 +40,7 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
   const others: Person[] = room.members
     .filter((member) => !member.me)
     .map((member) => ({ user_id: member.person.user_id, display_name: member.person.display_name ?? '' }));
+  const partnerName = '\u2068' + (others[0]?.display_name ?? '') + '\u2069';
   const partner = room.kind === 'partner';
 
   function about(action: 'report' | 'block') {
@@ -88,7 +89,7 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
                 key: 'take-break',
                 icon: Coffee,
                 label: t('people.yourCall.takeBreak'),
-                body: t('people.yourCall.takeBreakBody'),
+                body: t('people.yourCall.takeBreakBody', { name: partnerName }),
                 onPress: () => {
                   setBreak.reset(); // a new attempt starts clean: no error left from the last one
                   setBreakSheet(true);
@@ -172,6 +173,7 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
         ))}
       </Sheet>
       <TakeBreakSheet
+        name={partnerName}
         visible={visible && breakSheet}
         onClose={() => {
           setBreakSheet(false);

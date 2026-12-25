@@ -16,6 +16,7 @@ import { HowWeMatchScreen, QuestionsScreen, prepareOwnerPage, QUESTIONS_KEY } fr
 jest.mock('@/lib/api', () => ({
   api: {
     completeOnboarding: jest.fn(),
+    matching: jest.fn(),
     questions: jest.fn(),
     profilePage: jest.fn(),
     prepareQuestion: jest.fn(),
@@ -108,6 +109,13 @@ beforeEach(async () => {
     removed: none,
   });
   // A tiny stand-in for the API: it remembers what was saved, like the real server.
+  mocked.matching.mockResolvedValue({
+    partner_limit: 3,
+    partner_cap: 4,
+    available: true,
+    ready: true,
+    formats: [],
+  });
   mocked.questions.mockImplementation(async () => questions(server, ready));
   mocked.saveAnswer.mockImplementation(async (code, body) => {
     const saved = answer(code, {
@@ -362,6 +370,9 @@ describe('How we match you', () => {
   test('a readable summary only the person sees; tap a line to change it', async () => {
     serve(ALL, true);
     await show(<HowWeMatchScreen />);
+    expect(await screen.findByTestId('how-partner-limit')).toHaveTextContent(
+      'You can have up to 3 active partners, one new introduction at a time.',
+    );
     expect(await screen.findByText('Only you see this.')).toBeOnTheScreen();
     expect(screen.getByTestId('how-line-about_you')).toHaveTextContent(
       /You describe yourself as.*Quiet at first/,

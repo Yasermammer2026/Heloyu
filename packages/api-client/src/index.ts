@@ -343,6 +343,8 @@ export const formatStateSchema = z.object({
 });
 export type FormatState = z.infer<typeof formatStateSchema>;
 export const matchingSchema = z.object({
+  partner_limit: z.number().int().positive(),
+  partner_cap: z.number().int().positive(),
   available: z.boolean(),
   ready: z.boolean(),
   formats: z.array(formatStateSchema),

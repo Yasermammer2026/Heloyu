@@ -80,7 +80,7 @@ OWNED: tuple[Owned, ...] = (
     Owned(MatchRequest, "user_id"),
     Owned(IntroductionParticipant, "user_id", exclude=frozenset({"notify_after"})),
     # Their own break (CIR-10) is theirs; whose partner place a room holds is internal bookkeeping.
-    Owned(RoomMember, "user_id", exclude=frozenset({"holds_place"})),
+    Owned(RoomMember, "user_id"),
     Owned(CloseGrant, "owner_id"),
     Owned(Block, "blocker_id"),
     Owned(Appeal, "user_id", exclude=frozenset({"decided_by"})),

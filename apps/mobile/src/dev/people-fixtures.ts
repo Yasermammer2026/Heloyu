@@ -44,6 +44,8 @@ export function matching(formats: Partial<FormatState>[] = [], overrides: Partia
   const partner = formats.find((f) => (f.format ?? 'partner') === 'partner');
   const circle = formats.find((f) => f.format === 'circle');
   return {
+    partner_limit: 1,
+    partner_cap: 3,
     available: true,
     ready: true,
     formats: [formatState({ ...partner, format: 'partner' }), formatState({ ...circle, format: 'circle' })],

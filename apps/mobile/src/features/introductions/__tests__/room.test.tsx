@@ -50,7 +50,13 @@ beforeEach(async () => {
   await startSession(session());
   mocked.room.mockResolvedValue(room());
   mocked.rooms.mockResolvedValue([]);
-  mocked.matching.mockResolvedValue({ available: true, ready: true, formats: [] });
+  mocked.matching.mockResolvedValue({
+    partner_limit: 1,
+    partner_cap: 3,
+    available: true,
+    ready: true,
+    formats: [],
+  });
   mocked.myProfile.mockResolvedValue({ display_name: 'Lina' } as never);
   mockParams.current = { id: 'room-1' };
 });

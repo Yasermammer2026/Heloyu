@@ -13962,6 +13962,14 @@
       },
       "MatchingOut": {
         "properties": {
+          "partner_limit": {
+            "type": "integer",
+            "title": "Partner Limit"
+          },
+          "partner_cap": {
+            "type": "integer",
+            "title": "Partner Cap"
+          },
           "available": {
             "type": "boolean",
             "title": "Available",
@@ -13981,7 +13989,7 @@
           }
         },
         "type": "object",
-        "required": ["available", "ready", "formats"],
+        "required": ["partner_limit", "partner_cap", "available", "ready", "formats"],
         "title": "MatchingOut"
       },
       "MatchingOverviewOut": {

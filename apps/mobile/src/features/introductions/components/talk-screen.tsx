@@ -18,7 +18,7 @@ import {
 import { ChevronRight, VolumeX } from '@/ui/icons';
 import { ConversationArt } from '@/ui/illustrations';
 
-import { useRooms } from '../data';
+import { useMatching, useRooms } from '../data';
 import { isolated, nameOf } from '../people';
 
 /** Talk (brief 5.3.11): the real rooms as large, easy rows with people's bubbles. Partners come first, the
@@ -27,6 +27,8 @@ export function TalkScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const rooms = useRooms();
+  const matching = useMatching();
+  const partner = matching.data?.formats.find((f) => f.format === 'partner');
   const navSpace = useNavBarSpace();
 
   let body;
@@ -72,6 +74,22 @@ export function TalkScreen() {
         {t('people.talk.title')}
       </Text>
       {body}
+      {partner?.state === 'matched' && !partner.introduction && matching.data ? (
+        partner.room_for_another ? (
+          <Button
+            testID="talk-meet-new"
+            variant="ghost"
+            label={t('people.home.meetNewPartner')}
+            onPress={() => router.push('/finding?format=partner')}
+          />
+        ) : (
+          <Text tone="muted">
+            {partner.at_cap
+              ? t('people.home.atCap')
+              : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit })}
+          </Text>
+        )
+      ) : null}
       <View style={{ height: navSpace }} />
     </Screen>
   );

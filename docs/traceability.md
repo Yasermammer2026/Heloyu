@@ -65,3 +65,5 @@ the onboarding and questions screens, and the independent Spark settings API. Se
 test_profile_settings, the API client contract, mobile route and screen tests and the onboarding,
 questions and bilingual ai-notice restart flows. The approved bank is checked word for word by
 test_smart and against the isolated API in test_questions.
+
+- MAT-10 and CIR-10 — server settings, partner locks, ranking before cutoff, two-pass queue regression, migration 0020, Home, Talk and Finding. See test_partner_places, test_partner_break, test_introductions and people-second-partner.

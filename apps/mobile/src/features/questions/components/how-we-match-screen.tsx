@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useMatching } from '@/features/introductions/data';
 import { AiSuggestions } from '@/features/ai-profile';
 import { BidiText, Button, IconButton, Screen, ScreenState, Text } from '@/ui';
 import { ChevronLeft, EyeOff, Pencil, Trash } from '@/ui/icons';
@@ -32,6 +33,7 @@ export function HowWeMatchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const state = useQuestions();
+  const matching = useMatching();
   const remove = useRemoveAnswer();
   const restore = useSaveAnswer();
   const [removed, setRemoved] = useState<Removed | null>(null);
@@ -82,6 +84,11 @@ export function HowWeMatchScreen() {
       <Text variant="display" accessibilityRole="header">
         {t('questions.how.title')}
       </Text>
+      {matching.data ? (
+        <Text testID="how-partner-limit">
+          {t('people.finding.limit', { count: matching.data.partner_limit })}
+        </Text>
+      ) : null}
       <View style={styles.private} testID="how-only-you">
         <EyeOff color={color.text} size={18} />
         <Text variant="label">{t('questions.how.onlyYou')}</Text>

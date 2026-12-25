@@ -69,3 +69,14 @@ Match rate by group (fairness):
 | women_only       | 76/139 (55%)              | 65/139 (47%)      | 65/139 (47%)   | 65/139 (47%)   |
 
 People with nobody eligible at all, by the filter that stopped most pairs: language 100.
+
+## MAT-10 — uneven supply
+
+The deterministic uneven_partners trial uses 200 and 10 mutually suitable people, everyone ready on day zero, one request per eligible person per day, first partners preferred and all offers accepted. It models supply over 21 days without blocks, departures or breaks.
+
+| Active limit | People with partners | Pairs | Mean per person across all 210 | Mean days to first among matched | Still waiting at 21 days |
+| ------------ | -------------------- | ----- | ------------------------------ | -------------------------------- | ------------------------ |
+| 1            | 20                   | 10    | 0.095                          | 0                                | 190                      |
+| 5            | 60                   | 50    | 0.476                          | 1.67                             | 150                      |
+
+The ten people on the scarce side each have one or five partners respectively. Everyone matched on the larger side has one. This is an upper bound under ideal acceptance.

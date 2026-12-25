@@ -846,3 +846,9 @@ and Maestro and compare uneven supply at limits one and five in the simulator.
 ## CIR-11 on 25 December
 
 Exchange and day-six regressions reproduced first. Added exchange-first grouping, rechecks, member-only bilingual room context, same-language eligibility and persistent backup choice. The guarded isolated database completed 0019 down and up. The two partner-break fixtures passed individually after updating the backup window and checking the new privacy fields. make test-changed passed. The first check passed backend, mobile and live contract tests but found a missing Maestro flow mapping. See the report for the seed 42 simulation.
+
+## MAT-10 on 25 December
+
+CIR-11 passed fresh make check (1,034 backend and 573 mobile), both circle flows, and 22 Playwright tests. The opt-in admin screenshot test did not run. The Arabic room and English backup captures were reviewed.
+
+Applied the v1.5 delta on top of the promise changes. The owner confirmed one partner introduction at a time, explicit requests and mutual agreement. Tests first reproduced starvation past 200, candidate priority missing and configuration rejecting eight. Migration 0020 passed down and up on the isolated stack. Initial partner check passed with 1,042 backend and 578 mobile tests. Partner and both break flows passed. The second partner flow exposed an incorrect navigation selector and stale Home rooms when the second yes arrived by polling. The corresponding cache test failed before the fix.

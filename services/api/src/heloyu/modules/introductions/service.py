@@ -2,9 +2,8 @@
 
 One state machine (`TRANSITIONS`) and one lock order for every write that touches more than one row:
 the introduction first, then match requests by user id ascending, then people (`partners.lock_people`),
-then rooms. Database constraints back every rule that a race could break: one open request per person and
-format, one open introduction per person and format, one partnership holding a person's partner place
-(CIR-10: partnerships on a break hold none; `partners.py`).
+then rooms. A unique index guards open requests and introductions per person and format.
+Partner capacity is counted from all current memberships under person locks.
 
 Every action is idempotent: answering twice, cancelling twice or asking twice changes nothing more.
 Expiry is decided by server time whenever an introduction is read or acted on, not only by the sweep.
@@ -194,7 +193,7 @@ async def _needs_place(session: AsyncSession, user_id: uuid.UUID, settings: Sett
     if reason == "partners_full":
         raise conflict("partners_full", "You have as many partners as Heloyu allows for now.")
     if reason == "partner_active":
-        raise conflict("partner_active", "You already have a partner.")
+        raise conflict("partner_active", "You have reached the active partner limit for now.")
 
 
 async def pause(session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str) -> MatchRequest | None:
@@ -342,15 +341,33 @@ async def run(
     now = now or utcnow()
     if not settings.matching_on:
         return 0
+    from redis.exceptions import RedisError
+
+    # Seekers without partners lead each traversal. The cursor is only a scheduling hint.
+    cursor = f"match:{RULES_VERSION}:partner:sweep"
+    try:
+        offset = int(await redis.get(cursor) or 0)
+    except (RedisError, ValueError):
+        offset = 0
     async with sessions() as session:
-        queue = list(
-            await session.scalars(
-                select(MatchRequest.user_id)
-                .where(MatchRequest.format == "partner", MatchRequest.state == "waiting")
-                .order_by(MatchRequest.waiting_since, MatchRequest.user_id)
-                .limit(limit)
-            )
+        partnered = select(RoomMember.user_id).where(
+            RoomMember.kind == "partner", RoomMember.left_at.is_(None)
         )
+        query = (
+            select(MatchRequest.user_id)
+            .where(MatchRequest.format == "partner", MatchRequest.state == "waiting")
+            .order_by(MatchRequest.user_id.in_(partnered), MatchRequest.waiting_since, MatchRequest.user_id)
+            .limit(limit + 1)
+        )
+        queue = list(await session.scalars(query.offset(offset)))
+        if not queue and offset:
+            offset = 0
+            queue = list(await session.scalars(query))
+        try:
+            await redis.set(cursor, offset + limit if len(queue) > limit else 0, ex=3600)
+        except RedisError:
+            logger.warning("Partner sweep cursor unavailable")
+        queue = queue[:limit]
     made = 0
     for user_id in queue:
         async with sessions() as session:
@@ -533,12 +550,11 @@ async def _complete(
     )
     session.add(room)
     await session.flush()
-    for user_id in ids:  # whose place it holds is worked out just below, against their other partnerships
-        session.add(RoomMember(room_id=room.id, user_id=user_id, kind=introduction.format, holds_place=False))
+    for user_id in ids:
+        session.add(RoomMember(room_id=room.id, user_id=user_id, kind=introduction.format))
     for request in requests:
         request.state, request.paused_reason, request.expiries_in_a_row = "matched", None, 0
     await session.flush()
-    await partners.recompute_places(session, ids)
     record(
         session,
         "introduction.accepted",
@@ -684,7 +700,6 @@ async def end_partnership(
     )
     await partners.lock_people(session, [user_id, *others])
     await close_room(session, membership.room_id, "ended", now)
-    await partners.recompute_places(session, [user_id, *others])
     for other in others:
         await exclude(session, user_id, other, "ended", None)
         await cache.forget(redis, other)
@@ -741,7 +756,6 @@ async def after_block(
     )
     for room_id in list(shared):
         await close_room(session, room_id, "blocked", now)
-    await partners.recompute_places(session, (blocker, blocked))
     await circles.leave_for_block(session, redis, blocker, blocked, now)
     await session.execute(
         update(CloseGrant)
@@ -806,7 +820,6 @@ async def on_deletion(session: AsyncSession, user_id: uuid.UUID, now: datetime |
                 .values(left_at=now, left_reason="deleted")
             )
     await session.flush()
-    await partners.recompute_places(session, affected)  # their partners' other partnerships may now hold it
 
 
 # --- e-mail -----------------------------------------------------------------------------------------
@@ -922,7 +935,13 @@ async def matching_out(
                 at_cap=format == "partner" and place_reason == "partners_full",
             )
         )
-    return MatchingOut(available=available, ready=ready, formats=formats)
+    return MatchingOut(
+        partner_limit=settings.partner_limit,
+        partner_cap=settings.partner_cap,
+        available=available,
+        ready=ready,
+        formats=formats,
+    )
 
 
 async def room_summaries(session: AsyncSession, user_id: uuid.UUID) -> dict[str, list[RoomSummaryOut]]:

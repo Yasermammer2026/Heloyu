@@ -195,6 +195,24 @@ async def load_people(
     for source in WAITING:
         waiting |= await source(session, ids)
 
+    from sqlalchemy.orm import aliased
+
+    from heloyu.modules.rooms.models import RoomMember
+
+    other = aliased(RoomMember)
+    partners: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for owner, peer in await session.execute(
+        select(RoomMember.user_id, other.user_id)
+        .join(other, RoomMember.room_id == other.room_id)
+        .where(
+            RoomMember.user_id.in_(ids),
+            RoomMember.kind == "partner",
+            RoomMember.left_at.is_(None),
+            other.left_at.is_(None),
+            other.user_id != RoomMember.user_id,
+        )
+    ):
+        partners[owner].add(peer)
     people: dict[uuid.UUID, Person] = {}
     for user_id in ids:
         if user_id not in targets or user_id not in preferences:
@@ -212,6 +230,7 @@ async def load_people(
             spoken=frozenset(spoken[user_id]),
             modes=frozenset(prefs.modes),
             formats=frozenset(prefs.formats),
+            partners=frozenset(partners[user_id]),
             free_formats=frozenset(prefs.formats) - full[user_id],
             comfortable_with=prefs.comfortable_with,
             gender=profile.gender if profile else None,

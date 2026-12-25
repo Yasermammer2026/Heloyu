@@ -81,7 +81,7 @@ describe('Your call', () => {
     const breakSheet = within(await screen.findByTestId('take-break'));
     for (const line of [
       'Your partnership and your room stay as they are.',
-      'Your partner will see that you’re taking a break.',
+      '\u2068Maya\u2069 will see that you’re taking a break.',
       'Meanwhile, you can ask to meet someone new.',
       'No reason and no end date. You’re back whenever you say so.',
       'To stop new introductions altogether, pause them in Settings.',
@@ -224,6 +224,7 @@ describe('Talk and Finding', () => {
       'talk-room-room-k',
       'talk-room-room-1',
       'talk-room-room-s',
+      'talk-meet-new',
     ]);
   });
 
@@ -249,7 +250,9 @@ describe('Talk and Finding', () => {
       matching([{ chosen: true, state: 'matched', room_for_another: false }]),
     );
     await show(<FindingScreen />);
-    expect(await screen.findByTestId('finding-status')).toHaveTextContent('You already have a partner.');
+    expect(await screen.findByTestId('finding-status')).toHaveTextContent(
+      'You can have 1 active partner. Take a break or end a partnership to meet someone new.',
+    );
     expect(screen.queryByTestId('finding-start')).toBeNull();
   });
 

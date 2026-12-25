@@ -76,7 +76,6 @@ async def set_break(
         subject_id=room_id,
     )
     await session.flush()
-    await partners.recompute_places(session, members)
     if not on_break:  # back at the limit or the cap: no search that cannot succeed (an open one stays)
         found = await partners.counts(session, members, open_introductions=False)
         # A request started while we waited for the people locks was committed before we got them

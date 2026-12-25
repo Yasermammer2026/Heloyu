@@ -307,3 +307,30 @@ def circle_trial(size: int, seed: int, exchange_first: bool, days: int = 21) -> 
                         waits.append(day - arrivals[member.id])
                         backups += int(exchange_first and not exchange)
     return len(waits), round(sum(waits) / max(1, len(waits)), 2), backups, sum(w >= 7 for w in waits)
+
+
+def uneven_partners(limit: int, days: int = 21) -> tuple[int, int, float, int]:
+    """Two compatible cohorts. Everyone still eligible asks once each day and accepts."""
+    left, right = range(200), range(200, 210)
+    held: dict[int, set[int]] = {i: set() for i in [*left, *right]}
+    waits = []
+    for day in range(days):
+        available = set(left)
+        for seeker in sorted(right, key=lambda i: (bool(held[i]), i)):
+            if len(held[seeker]) >= limit:
+                continue
+            candidates = [i for i in available if i not in held[seeker] and len(held[i]) < limit]
+            if not candidates:
+                continue
+            partner = min(candidates, key=lambda i: (bool(held[i]), i))
+            available.remove(partner)
+            for a, b in ((partner, seeker), (seeker, partner)):
+                if not held[a]:
+                    waits.append(day)
+                held[a].add(b)
+    return (
+        len(waits),
+        sum(len(held[i]) for i in right),
+        sum(waits) / max(1, len(waits)),
+        len(held) - len(waits),
+    )

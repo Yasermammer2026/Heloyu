@@ -6,7 +6,7 @@ weights stay unchanged. Bump VERSION whenever any number here changes: cached ra
 
 from dataclasses import dataclass
 
-VERSION = "rules-2026-12-f"
+VERSION = "rules-2026-12-g"
 
 
 @dataclass(frozen=True)

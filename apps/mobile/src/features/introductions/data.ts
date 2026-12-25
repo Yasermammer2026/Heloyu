@@ -78,9 +78,19 @@ export function useChooseFormat() {
 }
 
 export function useIntroduction(id: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: introductionKey(id),
-    queryFn: () => api.introduction(id),
+    queryFn: async () => {
+      const result = await api.introduction(id);
+      if (result.state === 'accepted' && result.room_id) {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: ROOMS_KEY }),
+          client.invalidateQueries({ queryKey: MATCHING_KEY }),
+        ]);
+      }
+      return result;
+    },
     // Waiting for the other person: look again, so "It's a yes" arrives without a pull.
     refetchInterval: (query) =>
       query.state.data?.state === 'offered' && query.state.data.my_response === 'accepted'

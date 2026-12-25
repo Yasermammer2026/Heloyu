@@ -1,19 +1,4 @@
-"""How many partners a person has, and whose partner place each partnership holds (CIR-10, ADR 0010).
-
-A partnership is *on a break* while either of its two people is on a break from it; otherwise it is
-*active*. A new partner introduction (offer and final yes) needs both:
-
-- fewer active partnerships than the normal limit (`partner_limit`, 1), and
-- fewer partnerships in total than the cap (`partner_cap`, 5): active ones, ones on a break, and an open
-  partner introduction.
-
-The final yes checks only the cap: the limit was checked at the offer, and an introduction that was open
-when a break ended stays valid (rule 5). Counts always come from the real rows, never from the flag.
-
-`room_members.holds_place` backs this in the database: a partial unique index allows one partnership per
-person to hold their place. `recompute_places` sets it for everyone affected by any change, so it never
-drifts: an active partnership that holds a person's place keeps it, otherwise their earliest active one
-gets it, and none of the others holds it.
+"""Current partnerships, including breaks, counted under ordered person locks.
 
 Locks, in one order everywhere: introduction, match requests (user id order), people (`lock_people`, key
 order), rooms. A person lock is a transaction advisory lock keyed by their id. It is not the `users` row,
@@ -24,7 +9,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from sqlalchemy import and_, exists, func, select, true, update
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.expression import Exists
@@ -50,7 +35,6 @@ async def lock_people(session: AsyncSession, ids: Collection[uuid.UUID]) -> None
 class Partnership:
     room_id: uuid.UUID
     on_break: bool
-    holds_place: bool = False
 
 
 @dataclass(frozen=True)
@@ -74,12 +58,12 @@ async def partnerships(
     """Each person's current partnerships, oldest first."""
     found: dict[uuid.UUID, list[Partnership]] = {user_id: [] for user_id in ids}
     rows = await session.execute(
-        select(RoomMember.user_id, RoomMember.room_id, _on_break().label("on_break"), RoomMember.holds_place)
+        select(RoomMember.user_id, RoomMember.room_id, _on_break().label("on_break"))
         .where(RoomMember.user_id.in_(ids), RoomMember.kind == "partner", RoomMember.left_at.is_(None))
         .order_by(RoomMember.user_id, RoomMember.joined_at, RoomMember.room_id)
     )
-    for user_id, room_id, on_break, holds in rows.all():
-        found[user_id].append(Partnership(room_id=room_id, on_break=bool(on_break), holds_place=holds))
+    for user_id, room_id, on_break in rows.all():
+        found[user_id].append(Partnership(room_id=room_id, on_break=bool(on_break)))
     return found
 
 
@@ -122,29 +106,3 @@ async def without_place(
         for user_id, found in (await counts(session, ids)).items()
         if (reason := no_place(found, settings)) is not None
     }
-
-
-async def recompute_places(session: AsyncSession, ids: Collection[uuid.UUID]) -> None:
-    """For each person: the active partnership that already holds their place keeps it (someone who
-    returns from a break after filling the place with someone new doesn't take it back); otherwise their
-    earliest active partnership gets it; every other one doesn't. Clears first and then sets, so the
-    unique index never sees two at once."""
-    held = await partnerships(session, ids)
-    for user_id in sorted(held):
-        active = [item for item in held[user_id] if not item.on_break]
-        keeper = next((item.room_id for item in active if item.holds_place), None) or next(
-            (item.room_id for item in active), None
-        )
-        mine = and_(RoomMember.user_id == user_id, RoomMember.kind == "partner", RoomMember.left_at.is_(None))
-        await session.execute(
-            update(RoomMember)
-            .where(mine, RoomMember.holds_place, RoomMember.room_id != keeper if keeper else true())
-            .values(holds_place=False)
-        )
-        if keeper is not None:
-            await session.execute(
-                update(RoomMember)
-                .where(mine, RoomMember.room_id == keeper, RoomMember.holds_place.is_(False))
-                .values(holds_place=True)
-            )
-    await session.flush()

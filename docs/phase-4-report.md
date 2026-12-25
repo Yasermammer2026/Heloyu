@@ -236,3 +236,7 @@ The simulator used seed 42, uneven arrivals over 14 days, 21 daily passes, immed
 | 1000   | 996              | 0.09          | 996                    | 3.46     | 447         | 384                        |
 
 Consider testing three days before adopting the seven-day wait permanently. The implementation retains seven. Please review the detailed language and backup rules in ADR 0015.
+
+## Partner capacity
+
+Change PARTNER_LIMIT and PARTNER_CAP in the server and worker environment together and restart both. The defaults are five active and seven total. A lower cap than the active limit fails startup. A decrease retains existing rooms. Breaks count for total capacity and first-partner priority. A pending introduction survives a break ending, subject to the total cap at acceptance (ADR 0010). The uneven supply trial is in matching-simulation.md.

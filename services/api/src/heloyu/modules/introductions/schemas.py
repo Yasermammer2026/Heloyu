@@ -64,6 +64,8 @@ class FormatStateOut(BaseModel):
 
 
 class MatchingOut(BaseModel):
+    partner_limit: int
+    partner_cap: int
     available: bool = Field(description="Matching is switched on for this server and not paused by staff.")
     ready: bool = Field(description="Every question about you is answered (or 'Not sure yet').")
     formats: list[FormatStateOut]

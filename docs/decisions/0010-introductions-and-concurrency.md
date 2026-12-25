@@ -2,7 +2,7 @@
 
 - Status: accepted (Phase 4.4, 2026-12-23)
 - Requirements: MAT-01, MAT-02, MAT-07 to MAT-10, MAT-14; requirements §3.2 (introduction states)
-- Brief defaults applied, all **proposed** and all settings: introductions last 48 h; one active partner
+- Brief defaults applied, all **proposed** and all settings: introductions last 48 h; configurable active partners
   and one circle per person; one open introduction per format; a 90-day cooldown after "Not now" or an
   expiry; never again after a block or an ended partnership; a gentle pause after 2 expiries in a row
 - Open before production: whether the 48 h and 90 days suit real people (watch the aggregates); legal
@@ -108,9 +108,9 @@ two people who no longer fit.
     may take another partner during a break (also the one who started it), it can repeat, and the partner
     sees the break. Everything else below is proposed and kept easy to change.
     - **What counts.** A partnership is _on a break_ while either of its two people is on one, otherwise
-      _active_. A new partner introduction needs fewer active partnerships than `PARTNER_LIMIT` (1) and
-      fewer partnerships in total than `PARTNER_CAP` (5). The total counts active ones, ones on a break
-      and an open partner introduction. Both are settings; the limit is not raised. The offer checks
+      _active_. A new partner introduction needs fewer active partnerships than `PARTNER_LIMIT` and
+      fewer partnerships in total than `PARTNER_CAP`. The total counts active ones, ones on a break
+      and an open partner introduction. Both are server settings. The offer checks
       both; the final yes checks only the cap, with its own introduction left out of the count, so an
       introduction still open when a break ends may become a partnership and nobody is let down.
     - **Counted from rows, guarded by locks.** `partners.counts` reads the real memberships every time. The
@@ -118,13 +118,12 @@ two people who no longer fit.
       offers or a final yes and a break change at once can't pass the cap. The person lock is a
       transaction advisory lock keyed by the id, not the `users` row: completing a deletion locks that row
       before it ends introductions (the opposite order), and ordinary profile writes update it.
-    - **The database guard.** `room_members.holds_place` takes part in the partial unique index: at most one
-      partnership per person holds their place. `partners.recompute_places` runs for everyone affected on
-      every change (break start and end, the final yes, leave, end, block, deletion): an active
-      partnership that holds the place keeps it (someone who returns from a break after filling the place
-      with someone new does not take it back), otherwise the earliest active one gets it, and no other
-      partnership holds it. With repeated breaks several active partnerships can hold no place, which is
-      why matching counts rows, not the flag.
+    - **MAT-10, 25 December 2026.** Migration 0020 retains unique active circle membership.
+      Server settings alone control partner capacity. Set PARTNER_LIMIT and PARTNER_CAP in the
+      API and worker environment and restart both. The cap must be at least the active limit.
+      Existing rooms survive a decrease. Each new introduction requires a request and two yeses.
+      Seekers without partners come first, including before the candidate cut. Breaks count for this
+      priority. A Redis cursor advances through the queue in bounded passes and wraps at the end.
     - **Ending a break always works.** Everyone keeps every partnership. Someone who is then at the limit
       (or the cap) has their waiting or paused partner request closed, so the app never shows a search
       that cannot succeed. An open introduction is not touched.

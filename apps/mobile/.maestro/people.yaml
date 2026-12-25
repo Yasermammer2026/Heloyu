@@ -60,6 +60,7 @@ tags: [people]
     timeout: 20000
 - assertVisible:
     id: introduction-take-back
+- takeScreenshot: introduction-waiting-en
 # Omar says hello too.
 - runScript:
     file: scripts/answer-introduction.js

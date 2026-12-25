@@ -126,6 +126,31 @@ const CIRCLE_ROOM = room({
 });
 
 export const PEOPLE_STATES: PeopleState[] = [
+  ...[2, 5].map((count): PeopleState => ({
+    key: 'home-partners-' + count,
+    title: 'People: ' + count + ' partners',
+    screen: HomeScreen,
+    place: 'people',
+    seed: (set) => {
+      const people = [
+        KARIM,
+        INES,
+        SALMA,
+        person({ user_id: 'long', display_name: LONG }),
+        person({ user_id: 'last', display_name: 'Omar' }),
+      ];
+      base(set, {
+        matching: matching([{ chosen: true, state: 'matched', room_for_another: count < people.length }], {
+          partner_limit: people.length,
+          partner_cap: people.length + 2,
+        }),
+      });
+      set(
+        ['rooms'],
+        people.slice(0, count).map((other, index) => roomItem({ id: 'partner' + index, others: [other] })),
+      );
+    },
+  })),
   {
     key: 'home-meet',
     title: 'People: meet someone',

@@ -1,6 +1,7 @@
 import { session } from '@/test-support/auth';
 import { mockParams, mockRouter } from '@/test-support/router';
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError, type Onboarding } from '@heloyu/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -416,3 +417,23 @@ test.each([true, false])(
     expect(screen.getByTestId('introduction-not-now')).toBeOnTheScreen();
   },
 );
+
+test('acceptance received through polling invalidates old Home rooms and matching', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Infinity, staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(['rooms'], []);
+  client.setQueryData(['matching'], matching());
+  mocked.introduction.mockResolvedValue(
+    introduction({ state: 'accepted', my_response: 'accepted', room_id: 'room-1' }),
+  );
+  await render(
+    <QueryClientProvider client={client}>
+      <IntroductionScreen />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByTestId('its-a-yes')).toBeOnTheScreen();
+  expect(client.getQueryState(['rooms'])?.isInvalidated).toBe(true);
+  expect(client.getQueryState(['matching'])?.isInvalidated).toBe(true);
+  client.clear();
+});

@@ -134,7 +134,7 @@ tags: [people]
     visible:
       id: take-break
     timeout: 10000
-- assertVisible: 'Your partner will see that you’re taking a break\.'
+- assertVisible: '.*Omar.* will see that you’re taking a break\.'
 - assertVisible: 'Meanwhile, you can ask to meet someone new\.'
 - tapOn:
     id: take-break-confirm

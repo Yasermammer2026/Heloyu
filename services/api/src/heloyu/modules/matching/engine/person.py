@@ -49,4 +49,5 @@ class Person:
     fictional: bool = False  # never matched, except a local test person with its one owner (4.8)
     test_for: uuid.UUID | None = None  # the one real account a test person may meet (never in production)
     excluded: frozenset[uuid.UUID] = field(default_factory=frozenset)
+    partners: frozenset[uuid.UUID] = field(default_factory=frozenset)
     waiting_since: datetime | None = None

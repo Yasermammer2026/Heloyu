@@ -95,6 +95,8 @@ def why_not(a: Person, b: Person, format: str = "partner") -> str | None:
     if not (a.target_open and b.target_open):
         return "language_closed"
     if format == "partner":
+        if a.id in b.partners or b.id in a.partners:
+            return "excluded"
         if not (helps(b, a) and helps(a, b)):  # each can help the other (MAT-02, MAT-15)
             return "language"
     elif a.target.id != b.target.id:

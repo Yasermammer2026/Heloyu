@@ -80,7 +80,10 @@ export function FindingScreen() {
       ['native', 'c1', 'c2'].includes(level),
     );
   let status = t('people.finding.idle');
-  if (noPlace) status = state.at_cap ? t('people.finding.atCap') : t('people.finding.hasPartner');
+  if (noPlace)
+    status = state.at_cap
+      ? t('people.finding.atCap')
+      : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit });
   else if (needsLanguage) status = t('onboarding.languages.tryCircle');
   else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');
