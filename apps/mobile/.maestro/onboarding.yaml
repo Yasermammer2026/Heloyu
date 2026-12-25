@@ -93,6 +93,12 @@ tags: [onboarding, smoke]
       id: rhythm-scope
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Country'
+    direction: DOWN
+    timeout: 20000
+- assertVisible: 'University students'
 - tapOn: 'Country'
 - extendedWaitUntil:
     visible:

@@ -880,3 +880,9 @@ The previous gate was stopped on request. For 4.5c test two memberships, immedia
 The missing circle_limit regression failed first. Added locked capacity, exchange-first sweeps, immediate fallback, cooldowns and multiple shared-circle departures. Tested downgrade from 0021 with two active seats on an isolated account, verified both records survived with one active, then upgraded. Changing target preserves a room but can prevent refilling it. See matching-simulation for the exchange count tradeoff.
 
 make check passed with 1043 API and 588 mobile tests. Admin passed 22 with one opt-in screenshot case skipped. The new device scenario initially shared a queue with previous flows. Isolated its test cohort by country. Screenshots exposed a clipped joined action and Talk title. Both regression tests failed then passed. After the layout fixes make test-changed passed and people-circle, people-circle-backup and people-second-circle passed together. Reviewed the corrected captures. Full final validation remains pending.
+
+## 4.5d University students
+
+The saved Campus regression reproduced World being selected before membership loaded. Onboarding now keeps either university choice, requires current membership or an explicit different choice, and explains how to verify. Matching checks both scopes at every offer and acceptance. Rollback of 0022 with students rows in preferences and language_waitlist narrowed each to campus. Upgrading again succeeded.
+
+make test-changed and make check passed, including 1053 API and 599 mobile tests. Admin passed. Campus, journey and profile passed. Onboarding initially stopped above Country after the chips wrapped. Scrolling to the choice itself preserved every assertion and the focused onboarding rerun passed. GitHub CI passed for the preceding two-circle commit e3399bd.
