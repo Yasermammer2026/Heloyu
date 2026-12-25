@@ -437,3 +437,22 @@ test('acceptance received through polling invalidates old Home rooms and matchin
   expect(client.getQueryState(['matching'])?.isInvalidated).toBe(true);
   client.clear();
 });
+
+test('same-language room stacks both actions without automatically searching', async () => {
+  mocked.matching.mockResolvedValue(
+    matching([{ format: 'circle', chosen: true, state: 'matched', room_for_another: true }]),
+  );
+  mocked.introduction.mockResolvedValue(
+    introduction({
+      format: 'circle',
+      circle_kind: 'same_language',
+      state: 'accepted',
+      my_response: 'accepted',
+      room_id: 'room-1',
+    }),
+  );
+  await show(<IntroductionScreen />);
+  expect(await screen.findByTestId('look-exchange')).toBeOnTheScreen();
+  expect(screen.getByTestId('joined-actions')).toHaveStyle({ flexDirection: 'column', flex: 1 });
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+});

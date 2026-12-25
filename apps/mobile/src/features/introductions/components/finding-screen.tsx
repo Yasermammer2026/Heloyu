@@ -70,7 +70,7 @@ export function FindingScreen() {
   const name = profile.data?.display_name ?? '·';
 
   // A partner with no place left (no break, or the cap, CIR-10): say so calmly and offer no search.
-  const noPlace = format === 'partner' && !looking && !paused && state?.room_for_another === false;
+  const noPlace = !looking && !paused && state?.room_for_another === false;
   const needsLanguage =
     format === 'partner' &&
     !looking &&
@@ -81,9 +81,12 @@ export function FindingScreen() {
     );
   let status = t('people.finding.idle');
   if (noPlace)
-    status = state.at_cap
-      ? t('people.finding.atCap')
-      : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit });
+    status =
+      format === 'circle'
+        ? t('people.finding.circleMax', { count: matching.data.circle_limit })
+        : state.at_cap
+          ? t('people.finding.atCap')
+          : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit });
   else if (needsLanguage) status = t('onboarding.languages.tryCircle');
   else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');

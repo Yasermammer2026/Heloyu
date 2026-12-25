@@ -14,7 +14,7 @@ import {
 } from '@/features/introductions';
 import { FloatingNavBar, type NavPlace } from '@/ui';
 
-import { introduction, matching, member, person, room, roomItem } from './people-fixtures';
+import { introduction, matching, member, person, room, roomContext, roomItem } from './people-fixtures';
 
 /**
  * The dev state gallery (brief 5.7): every Phase 4 screen in each of its states, with fictional people only,
@@ -126,6 +126,58 @@ const CIRCLE_ROOM = room({
 });
 
 export const PEOPLE_STATES: PeopleState[] = [
+  ...[0, 1, 2].flatMap((count) =>
+    [HomeScreen, TalkScreen].map((screen): PeopleState => ({
+      key: (screen === HomeScreen ? 'home' : 'talk') + '-combined-' + count,
+      title: 'Full partner list and ' + count + ' circles',
+      screen,
+      place: screen === HomeScreen ? 'people' : 'talk',
+      seed: (set) => {
+        const partners = [
+          KARIM,
+          INES,
+          SALMA,
+          person({ user_id: 'long', display_name: LONG }),
+          person({ user_id: 'last', display_name: 'Omar' }),
+        ];
+        const limit = 2;
+        base(set, {
+          matching: matching(
+            [
+              { chosen: true, state: 'matched', room_for_another: false },
+              {
+                format: 'circle',
+                chosen: true,
+                state: count ? 'matched' : 'idle',
+                room_for_another: count < limit,
+                at_cap: count === limit,
+              },
+            ],
+            { partner_limit: partners.length, circle_limit: limit },
+          ),
+        });
+        set(
+          ['rooms'],
+          [
+            ...partners.map((other, i) => roomItem({ id: 'partner' + i, others: [other] })),
+            ...Array.from({ length: count }, (_, i) =>
+              roomItem({
+                id: 'circle' + i,
+                kind: 'circle',
+                member_count: 3,
+                others: [KARIM, INES],
+                context: roomContext({
+                  kind: 'circle',
+                  circle_kind: i ? 'exchange' : 'same_language',
+                  second_language_code: i ? 'en' : null,
+                }),
+              }),
+            ),
+          ],
+        );
+      },
+    })),
+  ),
   ...[2, 5].map((count): PeopleState => ({
     key: 'home-partners-' + count,
     title: 'People: ' + count + ' partners',

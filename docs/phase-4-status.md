@@ -874,3 +874,9 @@ The four focused reruns passed, then 226 affected mobile tests passed. After res
 ## New acceptance checks on 476b163
 
 The previous gate was stopped on request. For 4.5c test two memberships, immediate exchange-first offers, second-circle restrictions, queue traversal, cooldowns, account locks, block and privacy in test_circles. Exercise bilingual offers, limits, room titles, Home and Talk in Jest and Maestro. For 4.5d verify saved scopes never widen while loading, pair and group scope intersections, expired membership and rollback to Campus. For onboarding verify a self-declared country can be skipped outside Country, remains private and supports reciprocal matching. The final gate and evidence follow these changes.
+
+## 4.5c two circles
+
+The missing circle_limit regression failed first. Added locked capacity, exchange-first sweeps, immediate fallback, cooldowns and multiple shared-circle departures. Tested downgrade from 0021 with two active seats on an isolated account, verified both records survived with one active, then upgraded. Changing target preserves a room but can prevent refilling it. See matching-simulation for the exchange count tradeoff.
+
+make check passed with 1043 API and 588 mobile tests. Admin passed 22 with one opt-in screenshot case skipped. The new device scenario initially shared a queue with previous flows. Isolated its test cohort by country. Screenshots exposed a clipped joined action and Talk title. Both regression tests failed then passed. After the layout fixes make test-changed passed and people-circle, people-circle-backup and people-second-circle passed together. Reviewed the corrected captures. Full final validation remains pending.

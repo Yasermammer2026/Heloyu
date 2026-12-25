@@ -91,7 +91,7 @@ tags: [people]
     visible:
       id: room-opening-question
     timeout: 20000
-- assertVisible: 'حلقتك'
+- assertVisible: 'حلقة تبادل .* · 3 أشخاص'
 - assertVisible: '3 أشخاص'
 # Below the opening question, whose length varies: scroll to it.
 - scrollUntilVisible:

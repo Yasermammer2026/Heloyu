@@ -39,6 +39,7 @@ tags: [people]
     visible:
       id: backup-terms
     timeout: 60000
+- assertVisible: '.*You can still join an exchange circle later\.'
 - takeScreenshot: circle-backup-en
 - tapOn:
     id: keep-waiting

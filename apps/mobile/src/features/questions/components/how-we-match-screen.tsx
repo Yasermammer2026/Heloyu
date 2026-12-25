@@ -89,6 +89,9 @@ export function HowWeMatchScreen() {
           {t('people.finding.limit', { count: matching.data.partner_limit })}
         </Text>
       ) : null}
+      {matching.data ? (
+        <Text>{t('people.finding.circleHow', { count: matching.data.circle_limit })}</Text>
+      ) : null}
       <View style={styles.private} testID="how-only-you">
         <EyeOff color={color.text} size={18} />
         <Text variant="label">{t('questions.how.onlyYou')}</Text>

@@ -384,3 +384,23 @@ test('room cards open only the approved sections in a person sheet', async () =>
   expect(screen.getAllByTestId('page-question')).toHaveLength(3);
   expect(screen.getByTestId('room-close-maya')).toBeOnTheScreen();
 });
+
+test('Talk allows a bilingual exchange title to wrap', async () => {
+  const item = roomItem({ kind: 'circle', member_count: 3 });
+  mocked.rooms.mockResolvedValue([
+    {
+      ...item,
+      context: {
+        ...item.context,
+        kind: 'circle',
+        circle_kind: 'exchange',
+        language_code: 'ar',
+        second_language_code: 'en',
+      },
+    },
+  ]);
+  await show(<TalkScreen />);
+  expect(
+    (await screen.findByText('Arabic and English exchange · 3 people')).props.numberOfLines,
+  ).toBeUndefined();
+});

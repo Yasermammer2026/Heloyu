@@ -79,6 +79,7 @@ const PEOPLE = [
   'people-not-now',
   'people-circle',
   'people-circle-backup',
+  'people-second-circle',
   'people-second-partner',
   'people-break',
   'people-break-arabic',

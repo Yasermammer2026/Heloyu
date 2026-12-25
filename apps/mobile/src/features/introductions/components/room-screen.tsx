@@ -1,3 +1,4 @@
+import { circleTitle } from './circle-summary';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { languageLabel, levelLabel } from '@/lib/language-label';
@@ -106,7 +107,9 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
   const title =
     partner && first
       ? t('people.room.partnerTitle', { name: isolated(nameOf(first.person, ' ')) })
-      : t('people.room.circleTitle');
+      : room.context.circle_kind
+        ? circleTitle(room, t)
+        : t('people.room.circleTitle');
   const tone = partner ? 'partner' : 'plain';
 
   return (

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { resetSessionForTests, startSession } from '@/features/auth/session';
 import { api } from '@/lib/api';
-import { matching, person, roomItem } from '@/test-support/people';
+import { matching, person, roomContext, roomItem } from '@/test-support/people';
 import { switchToArabic } from '@/test-support/rtl';
 
 import { HomeScreen } from '..';
@@ -370,4 +370,34 @@ test('the first search has only one entry point for the chosen partner format', 
   await show();
   expect(await screen.findByTestId('home-hero-meet')).toBeOnTheScreen();
   expect(screen.queryByTestId('home-format-partner')).toBeNull();
+});
+
+test('two circles have distinct room links and a server-driven limit', async () => {
+  mocked.rooms.mockResolvedValue(
+    ['a', 'b'].map((id, i) =>
+      roomItem({
+        id,
+        kind: 'circle',
+        member_count: 3,
+        context: roomContext({
+          kind: 'circle',
+          language_code: 'en',
+          circle_kind: i ? 'exchange' : 'same_language',
+          second_language_code: i ? 'ar' : null,
+        }),
+      }),
+    ),
+  );
+  mocked.matching.mockResolvedValue(
+    matching([{ format: 'circle', chosen: true, state: 'matched', at_cap: true, room_for_another: false }]),
+  );
+  await show();
+  expect(await screen.findByTestId('circle-card-a')).toHaveTextContent('English circle · 3 people');
+  expect(screen.getByTestId('circle-card-b')).toHaveTextContent('English and Arabic exchange · 3 people');
+  await fireEvent.press(screen.getByTestId('circle-card-b'));
+  expect(mockRouter.push).toHaveBeenCalledWith('/room/b');
+  expect(await screen.findByTestId('circle-max')).toHaveTextContent(
+    'You have 2 circles, the most for now. Leave one to join another.',
+  );
+  expect(screen.queryByTestId('join-another-circle')).toBeNull();
 });

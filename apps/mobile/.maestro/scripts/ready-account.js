@@ -88,7 +88,13 @@ call('PUT', '/v1/me/profile', profile, token);
 call(
   'PUT',
   '/v1/me/preferences',
-  { modes: ['text'], formats: [start || 'partner'], timezone: 'Europe/Dublin' },
+  {
+    modes: ['text'],
+    formats: [start || 'partner'],
+    timezone: 'Europe/Dublin',
+    scope: typeof TEST_COUNTRY === 'string' ? 'country' : 'world',
+    home_country: typeof TEST_COUNTRY === 'string' ? TEST_COUNTRY : null,
+  },
   token,
 );
 call(

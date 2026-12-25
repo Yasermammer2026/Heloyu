@@ -1,3 +1,4 @@
+import { circleTitle, CircleAction } from './circle-summary';
 import type { RoomListItem } from '@heloyu/api-client';
 import { color, radius, size, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
@@ -74,6 +75,7 @@ export function TalkScreen() {
         {t('people.talk.title')}
       </Text>
       {body}
+      <CircleAction matching={matching.data} rooms={rooms.data} />
       {partner?.state === 'matched' && !partner.introduction && matching.data ? (
         partner.room_for_another ? (
           <Button
@@ -100,7 +102,11 @@ function RoomRow({ room, onPress }: { room: RoomListItem; onPress: () => void })
   const partner = room.kind === 'partner';
   const resting = partner && (room.on_break || room.partner_on_break);
   const names = room.others.map((person) => nameOf(person, '·'));
-  const title = partner ? isolated(names[0] ?? '') : t('people.talk.circle');
+  const title = partner
+    ? isolated(names[0] ?? '')
+    : room.context.circle_kind
+      ? circleTitle(room, t)
+      : t('people.talk.circle');
   const detail = partner
     ? room.on_break
       ? t('people.talk.myBreak')
@@ -140,7 +146,7 @@ function RoomRow({ room, onPress }: { room: RoomListItem; onPress: () => void })
         ))}
       </View>
       <View style={styles.flex}>
-        <Text variant="bodyStrong" numberOfLines={1}>
+        <Text variant="bodyStrong" numberOfLines={partner ? 1 : undefined}>
           {title}
         </Text>
         <Text variant="note" tone="muted" numberOfLines={1}>

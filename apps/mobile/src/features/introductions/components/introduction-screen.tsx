@@ -28,7 +28,7 @@ import {
 } from '@/ui';
 import { ChevronLeft, Shield } from '@/ui/icons';
 
-import { useAnswer, useIntroduction, useIntroductionPhoto } from '../data';
+import { useMatching, useChangeMatching, useAnswer, useIntroduction, useIntroductionPhoto } from '../data';
 import { useNow } from '../clock';
 import { factLines, isolated, myLanguages, nameOf, timeLeft, toneFor } from '../people';
 
@@ -258,6 +258,9 @@ function CircleIntro({ introduction, waiting }: { introduction: Introduction; wa
   const { t } = useTranslation();
   const onboarding = useOnboarding();
   const active = onboarding.data?.languages.targets.find((entry) => entry.active)?.language;
+  const status = useMatching(introduction.circle_kind === 'same_language').data?.formats.find(
+    (s) => s.format === 'circle',
+  );
   const target = active ? languageLabel(active, t) : '';
   const give = introduction.circle_languages?.[1] ?? '';
   const language = onboarding.data?.languages.spoken.find((item) => item.code === give);
@@ -295,6 +298,7 @@ function CircleIntro({ introduction, waiting }: { introduction: Introduction; wa
         <Text testID="backup-terms">
           {introduction.immediate_backup ? t('people.introduction.immediate') + ' ' : ''}
           {t('people.introduction.backup')}
+          {status?.room_for_another ? ' ' + t('people.finding.later') : ''}
         </Text>
       ) : null}
       {!seat ? (
@@ -321,21 +325,43 @@ function ItsAYes({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const change = useChangeMatching();
+  const status = useMatching(introduction.circle_kind === 'same_language').data?.formats.find(
+    (s) => s.format === 'circle',
+  );
   const them = introduction.people[0];
   const circle = introduction.format === 'circle';
   return (
     <Screen
-      scroll={false}
       testID="its-a-yes"
       footer={
-        <Button
-          label={t('people.yes.open')}
-          variant="you"
-          size="lg"
-          onPress={onOpen}
-          fullWidth
-          testID="open-room"
-        />
+        <View testID="joined-actions" style={[styles.footer, { flexDirection: 'column' }]}>
+          <Button
+            label={t('people.yes.open')}
+            variant="you"
+            size="lg"
+            onPress={onOpen}
+            fullWidth
+            testID="open-room"
+          />
+          {introduction.circle_kind === 'same_language' &&
+          status?.state === 'matched' &&
+          status.room_for_another ? (
+            <Button
+              variant="ghost"
+              testID="look-exchange"
+              label={t('people.finding.exchangeSearch')}
+              disabled={change.isPending}
+              onPress={() =>
+                change.mutate(
+                  { format: 'circle', action: 'start' },
+                  { onSuccess: () => router.replace('/finding?format=circle') },
+                )
+              }
+            />
+          ) : null}
+        </View>
       }>
       <View style={styles.yes}>
         {circle || !them ? (

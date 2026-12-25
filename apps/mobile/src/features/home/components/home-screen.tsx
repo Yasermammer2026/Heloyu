@@ -1,3 +1,4 @@
+import { circleTitle, CircleAction } from '@/features/introductions/components/circle-summary';
 import type { FormatState, RoomListItem } from '@heloyu/api-client';
 import { color, elevation, radius, size, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
@@ -68,7 +69,8 @@ export function HomeScreen() {
   const partnerRooms = (rooms.data ?? [])
     .filter((room) => room.kind === 'partner')
     .sort((a, b) => Number(isResting(a)) - Number(isResting(b)));
-  const circleRoom = rooms.data?.find((room) => room.kind === 'circle');
+  const circles = rooms.data?.filter((room) => room.kind === 'circle') ?? [];
+  const circleRoom = circles[0];
   const hero = pickHero(matching.data, partnerRooms, circleRoom, questions.data?.ready_for_matching ?? true);
   const group = partnerRooms.filter((r) => !isResting(r)).length >= 2;
   const partnerState = formats.find((state) => state.format === 'partner');
@@ -97,7 +99,7 @@ export function HomeScreen() {
 
       {matching.isPending || rooms.isPending ? (
         <Skeleton height={320} radius={radius.lg} testID="home-hero-loading" />
-      ) : group && hero.kind === 'partner' ? null : (
+      ) : (group && hero.kind === 'partner') || (circles.length > 1 && hero.kind === 'circle') ? null : (
         <HeroCard hero={hero} myName={name ?? ''} />
       )}
 
@@ -139,7 +141,17 @@ export function HomeScreen() {
               />
             );
           })}
-        {circleRoom && hero.kind !== 'circle' ? (
+        {circles.length > 1 ? (
+          circles.map((room) => (
+            <Row
+              key={room.id}
+              icon={MessageCircle}
+              title={circleTitle(room, t)}
+              onPress={() => router.push(`/room/${room.id}`)}
+              testID={'circle-card-' + room.id}
+            />
+          ))
+        ) : circleRoom && hero.kind !== 'circle' ? (
           <Row
             icon={MessageCircle}
             title={t('people.home.alsoCircle', { count: circleRoom.member_count })}
@@ -147,6 +159,7 @@ export function HomeScreen() {
             testID="home-circle-row"
           />
         ) : null}
+        <CircleAction matching={matching.data} rooms={rooms.data} />
         {formats
           .filter((state) => state.chosen && !(hero.kind === 'looking' && hero.state.format === state.format))
           .map((state) => (
