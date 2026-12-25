@@ -126,11 +126,13 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
         )
     )
     i_show_time = await _shows_time(session, user_id)
+    partner_ready = False
     members: list[RoomMemberOut] = []
     for member in await _active(session, room_id):
         owner = await session.get(User, member.user_id)
         if owner is None or not _shown(owner, user_id):
             continue
+        partner_ready |= owner.id != user_id and member.ready_at is not None
         relationship = await relationships.relationship(owner.id, user_id)
         blocked = await relationships.blocked(owner.id, user_id)
         person = await profile_view.seen_by(session, owner, relationship, blocked=blocked, locale=locale)
@@ -170,6 +172,8 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
         language=(await language_outs(session, [language], locale))[0],
         member_count=len(members),
         capacity=room.capacity,
+        ready=mine.ready_at is not None,
+        partner_ready=partner_ready,
         members=members,
         opening_question=opening_question(room.id, locale),
         muted=mine.muted_at is not None,

@@ -386,7 +386,6 @@ test('introductions: read and change matching, answer, fetch a photo and end a p
   const matching = {
     circle_limit: 2,
     partner_limit: 1,
-    partner_cap: 3,
     available: true,
     ready: true,
     formats: [idle],
@@ -930,7 +929,6 @@ test('a partner break: set it, end one named partnership, and read the break fie
   const matching = {
     circle_limit: 2,
     partner_limit: 1,
-    partner_cap: 3,
     available: true,
     ready: true,
     formats: [

@@ -55,18 +55,16 @@ class FormatStateOut(BaseModel):
         "break, each oldest first.",
     )
     room_for_another: bool = Field(
-        description="You may ask to meet someone new in this format now. A partner: no partnership without "
-        "a break, and under the cap.",
+        description="You may ask to meet someone new in this format now. A partner: an active place is "
+        "available.",
     )
-    at_cap: bool = Field(
-        description="A partner: you have as many partners as Heloyu allows, breaks included."
-    )
+    at_cap: bool = Field(description="True only for a full circle allocation.")
 
 
 class MatchingOut(BaseModel):
     circle_limit: int
     partner_limit: int
-    partner_cap: int
+
     available: bool = Field(description="Matching is switched on for this server and not paused by staff.")
     ready: bool = Field(description="Every question about you is answered (or 'Not sure yet').")
     formats: list[FormatStateOut]

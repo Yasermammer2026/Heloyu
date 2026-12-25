@@ -235,13 +235,13 @@ The simulator used seed 42, uneven arrivals over 14 days, 21 daily passes, immed
 | 400    | 390              | 0.19          | 393                    | 3.71     | 171         | 160                        |
 | 1000   | 996              | 0.09          | 996                    | 3.46     | 447         | 384                        |
 
-Consider testing three days before adopting the seven-day wait permanently. The implementation retains seven. Please review the detailed language and backup rules in ADR 0015.
+The same-language circle is now available without waiting.
 
 ## Partner capacity
 
-Change PARTNER_LIMIT and PARTNER_CAP in the server and worker environment together and restart both. The defaults are five active and seven total. A lower cap than the active limit fails startup. A decrease retains existing rooms. Breaks count for total capacity and first-partner priority. A pending introduction survives a break ending, subject to the total cap at acceptance (ADR 0010). The uneven supply trial is in matching-simulation.md.
+Set PARTNER_LIMIT in the API and worker environment and restart both. The default is five. A decrease retains every existing room. An open introduction occupies one place. A break frees a place for both people until both agree to return and both have room. There is no total limit.
 
-The partner flow with a second explicit request and both bilingual break flows passed on the emulator. No real OpenAI evaluation has been run. The seven-day circle fallback and total partner cap remain proposals for review. Production matching remains subject to the legal review already recorded.
+The partner flow with a second explicit request and both bilingual break flows passed on the emulator. No real OpenAI evaluation has been run. Production matching remains subject to the legal review already recorded.
 
 The first full release attempt on cd30e79 passed the non-device stages and 20 of 22 regular Android flows. Two flows required a rerun together with the preceding decline scenario. GitHub CI passed that commit independently.
 

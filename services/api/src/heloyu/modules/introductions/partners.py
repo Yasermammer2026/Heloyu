@@ -40,7 +40,7 @@ class Partnership:
 @dataclass(frozen=True)
 class Counts:
     active: int
-    total: int  # every partnership plus an open partner introduction
+    pending: int
 
 
 def _on_break() -> Exists:
@@ -82,19 +82,17 @@ async def counts(
     return {
         user_id: Counts(
             active=sum(not item.on_break for item in held[user_id]),
-            total=len(held[user_id]) + pending[user_id],
+            pending=pending[user_id],
         )
         for user_id in ids
     }
 
 
-def no_place(found: Counts, settings: Settings, *, final: bool = False) -> str | None:
-    """Why this person may not get another partner: `partners_full` (the cap) or `partner_active` (the
-    normal limit; not checked at the final yes). None when they may."""
-    if found.total >= settings.partner_cap:
-        return "partners_full"
-    if not final and found.active >= settings.partner_limit:
+def no_place(found: Counts, settings: Settings) -> str | None:
+    if found.active >= settings.partner_limit:
         return "partner_active"
+    if found.active + found.pending >= settings.partner_limit:
+        return "answer_introduction"
     return None
 
 

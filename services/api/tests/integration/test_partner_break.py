@@ -54,7 +54,6 @@ Person = dict[str, Any]
 @pytest.fixture(autouse=True)
 def original_limits(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(test_settings, "partner_limit", 1)
-    monkeypatch.setattr(test_settings, "partner_cap", 5)
 
 
 @pytest.fixture
@@ -158,6 +157,7 @@ async def test_a_break_starts_repeats_and_ends_and_only_its_owner_ends_it(
     assert (await take_break(api, omar, room_id)).status_code == 204
     assert (await take_break(api, sara, room_id, on=False)).status_code == 204
     assert (await read_room(api, sara, room_id))["partner_on_break"] is True
+    assert (await read_room(api, sara, room_id))["on_break"] is True
     assert (await places(engine, sara)) == {room_id: False}
     assert (await take_break(api, omar, room_id, on=False)).status_code == 204
     assert (await places(engine, sara)) == {room_id: True}
@@ -174,7 +174,7 @@ async def test_a_break_starts_repeats_and_ends_and_only_its_owner_ends_it(
     assert [(event.action, event.actor_id) for event in events] == [
         ("partnership.break_started", uid(sara)),
         ("partnership.break_started", uid(omar)),
-        ("partnership.break_ended", uid(sara)),
+        ("partnership.break_ready", uid(sara)),
         ("partnership.break_ended", uid(omar)),
     ]
     assert all(event.details == {} for event in events)  # no reason is asked or kept
@@ -303,7 +303,7 @@ async def test_both_on_a_break_may_each_be_introduced(
     assert len(await open_rooms(engine, sara)) == len(await open_rooms(engine, omar)) == 2
 
 
-async def test_repeated_breaks_allow_up_to_five_and_the_sixth_is_refused(
+async def test_repeated_breaks_have_no_total_limit(
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -312,21 +312,18 @@ async def test_repeated_breaks_allow_up_to_five_and_the_sixth_is_refused(
 ) -> None:
     sara = await sara_like(api)
     rooms: list[uuid.UUID] = []
-    for _ in range(test_settings.partner_cap):  # a break from each partner in turn allows the next one
+    for _ in range(8):  # a break from each partner in turn allows the next one
         if rooms:
             assert (await take_break(api, sara, rooms[-1])).status_code == 204
         rooms.append(await befriend(api, sessions, redis, test_settings, sara, await her_kind(api)))
-    assert len(rooms) == 5  # the fifth was accepted at the final yes with four already there
+    assert len(rooms) == 8
     assert (await take_break(api, sara, rooms[-1])).status_code == 204
     full = await state(api, sara)
-    assert (full["room_for_another"], full["at_cap"]) == (False, True)
-    refused = await ask(api, sara)
-    assert refused.status_code == 409
-    assert refused.json()["error"]["code"] == "partners_full"
+    assert (full["room_for_another"], full["at_cap"]) == (True, False)
 
     sixth = await her_kind(api)
     await wait(api, sixth)
-    async with sessions() as db:  # even with a request slipped in, the offer finds no place
+    async with sessions() as db:  # there is still room
         db.add(
             MatchRequest(
                 user_id=uid(sara), format="partner", language_id=(await request_of(engine, sixth)).language_id
@@ -334,14 +331,14 @@ async def test_repeated_breaks_allow_up_to_five_and_the_sixth_is_refused(
         )
         await db.commit()
     async with sessions() as db:
-        assert await service.offer(db, redis, test_settings, uid(sara), uid(sixth)) is None
-    assert len(await open_rooms(engine, sara)) == 5
+        assert await service.offer(db, redis, test_settings, uid(sara), uid(sixth)) is not None
+    assert len(await open_rooms(engine, sara)) == 8
     assert (
         sum((await places(engine, sara)).values()) == 0
     )  # every partnership is on a break: none holds her place
 
 
-async def test_a_lower_cap_in_settings_is_honoured_at_the_offer_and_at_the_final_yes(
+async def test_a_lower_limit_in_settings_is_honoured_at_the_offer_and_at_the_final_yes(
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -350,11 +347,11 @@ async def test_a_lower_cap_in_settings_is_honoured_at_the_offer_and_at_the_final
 ) -> None:
     sara = await sara_like(api)
     first = await befriend(api, sessions, redis, test_settings, sara, await her_kind(api))
-    assert (await take_break(api, sara, first)).status_code == 204
+    test_settings.partner_limit = 2
     second = await befriend(api, sessions, redis, test_settings, sara, await her_kind(api))
-    assert (await take_break(api, sara, second)).status_code == 204
 
-    two = test_settings.model_copy(update={"partner_cap": 2})
+    two = test_settings.model_copy(update={"partner_limit": 1})
+    test_settings.partner_limit = 3
     third = await her_kind(api)
     for who in (sara, third):
         await wait(api, who)
@@ -458,7 +455,7 @@ async def test_two_offers_at_once_never_pass_the_cap(
     final = await answer(api, sara, made[0], "accept")
     assert final.json()["state"] == "accepted", final.text
     assert len(await open_rooms(engine, sara)) == 5
-    assert (await state(api, sara))["at_cap"] is True
+    assert (await state(api, sara))["at_cap"] is False
 
 
 # --- ending a break -----------------------------------------------------------------------------------
@@ -478,7 +475,10 @@ async def test_the_place_moves_with_every_change(
     assert await places(engine, sara) == {with_omar: False, with_maya: True}
     assert await places(engine, omar) == {with_omar: False}
 
-    assert (await take_break(api, sara, with_omar, on=False)).status_code == 204  # back with Omar
+    assert (await take_break(api, sara, with_omar, False)).status_code == 409
+    test_settings.partner_limit = 2
+    assert (await take_break(api, sara, with_omar, False)).status_code == 204
+    assert (await take_break(api, omar, with_omar, False)).status_code == 204
     assert await places(engine, sara) == {with_omar: True, with_maya: True}
     assert await places(engine, omar) == {with_omar: True}  # but it holds Omar's
     assert (await state(api, sara))["room_for_another"] is False  # two active partners: over the limit
@@ -490,6 +490,7 @@ async def test_the_place_moves_with_every_change(
     assert (await api.post(f"/v1/rooms/{with_omar}/leave", headers=bearer(sara))).status_code == 204
     assert await places(engine, sara) == {with_maya: False}  # still on a break from Maya
     assert (await take_break(api, sara, with_maya, on=False)).status_code == 204
+    assert (await take_break(api, maya, with_maya, False)).status_code == 204
     assert await places(engine, sara) == {with_maya: True}
     assert await places(engine, maya) == {with_maya: True}
 
@@ -515,7 +516,9 @@ async def search_state(engine: AsyncEngine, request_id: uuid.UUID) -> str:
         return row.state
 
 
+@pytest.mark.parametrize("phones", [True, False])
 async def test_several_breaks_ending_together_keep_every_partnership_and_close_the_search(
+    phones: bool,
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -527,19 +530,22 @@ async def test_several_breaks_ending_together_keep_every_partnership_and_close_t
     assert (await take_break(api, sara, with_omar)).status_code == 204
     with_maya = await befriend(api, sessions, redis, test_settings, sara, maya)
     assert (await take_break(api, sara, with_maya)).status_code == 204
+    for person, room in [(omar, with_omar), (maya, with_maya)]:
+        assert (await take_break(api, person, room)).status_code == 204
+        assert (await take_break(api, person if phones else sara, room, False)).status_code == 204
     await wait(api, sara)  # Sara looks for a third
     assert (await state(api, sara))["state"] == "waiting"
 
     search_id = await pending_search(engine, uid(sara))
 
-    async def back(room_id: uuid.UUID) -> None:
-        async with sessions() as db:
-            await breaks.set_break(db, redis, test_settings, uid(sara), room_id, False)
-            await db.commit()
+    results = await asyncio.gather(
+        take_break(api, sara if phones else omar, with_omar, False),
+        take_break(api, sara if phones else maya, with_maya, False),
+    )
+    assert sorted(x.status_code for x in results) == ([204, 409] if phones else [204, 204])
 
-    await asyncio.gather(back(with_omar), back(with_maya))
     assert await open_rooms(engine, sara) == {with_omar, with_maya}  # nobody lost a partnership
-    assert sum((await places(engine, sara)).values()) == 2
+    assert sum((await places(engine, sara)).values()) == 1
     assert await search_state(engine, search_id) == "cancelled"  # no search that can't succeed
     found = await state(api, sara)
     assert (found["state"], found["room_for_another"]) == ("matched", False)
@@ -550,7 +556,7 @@ async def test_several_breaks_ending_together_keep_every_partnership_and_close_t
     assert (await ask(api, sara)).status_code == 409
 
 
-async def test_a_break_ends_while_an_introduction_is_open_and_it_still_becomes_a_partnership(
+async def test_a_break_waits_while_an_introduction_is_open_and_it_still_becomes_a_partnership(
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -566,13 +572,18 @@ async def test_a_break_ends_while_an_introduction_is_open_and_it_still_becomes_a
     with_omar = await befriend(api, sessions, redis, test_settings, sara, omar)
     assert (await take_break(api, sara, with_omar)).status_code == 204
     with_lina = await befriend(api, sessions, redis, test_settings, omar, lina)  # Omar already has another
+    test_settings.partner_limit = 5
+    for _ in range(4):
+        await befriend(api, sessions, redis, test_settings, sara, await her_kind(api))
     for who in (sara, maya):
         await wait(api, who)
     search_id = await pending_search(engine, uid(sara))
     introduction_id = await offer(sessions, redis, test_settings, sara, maya)
 
-    assert (await take_break(api, sara, with_omar, on=False)).status_code == 204
-    assert await search_state(engine, search_id) == "cancelled"  # back at the limit: the search closes
+    denied = await take_break(api, sara, with_omar, False)
+    assert denied.status_code == 409
+    assert denied.json()["error"]["code"] == "answer_introduction"
+    assert await search_state(engine, search_id) == "waiting"
     assert (await state(api, sara))["introduction"]["id"] == str(introduction_id)  # the introduction stays
     assert await open_rooms(engine, omar) == {with_omar, with_lina}
 
@@ -580,8 +591,9 @@ async def test_a_break_ends_while_an_introduction_is_open_and_it_still_becomes_a
     final = await answer(api, sara, introduction_id, "accept")
     assert final.json()["state"] == "accepted", final.text  # Maya isn't let down
     with_maya = uuid.UUID(final.json()["room_id"])
-    assert await open_rooms(engine, sara) == {with_omar, with_maya}
-    assert sum((await places(engine, sara)).values()) == 2
+    assert {with_omar, with_maya} <= await open_rooms(engine, sara)
+    assert len(await open_rooms(engine, sara)) == 6
+    assert sum((await places(engine, sara)).values()) == 5
     assert (await places(engine, maya)) == {with_maya: True}
 
 
@@ -609,8 +621,9 @@ async def test_a_break_ending_at_the_same_moment_as_a_final_yes(
 
     async def back() -> None:
         async with sessions() as db:
-            await breaks.set_break(db, redis, test_settings, uid(omar), with_omar, True)  # Omar's own too
-            await breaks.set_break(db, redis, test_settings, uid(sara), with_omar, False)
+            with pytest.raises(AppError) as denied:
+                await breaks.set_break(db, redis, test_settings, uid(sara), with_omar, False)
+            assert denied.value.code in {"partner_active", "answer_introduction"}
             await db.commit()
 
     outcome, _ = await asyncio.wait_for(asyncio.gather(final_yes(), back()), timeout=30)
@@ -642,14 +655,16 @@ async def test_both_with_other_partners_ending_their_breaks_at_once(
 
     async def back(who: Person) -> None:
         async with sessions() as db:
-            await breaks.set_break(db, redis, test_settings, uid(who), together, False)
+            with pytest.raises(AppError) as denied:
+                await breaks.set_break(db, redis, test_settings, uid(who), together, False)
+            assert denied.value.code == "partner_active"
             await db.commit()
 
     await asyncio.wait_for(asyncio.gather(back(sara), back(omar)), timeout=30)
-    assert await places(engine, sara) == {together: True, with_maya: True}
-    assert await places(engine, omar) == {together: True, with_lina: True}
+    assert await places(engine, sara) == {together: False, with_maya: True}
+    assert await places(engine, omar) == {together: False, with_lina: True}
     room = await read_room(api, sara, together)
-    assert (room["on_break"], room["partner_on_break"]) == (False, False)
+    assert (room["on_break"], room["partner_on_break"]) == (True, True)
     for who in (sara, omar):
         assert (await state(api, who))["room_for_another"] is False
 
@@ -667,6 +682,8 @@ async def test_asking_at_the_moment_a_break_ends_never_leaves_a_search_that_cann
     room_id = await befriend(api, sessions, redis, test_settings, sara, omar)
     for _ in range(4):
         assert (await take_break(api, sara, room_id)).status_code == 204
+        assert (await take_break(api, omar, room_id)).status_code == 204
+        assert (await take_break(api, omar, room_id, False)).status_code == 204
 
         async def ask_now() -> str:
             async with sessions() as db:
@@ -789,7 +806,9 @@ async def test_a_block_during_a_break_ends_it_and_gives_the_place_back(
     with_omar = await befriend(api, sessions, redis, test_settings, sara, omar)
     assert (await take_break(api, sara, with_omar)).status_code == 204
     with_maya = await befriend(api, sessions, redis, test_settings, sara, maya)
+    test_settings.partner_limit = 2
     assert (await take_break(api, sara, with_omar, on=False)).status_code == 204
+    assert (await take_break(api, omar, with_omar, False)).status_code == 204
     assert await places(engine, sara) == {with_omar: True, with_maya: True}
 
     blocked = await api.post("/v1/blocks", json={"user_id": str(uid(maya))}, headers=bearer(sara))
@@ -850,6 +869,8 @@ async def test_a_break_never_changes_pause_mute_or_close(
     assert close.status_code == 204
     for on in (True, False):
         assert (await take_break(api, sara, room_id, on)).status_code == 204
+        if not on:
+            assert (await take_break(api, omar, room_id, False)).status_code == 204
         seen = await read_room(api, sara, room_id)
         assert seen["muted"] is True
         async with AsyncSession(engine) as db:
@@ -922,6 +943,8 @@ async def test_no_response_tells_a_partner_about_the_others_other_partners(
     assert partner_room["second_language"] is None
     assert partner_room["opening_translations"] == {}
     assert set(partner_room.keys()) == {
+        "ready",
+        "partner_ready",
         "circle_kind",
         "missing_language",
         "second_language",
@@ -950,7 +973,7 @@ async def test_five_partners_then_breaks_and_lowering_limit(
     test_settings: Settings,
 ) -> None:
     test_settings.partner_limit = 5
-    test_settings.partner_cap = 7
+
     me = await sara_like(api)
     others = [await her_kind(api) for _ in range(7)]
     rooms = []
@@ -961,11 +984,116 @@ async def test_five_partners_then_breaks_and_lowering_limit(
     for index in range(2):
         assert (await take_break(api, me, rooms[index])).status_code == 204
         rooms.append(await befriend(api, sessions, redis, test_settings, me, others[index + 5]))
-    assert (await ask(api, me)).json()["error"]["code"] == "partners_full"
-    assert (await take_break(api, me, rooms[0], False)).status_code == 204
+    assert (await ask(api, me)).json()["error"]["code"] == "partner_active"
+    assert (await take_break(api, me, rooms[0], False)).status_code == 409
     test_settings.partner_limit = 3
     matching = (await api.get("/v1/me/matching", headers=bearer(me))).json()
     assert matching["partner_limit"] == 3
-    assert matching["partner_cap"] == 7
+    assert set(matching) == {"partner_limit", "circle_limit", "ready", "available", "formats"}
+    assert (await take_break(api, me, rooms[0], False)).status_code == 409
     assert await open_rooms(engine, me) == set(rooms)
     assert (await ask(api, me)).status_code == 409
+
+
+@pytest.mark.parametrize("deletion", [True, False])
+async def test_restored_account_cannot_bypass_limit(
+    deletion: bool,
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    from datetime import timedelta
+
+    from heloyu.infrastructure.models import utcnow
+    from heloyu.modules.accounts.models import AccountStatus
+    from heloyu.modules.privacy import service as privacy
+    from heloyu.modules.privacy.models import AccountDeletion
+
+    sara, omar, maya = await sara_like(api), await her_kind(api), await her_kind(api)
+    room = await befriend(api, sessions, redis, test_settings, sara, omar)
+    assert (await take_break(api, sara, room)).status_code == 204
+    await befriend(api, sessions, redis, test_settings, sara, maya)
+    async with sessions() as db:
+        user = await db.get(User, uid(sara))
+        assert user is not None
+        if deletion:
+            db.add(
+                AccountDeletion(
+                    id=uuid.uuid4(),
+                    user_id=user.id,
+                    previous_status=user.status,
+                    requested_at=utcnow(),
+                    scheduled_for=utcnow() + timedelta(days=7),
+                )
+            )
+            user.status = AccountStatus.DELETION_PENDING
+            await db.flush()
+            await privacy.cancel_deletion(db, user)
+        else:
+            restriction = await safety.restrict(
+                db, user, reason=ReportCategory.SPAM, message=None, ends_at=None, staff_id=None
+            )
+            await safety.lift(db, restriction, why="expired")
+        await db.commit()
+    assert (await take_break(api, sara, room, False)).status_code == 409
+    assert sum((await places(engine, sara)).values()) == 1
+
+
+async def test_offer_races_partner_ready(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    sara, omar, maya = await sara_like(api), await her_kind(api), await her_kind(api)
+    room = await befriend(api, sessions, redis, test_settings, sara, omar)
+    assert (await take_break(api, sara, room)).status_code == 204
+    assert (await take_break(api, sara, room, False)).status_code == 204
+    for who in (sara, maya):
+        await wait(api, who)
+
+    async def race() -> bool:
+        async with sessions() as db:
+            made = await service.offer(db, redis, test_settings, uid(sara), uid(maya))
+            await db.commit()
+            return made is not None
+
+    made, response = await asyncio.gather(race(), take_break(api, omar, room, False))
+    assert response.status_code == 204
+    assert int(made) + sum((await places(engine, sara)).values()) == 1
+    assert (await read_room(api, omar, room))["ready"] == made
+
+
+async def test_ready_can_be_withdrawn_and_lost_place_is_private(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    sara, omar, maya = await sara_like(api), await her_kind(api), await her_kind(api)
+    room = await befriend(api, sessions, redis, test_settings, sara, omar)
+    assert (await take_break(api, sara, room)).status_code == 204
+    assert (await take_break(api, sara, room, False)).status_code == 204
+    assert (await read_room(api, omar, room))["partner_ready"]
+    assert (
+        await api.put(
+            f"/v1/rooms/{room}/break", json={"on_break": False, "withdraw": True}, headers=bearer(sara)
+        )
+    ).status_code == 204
+    assert not (await read_room(api, omar, room))["partner_ready"]
+    assert (await take_break(api, sara, room, False)).status_code == 204
+    second = await befriend(api, sessions, redis, test_settings, sara, maya)
+    assert (await take_break(api, omar, room, False)).status_code == 204
+    waiting = await read_room(api, omar, room)
+    assert waiting["ready"] is True
+    assert waiting["partner_ready"] is False
+    assert str(uid(maya)) not in str(waiting)
+    assert (await read_room(api, sara, room))["partner_ready"]
+    assert (await take_break(api, sara, second)).status_code == 204
+    assert await places(engine, sara) == {room: False, second: False}
+    assert (await take_break(api, sara, room, False)).status_code == 204
+    assert await places(engine, sara) == {room: True, second: False}

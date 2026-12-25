@@ -92,14 +92,14 @@ access has to end the moment someone leaves, blocks, is restricted or deleted.
       not assume every entry has a member behind it. Such a card uses only `shared_context`, never raw
       profile data.
 
-13. **A partner room can rest (CIR-10).** `PUT /v1/rooms/{id}/break` starts or ends the caller's own
+13. **A partner room can rest (CIR-10).** `PUT /v1/rooms/{id}/break` starts or requests a joint return from a
     break, behind the same 404 rule; a circle has no breaks (409 `not_a_partnership`). The room stays
     open, mute and Close are untouched, and leave, report and block work as before. `RoomOut` and
     `RoomListItemOut` carry `on_break` (yours) and `partner_on_break`, and each member `on_break`; a
     hidden (restricted) partner's break is not shown either. The room list puts partners first, the ones
     on a break after the others, then circles. A later activity in a room on a break works the same: the
     break is about new introductions, not about the room. The audit records `partnership.break_started`
-    and `partnership.break_ended` with no reason.
+    and readiness, withdrawal and joint return with no reason.
 
 ## Consequences
 

@@ -181,17 +181,9 @@ export function HomeScreen() {
             testID="home-campus"
           />
         ) : null}
-        {matching.data &&
-        partnerState?.state === 'matched' &&
-        !partnerState.room_for_another &&
-        !partnerState.at_cap ? (
+        {matching.data && partnerState?.state === 'matched' && !partnerState.room_for_another ? (
           <Text variant="note" tone="muted" testID="home-limit">
             {t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit })}
-          </Text>
-        ) : null}
-        {partnerState?.at_cap ? (
-          <Text variant="note" tone="muted" testID="home-at-cap">
-            {t('people.home.atCap')}
           </Text>
         ) : null}
         {paused ? (

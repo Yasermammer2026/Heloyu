@@ -98,8 +98,8 @@ async def exclusions(
 async def full_formats(
     session: AsyncSession, ids: Collection[uuid.UUID], settings: Settings | None = None
 ) -> dict[uuid.UUID, set[str]]:
-    """No room for another: a circle, no partner place (CIR-10: the limit on active partners or the cap on
-    all of them; `partners.py`), or an introduction already open in the format. With the caller's
+    """No room for another when the relevant limit is reached or there is an open introduction.
+    Use the caller's
     settings when given (the offer and the final yes, under the people locks), else the process's."""
     full: dict[uuid.UUID, set[str]] = {}
     for (user_id,) in await session.execute(
@@ -153,7 +153,7 @@ async def start(
     session: AsyncSession, redis: Redis, user_id: uuid.UUID, format: str, settings: Settings | None = None
 ) -> MatchRequest:
     """Ask to be introduced, or resume after a pause. Idempotent. Never widens anything by itself.
-    Someone with no partner place (an active partner, or the cap) can't ask for a partner (CIR-10)."""
+    Someone with no partner place can't ask for a partner (CIR-10)."""
     request = await open_request(session, user_id, format, lock=True)
     if format == "partner":
         # Under the person's lock (after the request, as everywhere), so a break ending at the same
@@ -197,10 +197,10 @@ async def start(
 
 
 async def _needs_place(session: AsyncSession, user_id: uuid.UUID, settings: Settings) -> None:
-    found = (await partners.counts(session, [user_id], open_introductions=False))[user_id]
+    found = (await partners.counts(session, [user_id]))[user_id]
     reason = partners.no_place(found, settings)
-    if reason == "partners_full":
-        raise conflict("partners_full", "You have as many partners as Heloyu allows for now.")
+    if reason == "answer_introduction":
+        raise conflict(reason, "Answer your introduction first.")
     if reason == "partner_active":
         raise conflict("partner_active", "You have reached the active partner limit for now.")
 
@@ -538,13 +538,13 @@ async def _complete(
     for participant in participants:  # closed either way; and so not counted as "no room" by the recheck
         participant.open = False  # nor counted twice towards the cap below
     await session.flush()
-    # The limit on active partners was checked at the offer; only the cap counts now (CIR-10, rule 5).
+    # Recheck the active limit without double-counting this introduction.
     reason = await matching.recheck(
         session, ids[0], ids[1], introduction.format, now, capacity=False, settings=settings
     )
-    if reason is None:
+    if reason is None and introduction.format == "partner":
         found = await partners.counts(session, ids)
-        if any(partners.no_place(found[user_id], settings, final=True) for user_id in ids):
+        if any(partners.no_place(found[user_id], settings) for user_id in ids):
             reason = "capacity"
     if reason is not None:
         logger.info("introduction cancelled at the final yes: %s", reason)
@@ -732,7 +732,9 @@ async def close_room(session: AsyncSession, room_id: uuid.UUID, reason: str, now
     await session.execute(
         update(RoomMember)
         .where(RoomMember.room_id == room_id, RoomMember.left_at.is_(None))
-        .values(left_at=now, left_reason=reason, on_break_at=None)  # ending a partnership clears a break
+        .values(
+            left_at=now, left_reason=reason, on_break_at=None, ready_at=None
+        )  # ending a partnership clears a break
     )
 
 
@@ -882,7 +884,7 @@ async def matching_out(
         )
     }
     rooms = await room_summaries(session, user_id)
-    places = (await partners.counts(session, [user_id], open_introductions=False))[user_id]
+    places = (await partners.counts(session, [user_id]))[user_id]
     place_reason = partners.no_place(places, settings)
     # Expire anything whose time is up before showing it (server time decides, not only the sweep).
     for introduction in await _open_introductions(session, user_id):
@@ -943,13 +945,12 @@ async def matching_out(
                 room=room,
                 rooms=mine,
                 room_for_another=place_reason is None if format == "partner" else not circles_full,
-                at_cap=place_reason == "partners_full" if format == "partner" else circles_full,
+                at_cap=format == "circle" and circles_full,
             )
         )
     return MatchingOut(
         circle_limit=settings.circle_limit,
         partner_limit=settings.partner_limit,
-        partner_cap=settings.partner_cap,
         available=available,
         ready=ready,
         formats=formats,

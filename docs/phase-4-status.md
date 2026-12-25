@@ -447,10 +447,7 @@ Rules and reasons: [ADR 0010](decisions/0010-introductions-and-concurrency.md) (
 
 **What it is:** either partner may take a break («استراحة») from one partnership. The partnership and
 the room stay, the partner sees the break, and while either is on a break the partnership counts toward
-neither person's limit, so each may ask to meet someone new. It can repeat. The normal limit (active
-partnerships, neither on a break) stays at **1** (`PARTNER_LIMIT`); a cap on all partnerships plus an
-open partner introduction is **5** (`PARTNER_CAP`). Approved by the owner: either may meet someone new
-(the starter too), it repeats, the partner sees it. Everything else is proposed (see the report).
+neither person’s limit. See 4.5e for the current limit and joint return rules.
 
 **Criteria** (written before the code; tests in `tests/integration/test_partner_break.py` unless named):
 
@@ -902,3 +899,7 @@ Onboarding, questions, profile and the EN/AR evidence flow passed. A keyboard co
 GitHub CI passed on 5cc808f. The first run exposed obsolete order and provider fixtures. Updated tests passed with all ten changed checks including the live contract and 601 mobile tests. Notice introductions-3 includes cleaned Why words, choices and talk style. Generation has 480 output tokens and a shared three-second timeout with moderation. The real provider was not called. EN and AR restart and swap flows and English onboarding passed. The resumed draft flow initially looked for the first-screen privacy text on the third screen.
 
 The assertion moved to the first question. The focused questions rerun passed, including unfinished input, completion, reopening and undo. The bilingual onboarding capture flow passed.
+
+## 4.5e C bilateral return
+
+Part B passed make check with 1,071 API and 601 mobile tests. Before the capacity fix, 15 partner integration cases failed including the race and restoration regressions. After the fix, 589 integration and 605 mobile tests passed. The Arabic privacy terminology test caught a new key missing the break label. The key was renamed to preserve that check. Returning needs two signals and two available places. An open partner introduction occupies a place, readiness does not. A lost place switches the waiting side privately. Delayed local test replies use the same return service.

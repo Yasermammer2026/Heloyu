@@ -86,9 +86,7 @@ export function TalkScreen() {
           />
         ) : (
           <Text tone="muted">
-            {partner.at_cap
-              ? t('people.home.atCap')
-              : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit })}
+            {t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit })}
           </Text>
         )
       ) : null}

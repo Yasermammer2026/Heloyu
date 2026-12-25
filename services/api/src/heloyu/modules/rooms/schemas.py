@@ -65,6 +65,8 @@ class RoomContextOut(BaseModel):
 
 
 class RoomOut(BaseModel):
+    ready: bool
+    partner_ready: bool
     circle_kind: str | None
     second_language: LanguageOut | None
     opening_translations: dict[str, str]
@@ -107,6 +109,7 @@ class MuteIn(BaseModel):
 class BreakIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     on_break: bool
+    withdraw: bool = False
 
 
 class CloseIn(BaseModel):

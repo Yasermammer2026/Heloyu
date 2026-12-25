@@ -195,7 +195,6 @@ export const PEOPLE_STATES: PeopleState[] = [
         matching: matching([{ chosen: true, state: 'matched', room_for_another: count < people.length }], {
           circle_limit: 2,
           partner_limit: people.length,
-          partner_cap: people.length + 2,
         }),
       });
       set(

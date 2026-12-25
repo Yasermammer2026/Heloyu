@@ -7558,7 +7558,7 @@
       "put": {
         "tags": ["rooms"],
         "summary": "Set Break",
-        "description": "Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.\nA circle has no breaks (409 `not_a_partnership`).",
+        "description": "Start a break, signal readiness or withdraw it from this partnership (CIR-10).\nA circle has no breaks (409 `not_a_partnership`).",
         "operationId": "set_break_v1_rooms__room_id__break_put",
         "parameters": [
           {
@@ -12286,6 +12286,11 @@
           "on_break": {
             "type": "boolean",
             "title": "On Break"
+          },
+          "withdraw": {
+            "type": "boolean",
+            "title": "Withdraw",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -13268,12 +13273,12 @@
           "room_for_another": {
             "type": "boolean",
             "title": "Room For Another",
-            "description": "You may ask to meet someone new in this format now. A partner: no partnership without a break, and under the cap."
+            "description": "You may ask to meet someone new in this format now. A partner: an active place is available."
           },
           "at_cap": {
             "type": "boolean",
             "title": "At Cap",
-            "description": "A partner: you have as many partners as Heloyu allows, breaks included."
+            "description": "True only for a full circle allocation."
           }
         },
         "type": "object",
@@ -13957,10 +13962,6 @@
             "type": "integer",
             "title": "Partner Limit"
           },
-          "partner_cap": {
-            "type": "integer",
-            "title": "Partner Cap"
-          },
           "available": {
             "type": "boolean",
             "title": "Available",
@@ -13980,7 +13981,7 @@
           }
         },
         "type": "object",
-        "required": ["circle_limit", "partner_limit", "partner_cap", "available", "ready", "formats"],
+        "required": ["circle_limit", "partner_limit", "available", "ready", "formats"],
         "title": "MatchingOut"
       },
       "MatchingOverviewOut": {
@@ -15473,6 +15474,14 @@
       },
       "RoomOut": {
         "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "partner_ready": {
+            "type": "boolean",
+            "title": "Partner Ready"
+          },
           "circle_kind": {
             "anyOf": [
               {
@@ -15574,6 +15583,8 @@
         },
         "type": "object",
         "required": [
+          "ready",
+          "partner_ready",
           "circle_kind",
           "second_language",
           "opening_translations",

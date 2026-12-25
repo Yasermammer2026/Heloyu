@@ -46,7 +46,6 @@ export function matching(formats: Partial<FormatState>[] = [], overrides: Partia
   return {
     circle_limit: 2,
     partner_limit: 1,
-    partner_cap: 3,
     available: true,
     ready: true,
     formats: [formatState({ ...partner, format: 'partner' }), formatState({ ...circle, format: 'circle' })],

@@ -84,9 +84,7 @@ export function FindingScreen() {
     status =
       format === 'circle'
         ? t('people.finding.circleMax', { count: matching.data.circle_limit })
-        : state.at_cap
-          ? t('people.finding.atCap')
-          : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit });
+        : t('people.finding.partnerBreakLimit', { count: matching.data.partner_limit });
   else if (needsLanguage) status = t('onboarding.languages.tryCircle');
   else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');

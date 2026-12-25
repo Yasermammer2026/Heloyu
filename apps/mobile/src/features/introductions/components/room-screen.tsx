@@ -29,7 +29,8 @@ import {
 } from '@/ui';
 import { ChevronLeft, Coffee, Shield, VolumeX } from '@/ui/icons';
 
-import { useMatching, useRoom, useRoomPhoto, useSetBreak, useSetClose } from '../data';
+import { useReturn } from './use-return';
+import { useRoom, useRoomPhoto, useSetClose } from '../data';
 import { isolated, nameOf } from '../people';
 import { YourCallSheet } from './your-call-sheet';
 
@@ -247,14 +248,13 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
 }
 
 /**
- * A calm line about a break (CIR-10): yours with "I'm back", or your partner's. Either way you may meet
+ * A calm line about a break (CIR-10): yours with readiness, or your partner's. Either way you may meet
  * someone new if you have a place. No countdown, no reminder, and nothing about anyone else's partners.
  */
 function BreakLine({ room, name }: { room: Room; name: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const matching = useMatching();
-  const setBreak = useSetBreak(room.id);
+  const { matching, change: setBreak, label, error, canRespond, respond } = useReturn(room);
   const partnerState = matching.data?.formats.find((state) => state.format === 'partner');
   const canMeet = partnerState?.room_for_another ?? false;
   return (
@@ -262,21 +262,27 @@ function BreakLine({ room, name }: { room: Room; name: string }) {
       <View style={styles.restRow}>
         <Coffee color={color.textMuted} size={20} />
         <Text tone="muted" style={styles.flex} accessibilityLiveRegion="polite" testID="room-break-text">
-          {room.on_break ? t('people.room.myBreak') : t('people.room.theirBreak', { name: isolated(name) })}
+          {room.ready
+            ? t('people.room.waiting', { name: isolated(name) })
+            : room.partner_ready
+              ? t('people.room.partnerReady', { name: isolated(name) })
+              : room.on_break
+                ? t('people.room.myBreak')
+                : t('people.room.theirBreak', { name: isolated(name) })}
         </Text>
       </View>
       {setBreak.isError ? (
         <Text variant="note" tone="danger" accessibilityRole="alert" testID="room-break-error">
-          {t('people.failed')}
+          {error}
         </Text>
       ) : null}
       <View style={styles.restActions}>
-        {room.on_break ? (
+        {canRespond ? (
           <Button
-            label={t('people.room.back')}
+            label={label}
             variant="secondary"
             loading={setBreak.isPending}
-            onPress={() => setBreak.mutate(false)}
+            onPress={respond}
             testID="room-break-back"
           />
         ) : null}

@@ -353,7 +353,6 @@ export type FormatState = z.infer<typeof formatStateSchema>;
 export const matchingSchema = z.object({
   circle_limit: z.number().int().positive(),
   partner_limit: z.number().int().positive(),
-  partner_cap: z.number().int().positive(),
   available: z.boolean(),
   ready: z.boolean(),
   formats: z.array(formatStateSchema),
@@ -462,6 +461,8 @@ export const roomSchema = z.object({
   /** A partner room: you are taking a break from it. */
   on_break: z.boolean().default(false),
   /** A partner room: your partner is taking a break. */
+  ready: z.boolean().optional(),
+  partner_ready: z.boolean().optional(),
   partner_on_break: z.boolean().default(false),
   created_at: z.string(),
   joined_at: z.string(),
@@ -1226,9 +1227,9 @@ export function createApiClient({
      * Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.
      * 409 `not_a_partnership` for a circle.
      */
-    setBreak: (id: string, onBreak: boolean) =>
+    setBreak: (id: string, onBreak: boolean | 'withdraw') =>
       call<undefined>('put', roomPath(e.setBreak.path, id), null, {
-        body: { on_break: onBreak },
+        body: onBreak === 'withdraw' ? { on_break: false, withdraw: true } : { on_break: onBreak },
         auth: true,
       }),
     /** Leaving a partner room ends the partnership; a circle carries on without you. */

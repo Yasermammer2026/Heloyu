@@ -76,6 +76,7 @@ class RoomMember(Base):
     left_reason: Mapped[str | None] = mapped_column(String(16))
     muted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # private to this member
     # The member's own break from this partnership (CIR-10). The partner sees it; only this member ends it.
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     on_break_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

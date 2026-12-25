@@ -1,3 +1,4 @@
+import { useReturn } from './use-return';
 import type { Room } from '@heloyu/api-client';
 import { color, radius, size, space } from '@heloyu/design-tokens';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { PersonSheet, ReportSheet } from '@/features/safety';
 import { Dialog, Sheet, Text } from '@/ui';
 import { Ban, Bell, Coffee, DoorOpen, Flag, Undo2, VolumeX, type IconComponent } from '@/ui/icons';
 
-import { useLeaveRoom, useMuteRoom, useSetBreak } from '../data';
+import { useLeaveRoom, useMuteRoom } from '../data';
 import { TakeBreakSheet } from './take-break-sheet';
 
 type Person = { user_id: string; display_name: string };
@@ -31,7 +32,7 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
   const { t } = useTranslation();
   const mute = useMuteRoom(room.id);
   const leave = useLeaveRoom(room.id);
-  const setBreak = useSetBreak(room.id);
+  const { change: setBreak, label: returnLabel, error, canRespond, respond } = useReturn(room);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [breakSheet, setBreakSheet] = useState(false);
   const [choosing, setChoosing] = useState<'report' | 'block' | null>(null);
@@ -77,13 +78,13 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
         },
     ...(partner
       ? [
-          room.on_break
+          canRespond
             ? {
                 key: 'end-break',
                 icon: Undo2,
-                label: t('people.yourCall.endBreak'),
+                label: returnLabel,
                 body: t('people.yourCall.endBreakBody'),
-                onPress: () => setBreak.mutate(false),
+                onPress: respond,
               }
             : {
                 key: 'take-break',
@@ -129,7 +130,7 @@ export function YourCallSheet({ visible, room, onClose, onGone }: YourCallSheetP
         <Text tone="muted">{t('people.yourCall.lead')}</Text>
         {leave.isError || mute.isError || (setBreak.isError && !breakSheet) ? (
           <Text tone="danger" accessibilityRole="alert" testID="your-call-error">
-            {t('people.failed')}
+            {setBreak.isError ? error : t('people.failed')}
           </Text>
         ) : null}
         <View style={styles.grid}>

@@ -197,6 +197,15 @@ async def test_they_meet_only_their_account_and_answer_as_scripted(
     assert accepted.json()["room_id"] is not None  # the test person had said hello
     room = (await api.get(f"/v1/rooms/{accepted.json()['room_id']}", headers=bearer(owner))).json()
     assert next(member for member in room["members"] if not member["me"])["person"]["test"] is True
+    path = f"/v1/rooms/{room['id']}"
+    for value in (True, False):
+        assert (
+            await api.put(path + "/break", headers=bearer(owner), json={"on_break": value})
+        ).status_code == 204
+    await service.answer_for_test_people(sessions, redis, test_settings, now_delay=3600)
+    assert (await api.get(path, headers=bearer(owner))).json()["ready"] is True
+    await service.answer_for_test_people(sessions, redis, test_settings)
+    assert (await api.get(path, headers=bearer(owner))).json()["on_break"] is False
 
 
 async def test_one_says_not_now_and_one_never_answers(

@@ -83,3 +83,5 @@ Migration 0022 and matching engine filters enforce University students. See test
 ACC-02–05, ACC-09 and ACC-13 use the date of birth eligibility checks, migration 0023, profile and question validation, and the promise screen. Cover missing answers, edits and disclosure in test_onboarding, test_questions, test_profile_settings and test_introductions. Check the mobile onboarding, questions and profile flows in both directions.
 
 ACC-15 and AI-S04 use test_question_order, test_smart, test_context_allowlist, bilingual questions component tests and Maestro questions and ai-notice flows.
+
+CIR-10 uses test_partner_break, test_partner_places, test_test_people and the bilingual people-break flows for joint return, withdrawal and concurrent capacity checks.

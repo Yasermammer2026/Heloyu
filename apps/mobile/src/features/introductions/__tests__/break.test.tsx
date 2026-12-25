@@ -1,3 +1,4 @@
+import { ApiError } from '@heloyu/api-client';
 import { session } from '@/test-support/auth';
 import { mockParams, mockRouter } from '@/test-support/router';
 
@@ -12,7 +13,7 @@ import { switchToArabic } from '@/test-support/rtl';
 
 import { FindingScreen, RoomScreen, TalkScreen } from '..';
 
-/** The partner break (CIR-10): Your call, its sheet, the room's calm line, Talk and Finding at the cap. */
+/** The partner break (CIR-10): Your call, its sheet, the room's calm line, Talk and Finding at the active limit. */
 jest.mock('@/lib/api', () => ({
   api: {
     room: jest.fn(),
@@ -83,7 +84,7 @@ describe('Your call', () => {
       'Your partnership and your room stay as they are.',
       '\u2068Maya\u2069 will see that you’re taking a break.',
       'Meanwhile, you can ask to meet someone new.',
-      'No reason and no end date. You’re back whenever you say so.',
+      'No reason and no end date. You both decide when to return.',
       'To stop new introductions altogether, pause them in Settings.',
     ])
       expect(breakSheet.getByText(line)).toBeOnTheScreen();
@@ -137,7 +138,7 @@ describe('Your call', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/profile');
   });
 
-  test('on a break, the tile is "I’m back", which ends it at once', async () => {
+  test('on a break, the tile is "I’m ready to come back", which signals readiness', async () => {
     mocked.room.mockResolvedValue(room({ on_break: true }));
     await show(<RoomScreen />);
     const sheet = await openYourCall();
@@ -148,7 +149,7 @@ describe('Your call', () => {
 });
 
 describe('the room', () => {
-  test('yours: "You’re on a break" with "I’m back" and, with a place, "Meet someone new"', async () => {
+  test('yours: "You’re on a break" with "I’m ready to come back" and, with a place, "Meet someone new"', async () => {
     mocked.room.mockResolvedValue(room({ on_break: true }));
     await show(<RoomScreen />);
     const line = within(await screen.findByTestId('room-my-break'));
@@ -161,7 +162,7 @@ describe('the room', () => {
     expect(screen.queryByText(/days?|hours?|left|miss|come back soon|remind/i)).toBeNull();
   });
 
-  test('theirs: "Maya is taking a break", "Meet someone new" for yourself, and no "I’m back"', async () => {
+  test('theirs: "Maya is taking a break", "Meet someone new" for yourself, and no "I’m ready to come back"', async () => {
     mocked.room.mockResolvedValue(room({ partner_on_break: true }));
     await show(<RoomScreen />);
     const line = within(await screen.findByTestId('room-their-break'));
@@ -175,7 +176,7 @@ describe('the room', () => {
 
   test('without a place (the cap), no "Meet someone new"', async () => {
     mocked.matching.mockResolvedValue(
-      matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: true }]),
+      matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: false }]),
     );
     mocked.room.mockResolvedValue(room({ on_break: true }));
     await show(<RoomScreen />);
@@ -201,7 +202,7 @@ describe('the room', () => {
     mocked.room.mockResolvedValue(room({ on_break: true }));
     await show(<RoomScreen />);
     expect(await screen.findByText('أنت في استراحة.')).toBeOnTheScreen();
-    expect(screen.getByText('عدتُ')).toBeOnTheScreen();
+    expect(screen.getByText('أنا مستعد للعودة')).toBeOnTheScreen();
   });
 });
 
@@ -228,17 +229,17 @@ describe('Talk and Finding', () => {
     ]);
   });
 
-  test('Finding at the cap: said calmly, and no search is offered', async () => {
+  test('Finding at the active limit: said calmly, and no search is offered', async () => {
     mockParams.current = { format: 'partner' };
     mocked.matching.mockResolvedValue(
       matching([
-        { chosen: true, state: 'matched', room_for_another: false, at_cap: true },
+        { chosen: true, state: 'matched', room_for_another: false, at_cap: false },
         { format: 'circle', chosen: true },
       ]),
     );
     await show(<FindingScreen />);
     expect(await screen.findByTestId('finding-status')).toHaveTextContent(
-      'You have as many partners as Heloyu allows for now.',
+      'You can have 1 active partner. Take a break or end a partnership to meet someone new.',
     );
     expect(screen.queryByTestId('finding-start')).toBeNull();
     expect(mocked.changeMatching).not.toHaveBeenCalled();
@@ -261,4 +262,34 @@ describe('Talk and Finding', () => {
     await show(<FindingScreen />);
     expect(await screen.findByTestId('finding-start')).toBeOnTheScreen();
   });
+});
+
+test.each(['en', 'ar'])('ready, withdraw and answer the other person in %s', async (lang) => {
+  const ar = lang === 'ar';
+  if (ar) await switchToArabic();
+  mocked.room.mockResolvedValue(room({ on_break: true, ready: true }));
+  const first = await show(<RoomScreen />);
+  expect(await screen.findByTestId('room-break-text')).toHaveTextContent(
+    ar ? /أخبرنا .*Maya.* برغبتك في العودة/ : /We told .*Maya.* you’re ready/,
+  );
+  await fireEvent.press(screen.getByTestId('room-break-back'));
+  await waitFor(() => expect(mocked.setBreak).toHaveBeenCalledWith('room-1', 'withdraw'));
+  await first.unmount();
+  mocked.room.mockResolvedValue(room({ partner_on_break: true, partner_ready: true }));
+  await show(<RoomScreen />);
+  expect(await screen.findByTestId('room-break-text')).toHaveTextContent(
+    ar ? /يرغب .*Maya.* في العودة/ : /Maya.* is ready to come back/,
+  );
+  await fireEvent.press(screen.getByText(ar ? 'أرغب في العودة أيضًا' : 'I’m ready too'));
+  await waitFor(() => expect(mocked.setBreak).toHaveBeenCalledWith('room-1', false));
+});
+test.each(['partner_active', 'answer_introduction'])('only my capacity error %s', async (code) => {
+  mocked.room.mockResolvedValue(room({ on_break: true }));
+  mocked.setBreak.mockRejectedValue(new ApiError(409, code, 'hidden detail'));
+  await show(<RoomScreen />);
+  await fireEvent.press(await screen.findByTestId('room-break-back'));
+  expect(await screen.findByTestId('room-break-error')).toHaveTextContent(
+    code === 'partner_active' ? /You have 1 active partner/ : /Answer your open introduction first/,
+  );
+  expect(screen.queryByText(/hidden detail/)).toBeNull();
 });

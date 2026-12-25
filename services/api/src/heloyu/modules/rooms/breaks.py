@@ -1,11 +1,7 @@
 """A partner break, «استراحة» (CIR-10, ADR 0010 and 0012).
 
-Each person starts and ends only their own break from one partnership. The partnership and the room stay,
-and the partner sees the break. While either of them is on a break, the partnership counts toward neither
-person's limit, so each may ask to meet someone new. Nothing starts by itself. Ending a break always
-works and nobody loses a partnership. Someone who is then back at the limit (or at the cap) has their
-waiting partner request closed, so the app never offers a search that can't succeed; an introduction
-already open stays valid. A break is not `matching_paused`, nor the pause on a request, nor mute.
+One signal never reserves a place. Recheck both at the second signal.
+A lost place reverses who waits without exposing a reason.
 
 Locks follow the one order (`introductions/partners.py`): match requests, people, then the room's rows.
 """
@@ -33,8 +29,10 @@ async def set_break(
     user_id: uuid.UUID,
     room_id: uuid.UUID,
     on_break: bool,
+    *,
+    withdraw: bool = False,
 ) -> None:
-    """Start or end your own break from this partnership. Idempotent. 404 for anyone not in the room;
+    """Start a break or change readiness from this partnership. Idempotent. 404 for anyone not in the room;
     a circle has no breaks (409 `not_a_partnership`)."""
     room = await session.get(Room, room_id)
     member = await session.get(RoomMember, (room_id, user_id))
@@ -64,20 +62,58 @@ async def set_break(
     mine = await session.get(RoomMember, (room_id, user_id), with_for_update=True, populate_existing=True)
     if mine is None or mine.left_at is not None:  # ended while waiting for the locks
         raise not_found("room")
-    if on_break == (mine.on_break_at is not None):
-        return  # the same again: nothing changes
-    mine.on_break_at = utcnow() if on_break else None
+    other = await session.scalar(
+        select(RoomMember)
+        .where(RoomMember.room_id == room_id, RoomMember.user_id != user_id, RoomMember.left_at.is_(None))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if other is None:
+        raise not_found("room")
+    resumed = False
+    if withdraw:
+        if mine.ready_at is None:
+            return
+        mine.ready_at = None
+        action = "withdrawn"
+    elif on_break:
+        if mine.on_break_at is not None:
+            return
+        mine.on_break_at = utcnow()
+        mine.ready_at = other.ready_at = None
+        action = "started"
+    else:
+        if mine.ready_at is not None or (mine.on_break_at is None and other.ready_at is None):
+            return
+        places = await partners.counts(session, members)
+        reason = partners.no_place(places[user_id], settings)
+        if reason:
+            raise conflict(
+                reason,
+                "Answer your introduction first."
+                if reason == "answer_introduction"
+                else "You have reached your active partner limit.",
+            )
+        if other.ready_at and not partners.no_place(places[other.user_id], settings):
+            mine.ready_at = other.ready_at = None
+            mine.on_break_at = other.on_break_at = None
+            resumed = True
+            action = "ended"
+        else:
+            other.ready_at = None
+            mine.ready_at = utcnow()
+            action = "ready"
     record(
         session,
-        "partnership.break_started" if on_break else "partnership.break_ended",
+        "partnership.break_" + action,
         actor_type="user",
         actor_id=user_id,
         subject_type="room",
         subject_id=room_id,
     )
     await session.flush()
-    if not on_break:  # back at the limit or the cap: no search that cannot succeed (an open one stays)
-        found = await partners.counts(session, members, open_introductions=False)
+    if resumed:
+        found = await partners.counts(session, members)
         # A request started while we waited for the people locks was committed before we got them
         # (`start` holds the person's lock until its commit). Its row comes after the people locks in
         # the order, so never wait for it: the only holder can be an offer waiting on our locks, and

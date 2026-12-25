@@ -162,13 +162,27 @@ tags: [people]
 - tapOn:
     id: room-break-back
 - extendedWaitUntil:
-    visible:
-      id: room-their-break
+    visible: 'أخبرنا .*Omar.* برغبتك في العودة\.'
     timeout: 20000
-# The whole line is exactly this, nothing added (every EN and AR text is also checked in packages/localization).
+- takeScreenshot: waiting-return-ar
+- tapOn:
+    id: room-break-back
+- extendedWaitUntil:
+    visible: 'I’m ready to come back|أنا مستعد للعودة'
+    timeout: 20000
+- runScript:
+    file: scripts/partner-break.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ON: 'false'
+- extendedWaitUntil:
+    visible: 'يرغب .*Omar.* في العودة\.'
+    timeout: 40000
+- takeScreenshot: partner-ready-ar
 - assertVisible:
     id: room-break-text
-    text: '\W?Omar\W? في استراحة\.'
+    text: 'يرغب .*Omar.* في العودة\.'
 # Meeting someone new is for Lina herself: it opens the search.
 - tapOn:
     id: room-break-meet
@@ -192,5 +206,5 @@ tags: [people]
 - tapOn:
     id: nav-talk
 - extendedWaitUntil:
-    visible: '.*Omar.*، الشريك · في استراحة|.*Omar.*, الشريك · في استراحة'
+    visible: '.*Omar.*، الشريك · أنت في استراحة|.*Omar.*, الشريك · أنت في استراحة'
     timeout: 20000

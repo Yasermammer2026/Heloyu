@@ -105,26 +105,19 @@ two people who no longer fit.
 15. **Partner break (CIR-10, requirements v1.2, 23 December 2026).** Approved by the owner: either person
     may take another partner during a break (also the one who started it), it can repeat, and the partner
     sees the break. Everything else below is proposed and kept easy to change.
-    - **What counts.** A partnership is _on a break_ while either of its two people is on one, otherwise
-      _active_. A new partner introduction needs fewer active partnerships than `PARTNER_LIMIT` and
-      fewer partnerships in total than `PARTNER_CAP`. The total counts active ones, ones on a break
-      and an open partner introduction. Both are server settings. The offer checks
-      both; the final yes checks only the cap, with its own introduction left out of the count, so an
-      introduction still open when a break ends may become a partnership and nobody is let down.
+    - **What counts.** Active partnerships plus an open introduction occupy places. A break by either person frees a place for both. Recheck both at offer, acceptance and return.
     - **Counted from rows, guarded by locks.** `partners.counts` reads the real memberships every time. The
       offer and the final yes take each person's lock after the match requests and count again, so two
       offers or a final yes and a break change at once can't pass the cap. The person lock is a
       transaction advisory lock keyed by the id, not the `users` row: completing a deletion locks that row
       before it ends introductions (the opposite order), and ordinary profile writes update it.
     - **MAT-10, 25 December 2026.** Migration 0020 retains unique active circle membership.
-      Server settings alone control partner capacity. Set PARTNER_LIMIT and PARTNER_CAP in the
-      API and worker environment and restart both. The cap must be at least the active limit.
+      Server settings alone control partner capacity. Set PARTNER_LIMIT in the
+      API and worker environment and restart both.
       Existing rooms survive a decrease. Each new introduction requires a request and two yeses.
       Seekers without partners come first, including before the candidate cut. Breaks count for this
       priority. A Redis cursor advances through the queue in bounded passes and wraps at the end.
-    - **Ending a break always works.** Everyone keeps every partnership. Someone who is then at the limit
-      (or the cap) has their waiting or paused partner request closed, so the app never shows a search
-      that cannot succeed. An open introduction is not touched.
+    - **Returning.** Both people must signal readiness. Neither holds a place by doing so. If the first loses a place, the second waits without learning why. At the limit, cancel waiting searches.
     - **Endings with several partners.** `end_partnership` takes the room. `POST /v1/me/partnership/end`
       keeps working for installed apps with one partnership, takes an optional `room_id`, and with more
       than one and no room refuses with 409 `several_partnerships`. It never guesses. Leaving a room ends

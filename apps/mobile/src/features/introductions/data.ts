@@ -136,7 +136,13 @@ export function useRooms(enabled = true) {
 }
 
 export function useRoom(id: string, locale: 'en' | 'ar') {
-  return useQuery({ queryKey: roomKey(id, locale), queryFn: () => api.room(id, locale), retry: false });
+  return useQuery({
+    queryKey: roomKey(id, locale),
+    queryFn: () => api.room(id, locale),
+    refetchInterval: (q) =>
+      q.state.data?.on_break || q.state.data?.partner_on_break ? LOOKING_POLL_MS : false,
+    retry: false,
+  });
 }
 
 export function useRoomPhoto(roomId: string, userId: string, shown: boolean) {
@@ -188,7 +194,7 @@ export function useMuteRoom(id: string) {
 
 /** Start or end your own break from this partnership (CIR-10). The matching state changes with it. */
 export function useSetBreak(id: string) {
-  return useRoomChange<boolean>(id, (onBreak) => api.setBreak(id, onBreak));
+  return useRoomChange<boolean | 'withdraw'>(id, (onBreak) => api.setBreak(id, onBreak));
 }
 
 export function useLeaveRoom(id: string) {

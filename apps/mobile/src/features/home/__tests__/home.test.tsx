@@ -307,9 +307,9 @@ describe('a partner break (CIR-10)', () => {
     expect(screen.getByTestId('home-partner-row-break-room-1')).toBeOnTheScreen();
   });
 
-  test('at the cap: retain every partnership, a calm line, and no search', async () => {
+  test('at the active limit: retain every partnership, a calm line, and no search', async () => {
     mocked.matching.mockResolvedValue(
-      matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: true }]),
+      matching([{ chosen: true, state: 'matched', room_for_another: false, at_cap: false }]),
     );
     mocked.rooms.mockResolvedValue(
       Array.from({ length: 6 }, (_, index) =>
@@ -321,8 +321,8 @@ describe('a partner break (CIR-10)', () => {
       ),
     );
     await show();
-    expect(await screen.findByTestId('home-at-cap')).toHaveTextContent(
-      'You have as many partners as Heloyu allows for now.',
+    expect(await screen.findByTestId('home-limit')).toHaveTextContent(
+      'You can have 1 active partner. Take a break or end a partnership to meet someone new.',
     );
     expect(screen.getAllByTestId(/^home-partner-row-break-/)).toHaveLength(5); // all six, one of them the hero
     expect(screen.queryByTestId('home-format-partner')).toBeNull();
@@ -347,7 +347,6 @@ test.each([2, 5, 8])('all %i partners get equal cards and a server limit', async
     matching([{ chosen: true, state: 'matched', room_for_another: false }], {
       circle_limit: 2,
       partner_limit: count,
-      partner_cap: count + 2,
     }),
   );
   mocked.rooms.mockResolvedValue(

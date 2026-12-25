@@ -68,9 +68,11 @@ async def set_break(
     redis: RedisClient,
     settings: AppSettings,
 ) -> Response:
-    """Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.
+    """Start a break, signal readiness or withdraw it from this partnership (CIR-10).
     A circle has no breaks (409 `not_a_partnership`)."""
-    await breaks.set_break(session, redis, settings, principal.user.id, room_id, data.on_break)
+    await breaks.set_break(
+        session, redis, settings, principal.user.id, room_id, data.on_break, withdraw=data.withdraw
+    )
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

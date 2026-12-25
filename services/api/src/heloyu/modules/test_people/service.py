@@ -263,7 +263,33 @@ async def answer_for_test_people(
                 .order_by(Introduction.created_at)
             )
         )
+        from sqlalchemy.orm import aliased
+
+        from heloyu.modules.rooms.breaks import set_break
+
+        human = aliased(RoomMember)
+        returns = list(
+            await session.execute(
+                select(RoomMember.room_id, RoomMember.user_id)
+                .join(TestPerson, TestPerson.user_id == RoomMember.user_id)
+                .join(human, (human.room_id == RoomMember.room_id) & (human.user_id != RoomMember.user_id))
+                .where(
+                    human.ready_at.is_not(None),
+                    human.left_at.is_(None),
+                    RoomMember.left_at.is_(None),
+                    *((human.ready_at <= utcnow() - timedelta(seconds=now_delay),) if now_delay else ()),
+                )
+            )
+        )
     answered = 0
+    for room_id, person in returns:
+        async with sessions() as session:
+            try:
+                await set_break(session, redis, settings, person, room_id, False)
+                await session.commit()
+                answered += 1
+            except AppError:
+                await session.rollback()
     for introduction_id, user_id, behaviour in due:
         async with sessions() as session:
             try:
