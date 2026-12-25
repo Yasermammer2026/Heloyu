@@ -12,7 +12,7 @@ import type {
 } from '@heloyu/api-client';
 import { color, radius, space, tone as tones, type ToneName } from '@heloyu/design-tokens';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -139,7 +139,10 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const [photoOpen, setPhotoOpen] = useState(false);
   const photoUri = usePhotoUri(profile.photo);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [sheet, setSheet] = useState<'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null>(null);
+  const initial = useLocalSearchParams<{ sheet?: string }>();
+  const [sheet, setSheet] = useState<
+    'students' | 'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null
+  >(initial.sheet === 'scope' ? 'scope' : null);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [privacy, setPrivacy] = useState<'blocked' | 'consents' | 'export' | 'support' | 'delete' | null>(
     null,
@@ -552,6 +555,22 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
         testID="visibility-sheet"
       />
 
+      <Sheet
+        visible={sheet === 'students'}
+        onClose={() => setSheet(null)}
+        title={t('onboarding.rhythm.studentsTitle')}
+        testID="students-sheet">
+        <Text>{t('onboarding.rhythm.studentsBody')}</Text>
+        <Button
+          label={t('onboarding.rhythm.campusVerify')}
+          variant="sun"
+          testID="students-verify"
+          onPress={() => {
+            setSheet(null);
+            router.push('/campus');
+          }}
+        />
+      </Sheet>
       <RadioSheet<Scope>
         visible={sheet === 'scope'}
         title={t('profile.settings.scope')}
@@ -567,6 +586,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               : t('profile.errors.campus_needs_membership'),
           },
           {
+            value: 'students',
+            icon: UsersRound,
+            label: t('onboarding.rhythm.scope.students'),
+            description: t('onboarding.rhythm.studentsBody'),
+          },
+          {
             value: 'country',
             label: t('onboarding.rhythm.scope.country'),
             icon: Globe,
@@ -575,6 +600,10 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           { value: 'world', label: t('onboarding.rhythm.scope.world'), icon: Globe },
         ]}
         onPick={(scope) => {
+          if (scope === 'students' && !member) {
+            setSheet('students');
+            return;
+          }
           if (scope === 'country' && !settings.home_country) {
             setSheet('country');
             return;

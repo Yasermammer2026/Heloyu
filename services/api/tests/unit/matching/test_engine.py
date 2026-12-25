@@ -401,3 +401,24 @@ def test_spoken_level_required_for_each_helper(level: str | None) -> None:
         assert eligible(changed, learner) == advanced
         assert eligible(learner, changed) == advanced
     assert eligible(dataclasses.replace(A, spoken=frozenset()), person(12), "circle")
+
+
+@pytest.mark.parametrize(
+    ("scope", "same", "expected"),
+    [
+        ("world", False, True),
+        ("country", False, True),
+        ("campus", False, False),
+        ("campus", True, True),
+        ("students", False, True),
+        ("students", True, True),
+    ],
+)
+def test_students_intersect_both_scopes(scope: str, same: bool, expected: bool) -> None:
+    a = dataclasses.replace(A, scope="students", campus=uuid.UUID(int=90), home_country="IE")
+    b = dataclasses.replace(B, scope=scope, campus=a.campus if same else uuid.UUID(int=91), home_country="IE")
+    for x, y in [(a, b), (b, a)]:
+        assert (why_not(x, y) is None) == expected
+        assert why_not(dataclasses.replace(x, campus=None), y) == "scope"
+        assert why_not(x, dataclasses.replace(y, campus=None)) == "scope"
+    assert why_not(a, dataclasses.replace(b, scope="country", home_country="EG")) == "scope"

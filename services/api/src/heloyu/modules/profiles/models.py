@@ -15,7 +15,7 @@ FORMATS = ("partner", "circle")
 TIMES = ("mornings", "afternoons", "evenings", "weekends")
 COMFORT = ("anyone", "women", "men")
 GENDERS = ("woman", "man", "another")
-SCOPES = ("campus", "country", "world")
+SCOPES = ("campus", "students", "country", "world")
 FREQUENCIES = ("weekly", "few_times_a_week", "daily")
 
 

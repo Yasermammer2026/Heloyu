@@ -818,3 +818,53 @@ async def test_exchange_behind_two_hundred_waiters_precedes_immediate_backup(
     assert await circles.run(sessions, redis, test_settings) == 0
     assert await circles.run(sessions, redis, test_settings) == 1
     assert (await state(api, other, "circle"))["introduction"] is not None
+
+
+async def test_students_scope_rechecked_for_partner_group_and_seat(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    from heloyu.modules.universities.models import University, UniversityStatus
+    from tests.integration.test_campus import join, make_university
+    from tests.integration.test_introductions import wait
+
+    a, b = await learners(api, 2)
+    c = await matchable(api, learns="en", speaks=("ar",))
+    await wait(api, c, "circle")
+    uni = await make_university(sessions)
+    elsewhere = await make_university(sessions, name="Other University")
+    for person in (a, b):
+        await join(api, person, f"a{uuid.uuid4().hex[:8]}@{uni.domain}")
+    assert (
+        await api.patch("/v1/me/settings", json={"scope": "students"}, headers=bearer(a))
+    ).status_code == 200
+    await wait(api, a)
+    await wait(api, c)
+    ids = [uid(p) for p in (a, b, c)]
+    async with sessions() as db:
+        assert await service.offer(db, redis, test_settings, uid(a), uid(c)) is None
+        assert await circles.offer_new(db, redis, test_settings, ids) is None
+        req = await service.open_request(db, uid(a), "circle")
+        assert req
+        room = Room(kind="circle", capacity=4, language_id=req.language_id)
+        db.add(room)
+        await db.flush()
+        db.add(RoomMember(room_id=room.id, user_id=uid(a), kind="circle"))
+        await db.flush()
+        assert await circles.invite(db, redis, test_settings, room.id, uid(c)) is None
+    await join(api, c, f"c{uuid.uuid4().hex[:8]}@{elsewhere.domain}")
+    async with sessions() as db:
+        group = await circles.offer_new(db, redis, test_settings, ids)
+        assert group
+        await db.commit()
+    for person in (a, b):
+        assert (await say(api, person, group.id)).status_code == 200
+    async with sessions() as db:
+        await db.execute(
+            update(University).where(University.id == elsewhere.id).values(status=UniversityStatus.PAUSED)
+        )
+        await db.commit()
+    await say(api, c, group.id)
+    async with sessions() as db:
+        closed = await db.get(Introduction, group.id)
+        assert closed is not None
+        assert closed.state == "cancelled"

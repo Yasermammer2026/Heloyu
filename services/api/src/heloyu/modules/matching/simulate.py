@@ -391,3 +391,30 @@ def circle_supply(left: int, right: int, limit: int, delay: int) -> tuple[int, i
             and any(g in seats[i] for i in range(left, left + right))
         ),
     )
+
+
+def university_trial(scope: str) -> int:
+    """Count verified learners with at least one reciprocal candidate, before seat allocation."""
+    people = []
+    for n, (campus, arabic) in enumerate(
+        [(1, True), (1, False), (2, True), (3, True), (4, True), (None, False)]
+    ):
+        people.append(
+            Person(
+                id=uuid.UUID(int=n + 1),
+                campus=uuid.UUID(int=campus) if campus else None,
+                scope=scope if campus else "world",
+                target=AR if arabic else EN,
+                target_level="a2",
+                target_open=True,
+                spoken=frozenset({replace(EN if arabic else AR, spoken_level="native")}),
+                modes=frozenset({"text"}),
+                formats=frozenset({"partner"}),
+                free_formats=frozenset({"partner"}),
+            )
+        )
+    return sum(
+        1
+        for person in people
+        if person.campus and any(why_not(person, other, "partner") is None for other in people)
+    )

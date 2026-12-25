@@ -10,7 +10,17 @@ import { errorMessage, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
 import { api } from '@/lib/api';
 import { BubbleOption, Button, ChipGroup, Segmented, Sheet, Text } from '@/ui';
-import { AlignLeft, CircleGroup, Flag, Globe, GraduationCap, Mic, PartnerRings, Video } from '@/ui/icons';
+import {
+  AlignLeft,
+  CircleGroup,
+  Flag,
+  Globe,
+  GraduationCap,
+  UsersRound,
+  Mic,
+  PartnerRings,
+  Video,
+} from '@/ui/icons';
 
 import { deviceTimeZone, useOnboarding, useSaveStep } from '../data';
 import { CountrySheet, useCountries } from './country-sheet';
@@ -59,12 +69,12 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
   const campus = useCampus();
   const member = campusActive(campus.data);
   // Campus is kept only with a current university membership; otherwise the person chooses again.
-  const [scope, setScope] = useState<Scope>(
-    prefs && (prefs.scope !== 'campus' || member) ? prefs.scope : 'world',
-  );
+  const [scope, setScope] = useState<Scope>(prefs?.scope ?? 'world');
   const [country, setCountry] = useState<string | null>(state.profile.home_country);
   const [showAll, setShowAll] = useState(false);
-  const [explainCampus, setExplainCampus] = useState(false);
+  const [explainCampus, setExplainCampus] = useState<'students' | 'campus' | null>(null);
+  const blocked =
+    (scope === 'campus' || scope === 'students') && (!member || campus.isFetching || campus.isError);
   const [pickCountry, setPickCountry] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,8 +100,8 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
   const countryName = countries.data?.find((c) => c.code === country)?.name;
 
   function chooseScope(value: Scope) {
-    if (value === 'campus' && !member) {
-      setExplainCampus(true);
+    if ((value === 'campus' || value === 'students') && !member) {
+      setExplainCampus(value);
       return;
     }
     if (value === 'country' && !country) {
@@ -102,6 +112,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
   }
 
   async function next() {
+    if (blocked) return;
     const modes = ways.filter(isMode);
     const formats = ways.filter((way): way is WaitlistFormat => !isMode(way));
     if (!modes.length || !formats.length) {
@@ -143,6 +154,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
             chevron
             size="lg"
             loading={save.isPending}
+            disabled={blocked}
             onPress={() => void next()}
             testID="rhythm-next"
           />
@@ -247,11 +259,20 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
           onChange={chooseScope}
           options={[
             { value: 'campus', label: t('onboarding.rhythm.scope.campus'), tone: 'ink', icon: GraduationCap },
+            {
+              value: 'students',
+              label: t('onboarding.rhythm.scope.students'),
+              tone: 'ink',
+              icon: UsersRound,
+            },
             { value: 'country', label: t('onboarding.rhythm.scope.country'), tone: 'ink', icon: Flag },
             { value: 'world', label: t('onboarding.rhythm.scope.world'), tone: 'ink', icon: Globe },
           ]}
           testID="rhythm-scope"
         />
+        {blocked && !campus.isFetching ? (
+          <Text accessibilityRole="alert">{t('onboarding.rhythm.chooseAgain')}</Text>
+        ) : null}
         {scope === 'country' && countryName ? (
           <View style={styles.row}>
             <Button
@@ -265,16 +286,22 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
       </View>
 
       <Sheet
-        visible={explainCampus}
-        onClose={() => setExplainCampus(false)}
-        title={t('onboarding.rhythm.campusTitle')}
+        visible={!!explainCampus}
+        onClose={() => setExplainCampus(null)}
+        title={t(
+          explainCampus === 'students' ? 'onboarding.rhythm.studentsTitle' : 'onboarding.rhythm.campusTitle',
+        )}
         testID="campus-sheet">
-        <Text>{t('onboarding.rhythm.campusBody')}</Text>
+        <Text>
+          {t(
+            explainCampus === 'students' ? 'onboarding.rhythm.studentsBody' : 'onboarding.rhythm.campusBody',
+          )}
+        </Text>
         <Button
           label={t('onboarding.rhythm.campusVerify')}
           variant="sun"
           onPress={() => {
-            setExplainCampus(false);
+            setExplainCampus(null);
             router.push({ pathname: '/campus', params: { from: 'step' } });
           }}
           testID="campus-verify"
@@ -282,7 +309,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         <Button
           label={t('onboarding.rhythm.campusOk')}
           variant="ghost"
-          onPress={() => setExplainCampus(false)}
+          onPress={() => setExplainCampus(null)}
           testID="campus-ok"
         />
       </Sheet>

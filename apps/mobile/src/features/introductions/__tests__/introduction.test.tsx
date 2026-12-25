@@ -149,6 +149,8 @@ describe('finding your people', () => {
     expect(screen.getByTestId('finding-suggestion-widen_scope')).toBeOnTheScreen();
     expect(screen.getByTestId('finding-suggestion-other_format')).toBeOnTheScreen();
     expect(screen.queryByTestId('finding-suggestion-language_waitlist')).toBeNull();
+    await fireEvent.press(screen.getByTestId('finding-suggestion-widen_scope'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/profile?sheet=scope');
     // Trying the other way switches the screen to circles.
     await fireEvent.press(screen.getByTestId('finding-suggestion-other_format'));
     expect(screen.getByRole('header')).toHaveTextContent('Finding your circle');

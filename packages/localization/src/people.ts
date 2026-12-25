@@ -103,7 +103,7 @@ export const peopleEn = {
     limit_other: 'You can have up to {{count}} active partners, one new introduction at a time.',
     group: 'Your partners',
     suggestion: {
-      widen_scope: 'Look further than your campus or country',
+      widen_scope: 'Widen who you meet',
       other_format: 'Try the other way to practise',
       language_waitlist: 'Join the waiting list for your language',
     },
@@ -376,7 +376,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
     limit_other: 'يمكن أن يكون لديك {{count}} شريك كحدّ أقصى، مع تعارف جديد واحد في كل مرة.',
 
     suggestion: {
-      widen_scope: 'البحث أبعد من حرمك الجامعي أو بلدك',
+      widen_scope: 'وسّع نطاق من تقابل',
       other_format: 'تجربة الطريقة الأخرى للتدرّب',
       language_waitlist: 'الانضمام إلى قائمة انتظار لغتك',
     },

@@ -288,7 +288,7 @@ describe('settings (V3 p. 27)', () => {
       within(screen.getByTestId('scope-sheet-body')).getByRole('radio', { name: /^Campus/ }),
     );
     expect(await screen.findByTestId('profile-problem')).toHaveTextContent(
-      'Campus needs a verified university email first.',
+      'Campus and University students require a verified university email.',
     );
     expect(screen.getByTestId('row-scope')).toHaveTextContent(/World/);
   });
@@ -568,4 +568,36 @@ test('a refused edit shows the contact rule and keeps the text editable', async 
   await fireEvent.press(screen.getByTestId('page-save'));
   expect(await screen.findByText('Remove contact details and links.')).toBeOnTheScreen();
   expect(screen.getByTestId('page-input')).toHaveDisplayValue('a@example.org');
+});
+
+test.each(['en', 'ar'])('university students requires current membership in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({ membership: null, invite: null });
+  await show(<ProfileScreen />);
+  await fireEvent.press(await screen.findByTestId('row-scope'));
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  expect(await screen.findByTestId('students-verify')).toBeOnTheScreen();
+  expect(mocked.updateSettings).not.toHaveBeenCalled();
+});
+
+test.each(['en', 'ar'])('current members can select students in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({
+    membership: {
+      university: { id: 'u', name: 'Kestrel University', short_name: 'Kestrel', city: null, country: 'IE' },
+      status: 'active',
+      verified_at: '2026-12-20T10:00:00Z',
+      expires_at: '2027-12-20T10:00:00Z',
+    },
+    invite: null,
+  });
+  await show(<ProfileScreen />);
+  await waitFor(() => expect(screen.getByTestId('row-university')).toHaveTextContent(/Kestrel/));
+  await fireEvent.press(screen.getByTestId('row-scope'));
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ scope: 'students' }));
 });

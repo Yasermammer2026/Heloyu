@@ -536,3 +536,28 @@ async def test_the_database_keeps_one_active_membership_per_person_and_address(
     with pytest.raises(IntegrityError):
         await db_session.flush()
     await nested.rollback()
+
+
+async def test_students_saved_only_with_current_membership(api: AsyncClient, uni: Uni) -> None:
+    from tests.integration.test_matching import matchable
+
+    account = await matchable(api)
+    headers = bearer(account)
+    for verified in (False, True):
+        if verified:
+            await join(api, account, f"a{uuid.uuid4().hex[:8]}@{uni.domain}")
+        for response in [
+            await api.put("/v1/me/preferences", json=campus_prefs("students"), headers=headers),
+            await api.patch("/v1/me/settings", json={"scope": "students"}, headers=headers),
+            await api.put(
+                "/v1/me/waitlists/es/partner",
+                json={"level": "b1", "scope": "students", "contact_consent": True},
+                headers=headers,
+            ),
+        ]:
+            if verified:
+                assert response.status_code in (200, 201), response.text
+            else:
+                assert response.status_code == 409
+                assert response.json()["error"]["code"] == "campus_needs_membership"
+    assert (await api.get("/v1/me/settings", headers=headers)).json()["scope"] == "students"

@@ -97,3 +97,7 @@ Run `circle_supply(left, right, limit, delay)` in matching.simulate. Two compati
 | 200/10  | 2     | 0     | 210           | 50                 | 0    | 20               |
 
 Immediate fallback reduced exchange circles for balanced supply at both limits. With two seats, all 200 people still reached an exchange. Uneven supply kept the same exchange count at each limit.
+
+## University scopes
+
+In `university_trial`, five verified learners across four universities and one unverified World account have reciprocal language needs. Before allocating seats, two verified learners have a candidate with Campus, five with University students and five with World. Candidate availability does not guarantee simultaneous partnerships.

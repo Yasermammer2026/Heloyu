@@ -155,8 +155,10 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
         errors["interests"] = ["unknown_interest"]
     if errors:
         raise invalid(errors)
-    if data.scope == "campus" and not await catalogue.campus_scope_allowed(session, user):
-        raise AppError(409, "campus_needs_membership", "Verify your university to use Campus.")
+    if data.scope in ("campus", "students") and not await catalogue.campus_scope_allowed(session, user):
+        raise AppError(
+            409, "campus_needs_membership", "Verify your university email to use either university scope."
+        )
 
     profile = await profile_of(session, user)
     profile.gender = data.gender

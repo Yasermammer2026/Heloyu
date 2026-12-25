@@ -62,11 +62,30 @@ tags: [campus, smoke]
 - tapOn:
     id: campus-confirm
 - extendedWaitUntil:
-    visible: 'Campus is open'
+    visible: 'University choices are open'
     timeout: 20000
-- assertVisible: '.*It shows where you study, nothing more\..*'
+- assertVisible: '.*This verifies email access only\..*'
 - tapOn:
     id: campus-done
 - extendedWaitUntil:
     visible: 'Your hello'
     timeout: 30000
+
+- tapOn:
+    id: open-profile
+- scrollUntilVisible:
+    element:
+      id: row-scope
+    direction: DOWN
+- tapOn:
+    id: row-scope
+- assertVisible:
+    id: scope-sheet-students
+- takeScreenshot: scope-settings-en
+- tapOn:
+    id: scope-sheet-students
+- extendedWaitUntil:
+    visible:
+      id: row-scope
+      text: '.*University students.*'
+    timeout: 20000

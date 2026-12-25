@@ -59,7 +59,7 @@ tags: [journey]
 - tapOn:
     id: campus-confirm
 - extendedWaitUntil:
-    visible: 'Campus is open'
+    visible: 'University choices are open'
     timeout: 20000
 - tapOn:
     id: campus-done

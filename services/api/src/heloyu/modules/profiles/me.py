@@ -218,8 +218,12 @@ async def _set_rhythm(session: AsyncSession, user: User, data: SettingsIn) -> No
     if data.frequency is not None:
         preferences.frequency = data.frequency
     if data.scope is not None:
-        if data.scope == Scope.CAMPUS.value and not await campus.campus_scope_allowed(session, user):
-            raise AppError(409, "campus_needs_membership", "Campus needs a verified university email.")
+        if data.scope in (Scope.CAMPUS.value, Scope.STUDENTS.value) and not await campus.campus_scope_allowed(
+            session, user
+        ):
+            raise AppError(
+                409, "campus_needs_membership", "Both university scopes require a verified university email."
+            )
         if data.scope == Scope.COUNTRY.value and not profile.home_country:
             raise invalid({"home_country": ["required_for_country_scope"]})
         preferences.scope = data.scope

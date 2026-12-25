@@ -1740,3 +1740,34 @@ async def test_partner_sweep_reaches_a_pair_behind_two_hundred_unsuitable_reques
     assert await service.run(sessions, redis, test_settings) == 0
     assert await service.run(sessions, redis, test_settings) == 1
     assert (await state(api, first))["introduction"]["id"] == (await state(api, second))["introduction"]["id"]
+
+
+async def test_students_partner_membership_expires_between_acceptances(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    from heloyu.modules.universities.models import UniversityMembership
+    from tests.integration.test_campus import join, make_university
+
+    a, b = await pair(api)
+    for who in (a, b):
+        campus = await make_university(sessions)
+        await join(api, who, f"u{uuid.uuid4().hex[:8]}@{campus.domain}")
+    assert (
+        await api.patch("/v1/me/settings", json={"scope": "students"}, headers=bearer(a))
+    ).status_code == 200
+    await wait(api, a)
+    await wait(api, b)
+    iid = await offer(sessions, redis, test_settings, a, b)
+    assert (await answer(api, a, iid, "accept")).status_code == 200
+    async with sessions() as db:
+        past = utcnow() - timedelta(days=1)
+        await db.execute(
+            update(UniversityMembership)
+            .where(UniversityMembership.user_id == uid(b))
+            .values(verified_at=past - timedelta(days=365), expires_at=past)
+        )
+        await db.commit()
+    last = await answer(api, b, iid, "accept")
+    assert last.json()["state"] == "cancelled"
+    assert last.json()["room_id"] is None
+    assert (await api.get("/v1/me/settings", headers=bearer(a))).json()["scope"] == "students"

@@ -73,3 +73,7 @@ test_smart and against the isolated API in test_questions.
 ## MAT-10 and CIR-11, slice 4.5c
 
 Migration 0021, introductions/circles and matching/engine/circles implement locked capacity and immediate fallback. See test_circles, home.test and the people-circle, people-circle-backup and people-second-circle device flows.
+
+## ACC-06 and MAT-04/09, slice 4.5d
+
+Migration 0022 and matching engine filters enforce University students. See test_campus, test_engine, test_circles, test_introductions, mobile screens and profile tests, plus campus.yaml for the verified choice.

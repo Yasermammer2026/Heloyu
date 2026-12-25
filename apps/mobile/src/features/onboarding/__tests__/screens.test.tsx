@@ -15,6 +15,7 @@ import { LanguagesScreen, PromiseScreen, RhythmScreen, YouScreen } from '..';
 
 jest.mock('@/lib/api', () => ({
   api: {
+    campus: jest.fn(),
     onboarding: jest.fn(),
     searchLanguages: jest.fn(),
     putLanguages: jest.fn(),
@@ -463,26 +464,36 @@ describe('rhythm (V3 p. 6)', () => {
     expect(await screen.findByRole('radio', { name: 'Another way' })).toBeChecked();
   });
 
-  test('saved preferences come back, except Campus without a membership', async () => {
-    mocked.onboarding.mockResolvedValue(
-      withTarget({
-        step: 'promise',
-        preferences: {
-          interests: ['books'],
-          modes: ['voice'],
-          formats: ['circle'],
-          usually_free: ['weekends'],
-          comfortable_with: 'anyone',
-          scope: 'campus',
-          timezone: 'Africa/Cairo',
-          frequency: null,
-        },
-      }),
-    );
-    await show(<RhythmScreen />);
-    expect(await screen.findByRole('checkbox', { name: 'Books' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'World' })).toBeChecked();
-  });
+  test.each(['campus', 'students'] as const)(
+    'saved %s never becomes World during membership loading',
+    async (scope) => {
+      mocked.campus.mockImplementationOnce(() => new Promise(() => {}));
+      mocked.onboarding.mockResolvedValue(
+        withTarget({
+          step: 'promise',
+          preferences: {
+            interests: ['books'],
+            modes: ['voice'],
+            formats: ['circle'],
+            usually_free: ['weekends'],
+            comfortable_with: 'anyone',
+            scope,
+            timezone: 'Africa/Cairo',
+            frequency: null,
+          },
+        }),
+      );
+      await show(<RhythmScreen />);
+      expect(await screen.findByRole('checkbox', { name: 'Books' })).toBeChecked();
+      expect(
+        screen.getByRole('radio', { name: scope === 'campus' ? 'Campus' : 'University students' }),
+      ).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'World' })).not.toBeChecked();
+      expect(screen.getByTestId('rhythm-next')).toBeDisabled();
+      await fireEvent.press(screen.getByTestId('rhythm-next'));
+      expect(mocked.putPreferences).not.toHaveBeenCalled();
+    },
+  );
 });
 
 // --- p. 7 promise --------------------------------------------------------------------------------
@@ -543,4 +554,38 @@ describe('promise (V3 p. 7)', () => {
     expect(screen.getByTestId('promise-adult')).toBeChecked();
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
+});
+
+test.each(['en', 'ar'])('university students requires current membership in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({ membership: null, invite: null });
+  mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+  await show(<RhythmScreen />);
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  expect(await screen.findByTestId('campus-verify')).toBeOnTheScreen();
+  expect(mocked.putPreferences).not.toHaveBeenCalled();
+});
+
+test.each(['en', 'ar'])('current members can select students in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({
+    membership: {
+      university: { id: 'u', name: 'Kestrel University', short_name: 'Kestrel', city: null, country: 'IE' },
+      status: 'active',
+      verified_at: '2026-12-20T10:00:00Z',
+      expires_at: '2027-12-20T10:00:00Z',
+    },
+    invite: null,
+  });
+  mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+  await show(<RhythmScreen />);
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  await fireEvent.press(screen.getByTestId('rhythm-next'));
+  await waitFor(() =>
+    expect(mocked.putPreferences).toHaveBeenCalledWith(expect.objectContaining({ scope: 'students' })),
+  );
 });

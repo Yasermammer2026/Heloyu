@@ -67,7 +67,7 @@ export const matchingStatusSchema = z.enum(['open', 'waitlist', 'closed']);
 export type MatchingStatus = z.infer<typeof matchingStatusSchema>;
 export const waitlistFormatSchema = z.enum(['partner', 'circle']);
 export type WaitlistFormat = z.infer<typeof waitlistFormatSchema>;
-export const scopeSchema = z.enum(['campus', 'country', 'world']);
+export const scopeSchema = z.enum(['campus', 'students', 'country', 'world']);
 export type Scope = z.infer<typeof scopeSchema>;
 
 /** A catalogue language or dialect (LAN-01). Interface, matching and AI availability are separate (LAN-02). */

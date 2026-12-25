@@ -63,6 +63,8 @@ def _in_scope(person: Person, other: Person) -> bool:
         return True
     if person.scope == "country":
         return person.home_country is not None and person.home_country == other.home_country
+    if person.scope == "students":
+        return person.campus is not None and other.campus is not None
     if person.scope == "campus":  # a person whose membership ended is unavailable, never broadened
         return person.campus is not None and person.campus == other.campus
     return False

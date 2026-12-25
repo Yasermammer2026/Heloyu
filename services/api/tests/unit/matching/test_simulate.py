@@ -94,3 +94,9 @@ def test_second_seat_and_immediate_circle_supply() -> None:
     assert circle_supply(200, 10, 2, 0) == (210, 50, 0, 20)
     assert circle_supply(100, 100, 2, 0) == (200, 200, 0, 115)
     assert circle_supply(0, 0, 1, 0) == (0, 0, 0, 0)
+
+
+def test_students_can_find_reciprocal_learners_across_universities() -> None:
+    from heloyu.modules.matching.simulate import university_trial
+
+    assert [university_trial(scope) for scope in ("campus", "students", "world")] == [2, 5, 5]

@@ -192,7 +192,9 @@ export function FindingScreen() {
               onPress={() =>
                 suggestion === 'other_format'
                   ? setFormat(format === 'partner' ? 'circle' : 'partner')
-                  : router.push('/profile')
+                  : suggestion === 'widen_scope'
+                    ? router.push('/profile?sheet=scope')
+                    : router.push('/profile')
               }
               testID={`finding-suggestion-${suggestion}`}
             />

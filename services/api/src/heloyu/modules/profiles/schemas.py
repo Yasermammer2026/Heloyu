@@ -12,7 +12,7 @@ FormatName = Literal["partner", "circle"]
 Time = Literal["mornings", "afternoons", "evenings", "weekends"]
 Comfort = Literal["anyone", "women", "men"]
 Gender = Literal["woman", "man", "another"]
-ScopeName = Literal["campus", "country", "world"]
+ScopeName = Literal["campus", "students", "country", "world"]
 Frequency = Literal["weekly", "few_times_a_week", "daily"]
 Step = Literal["languages", "you", "rhythm", "promise", "questions"]
 

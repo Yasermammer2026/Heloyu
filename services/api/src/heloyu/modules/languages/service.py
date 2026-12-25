@@ -135,8 +135,12 @@ async def join_waitlist(
         raise AppError(409, "language_open", "This language is open: you can be matched now.")
     if language.matching_status == MatchingStatus.CLOSED:
         raise AppError(409, "waitlist_closed", "This language has no waiting list yet.")
-    if data.scope == Scope.CAMPUS.value and not await campus_scope_allowed(session, user):
-        raise AppError(409, "campus_needs_membership", "Verify your university to use Campus.")
+    if data.scope in (Scope.CAMPUS.value, Scope.STUDENTS.value) and not await campus_scope_allowed(
+        session, user
+    ):
+        raise AppError(
+            409, "campus_needs_membership", "Verify your university email to use either university scope."
+        )
     offered_id: uuid.UUID | None = None
     if data.offered_language:
         try:

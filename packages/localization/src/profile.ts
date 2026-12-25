@@ -93,7 +93,7 @@ export const profileEn = {
   },
   errors: {
     load: 'Your profile didn’t load.',
-    campus_needs_membership: 'Campus needs a verified university email first.',
+    campus_needs_membership: 'Campus and University students require a verified university email.',
     home_country: 'Choose where home is to look in your country.',
     save: 'That didn’t save. Try again.',
   },
@@ -188,7 +188,7 @@ export const profileAr: Shape<typeof profileEn> = {
   },
   errors: {
     load: 'لم يُحمَّل ملفك الشخصي.',
-    campus_needs_membership: 'تحتاج الجامعة إلى بريد جامعي موثّق أولًا.',
+    campus_needs_membership: 'يتطلب خيارا الجامعة وطلاب الجامعات بريدًا جامعيًا موثّقًا.',
     home_country: 'اختر موطنك لتبحث في بلدك.',
     save: 'لم يُحفظ ذلك. حاول مرة أخرى.',
   },

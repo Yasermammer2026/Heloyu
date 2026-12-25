@@ -14587,7 +14587,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope",
             "default": "world"
           },
@@ -14668,7 +14668,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope"
           },
           "timezone": {
@@ -15788,7 +15788,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["campus", "country", "world"]
+                "enum": ["campus", "students", "country", "world"]
               },
               {
                 "type": "null"
@@ -15855,7 +15855,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["campus", "country", "world"]
+                "enum": ["campus", "students", "country", "world"]
               },
               {
                 "type": "null"
@@ -16751,7 +16751,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope",
             "default": "world"
           },
@@ -16806,7 +16806,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope"
           },
           "joined_at": {

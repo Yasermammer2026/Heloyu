@@ -72,7 +72,10 @@ export const onboardingEn = {
     free: 'Usually free',
     times: { mornings: 'Mornings', afternoons: 'Afternoons', evenings: 'Evenings', weekends: 'Weekends' },
     lookFirst: 'Look first',
-    scope: { campus: 'Campus', country: 'Country', world: 'World' },
+    scope: { campus: 'Campus', students: 'University students', country: 'Country', world: 'World' },
+    studentsTitle: 'University students',
+    studentsBody: 'People with a verified university email, at any university on Heloyu.',
+    chooseAgain: 'A current verified university email is required. Verify again or choose another option.',
     campusTitle: 'Campus needs your uni email',
     campusBody:
       'Campus looks first among people who confirmed an email at your university. Add your uni email to use it; it takes a minute and is optional.',
@@ -173,7 +176,10 @@ export const onboardingAr: Shape<typeof onboardingEn> = {
     free: 'متاح عادةً',
     times: { mornings: 'الصباح', afternoons: 'بعد الظهر', evenings: 'المساء', weekends: 'نهاية الأسبوع' },
     lookFirst: 'ابحث أولًا في',
-    scope: { campus: 'الجامعة', country: 'البلد', world: 'العالم' },
+    scope: { campus: 'الجامعة', students: 'طلاب الجامعات', country: 'البلد', world: 'العالم' },
+    studentsTitle: 'طلاب الجامعات',
+    studentsBody: 'أشخاص لديهم بريد جامعي موثّق من أي جامعة على هيلويو.',
+    chooseAgain: 'يلزم بريد جامعي موثّق. أعد التوثيق أو اختر نطاقًا آخر.',
     campusTitle: 'الجامعة تحتاج بريدك الجامعي',
     campusBody:
       'خيار الجامعة يبحث أولًا بين من أكّدوا بريدًا في جامعتك. أضف بريدك الجامعي لاستخدامه؛ يستغرق ذلك دقيقة وهو اختياري.',
