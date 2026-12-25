@@ -46,6 +46,11 @@ async def set_ai_profile_consent(
     data: ConsentIn, principal: EligibleAccount, session: Session, settings: AppSettings
 ) -> AiProfileOut:
     """Acknowledge this version, or stop new introductions and erase derived data."""
+    from heloyu.core.errors import conflict
+    from heloyu.modules.accounts.models import AccountStatus
+
+    if principal.user.status == AccountStatus.ONBOARDING:
+        raise conflict("promise_required", "Agree on the promise screen first.")
     if not data.enabled:
         from sqlalchemy import delete
 

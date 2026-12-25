@@ -93,34 +93,41 @@ call(
 );
 call(
   'POST',
-  '/v1/me/onboarding/complete',
-  { adult_attestation: true, community_rules_version: rules },
+  '/v1/me/onboarding/agree',
+  { adult_attestation: true, community_rules_version: rules, notice_version: 'introductions-2' },
   token,
 );
-if (questions === 'not_sure') {
-  call('PUT', '/v1/me/ai-profile/notice', { enabled: true, version: 'introductions-1' }, token);
-  var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
-  for (var i = 0; i < catalogue.length; i++) {
-    var example =
-      language === 'ar'
-        ? {
-            about_you: 'أستمع أولًا ثم أسأل عندما أشعر بالراحة',
-            enjoy_talking: 'أحب الطبخ ووصفات العائلة والأفلام القديمة والكتب والقصص القصيرة',
-            partner_qualities: 'شريك صبور يصحح لي بلطف',
-          }
-        : {
-            about_you: 'I listen first and ask questions when comfortable',
-            enjoy_talking: 'I like cooking family recipes old films and books of short stories',
-            partner_qualities: 'A patient partner who corrects me gently',
-          };
-    var sample = pageExample ? example[catalogue[i].code] : null;
-    call(
-      'PUT',
-      '/v1/me/questions/' + catalogue[i].code,
-      sample ? { state: 'answered', text: sample, revision: 0 } : { state: 'not_sure', revision: 0 },
-      token,
-    );
-  }
+var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
+for (var i = 0; i < catalogue.length; i++) {
+  var example =
+    language === 'ar'
+      ? {
+          about_you: 'أستمع أولًا ثم أسأل عندما أشعر بالراحة',
+          enjoy_talking: 'أحب الطبخ ووصفات العائلة والأفلام القديمة والكتب والقصص القصيرة',
+          partner_qualities: 'شريك صبور يصحح لي بلطف',
+        }
+      : {
+          about_you: 'I listen first and ask questions when comfortable',
+          enjoy_talking: 'I like cooking family recipes old films and books of short stories',
+          partner_qualities: 'A patient partner who corrects me gently',
+        };
+  var sample = pageExample ? example[catalogue[i].code] : null;
+  call(
+    'PUT',
+    '/v1/me/questions/' + catalogue[i].code,
+    sample ? { state: 'answered', text: sample, revision: 0 } : { state: 'not_sure', revision: 0 },
+    token,
+  );
+}
+call('POST', '/v1/me/onboarding/complete', {}, token);
+if (questions === 'none') {
+  var stopped = call(
+    'PUT',
+    '/v1/me/ai-profile/notice',
+    { enabled: false, delete_answers: true, version: 'introductions-2' },
+    token,
+  );
+  if (stopped.consent !== false) throw new Error('Stop did not revoke processing');
 }
 if (typeof APPROVE_PAGE === 'string' && APPROVE_PAGE === 'yes') {
   var draft = call('POST', '/v1/me/profile/page', { action: 'prepare' }, token);

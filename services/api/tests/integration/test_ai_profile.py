@@ -93,7 +93,7 @@ def uid(session: dict[str, Any]) -> uuid.UUID:
 async def consent(api: AsyncClient, session: dict[str, Any], enabled: bool = True) -> dict[str, Any]:
     response = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": enabled},
+        json={"version": "introductions-2", "enabled": enabled},
         headers=bearer(session),
     )
     assert response.status_code == 200, response.text
@@ -595,7 +595,7 @@ async def test_removing_before_any_suggestions_exist_is_not_found(api: AsyncClie
 async def test_signed_out_people_cannot_read_or_change_anything(api: AsyncClient) -> None:
     assert (await api.get("/v1/me/ai-profile")).status_code == 401
     assert (
-        await api.put("/v1/me/ai-profile/notice", json={"version": "introductions-1", "enabled": True})
+        await api.put("/v1/me/ai-profile/notice", json={"version": "introductions-2", "enabled": True})
     ).status_code == 401
     assert (await api.delete("/v1/me/ai-profile/suggestions/topics/food")).status_code == 401
 
@@ -741,7 +741,7 @@ async def test_page_rewrite_cap_export_notice_and_deletion(
     download = (await api.post("/v1/me/export/link", headers=headers)).json()["path"]
     with zipfile.ZipFile(io.BytesIO((await api.get(download)).content)) as archive:
         data = json.loads(archive.read("heloyu-data.json"))
-    assert any(item["document_version"] == "introductions-1" for item in data["consent_records"])
+    assert any(item["document_version"] == "introductions-2" for item in data["consent_records"])
     assert {item["language"] for item in data["profile_pages"]} == {"en", "ar"}
     await api.post("/v1/me/deletion", json={"confirm": True}, headers=headers)
     await sweep(

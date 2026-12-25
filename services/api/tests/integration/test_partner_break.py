@@ -486,6 +486,27 @@ async def test_the_place_moves_with_every_change(
     assert await places(engine, maya) == {with_maya: True}
 
 
+async def pending_search(engine: AsyncEngine, person_id: uuid.UUID) -> uuid.UUID:
+    # Identify the live search before acting. A WSL clock adjustment can reorder created_at.
+    async with AsyncSession(engine) as db:
+        return (
+            await db.scalars(
+                select(MatchRequest.id).where(
+                    MatchRequest.user_id == person_id,
+                    MatchRequest.format == "partner",
+                    MatchRequest.state.in_(("paused", "waiting")),
+                )
+            )
+        ).one()
+
+
+async def search_state(engine: AsyncEngine, request_id: uuid.UUID) -> str:
+    async with AsyncSession(engine) as db:
+        row = await db.get(MatchRequest, request_id)
+        assert row is not None
+        return row.state
+
+
 async def test_several_breaks_ending_together_keep_every_partnership_and_close_the_search(
     api: AsyncClient,
     engine: AsyncEngine,
@@ -501,6 +522,8 @@ async def test_several_breaks_ending_together_keep_every_partnership_and_close_t
     await wait(api, sara)  # Sara looks for a third
     assert (await state(api, sara))["state"] == "waiting"
 
+    search_id = await pending_search(engine, uid(sara))
+
     async def back(room_id: uuid.UUID) -> None:
         async with sessions() as db:
             await breaks.set_break(db, redis, test_settings, uid(sara), room_id, False)
@@ -509,7 +532,7 @@ async def test_several_breaks_ending_together_keep_every_partnership_and_close_t
     await asyncio.gather(back(with_omar), back(with_maya))
     assert await open_rooms(engine, sara) == {with_omar, with_maya}  # nobody lost a partnership
     assert sum((await places(engine, sara)).values()) == 1
-    assert (await request_of(engine, sara)).state == "cancelled"  # no search that can't succeed
+    assert await search_state(engine, search_id) == "cancelled"  # no search that can't succeed
     found = await state(api, sara)
     assert (found["state"], found["room_for_another"]) == ("matched", False)
     newcomer = await her_kind(api)
@@ -537,10 +560,11 @@ async def test_a_break_ends_while_an_introduction_is_open_and_it_still_becomes_a
     with_lina = await befriend(api, sessions, redis, test_settings, omar, lina)  # Omar already has another
     for who in (sara, maya):
         await wait(api, who)
+    search_id = await pending_search(engine, uid(sara))
     introduction_id = await offer(sessions, redis, test_settings, sara, maya)
 
     assert (await take_break(api, sara, with_omar, on=False)).status_code == 204
-    assert (await request_of(engine, sara)).state == "cancelled"  # back at the limit: the search closes
+    assert await search_state(engine, search_id) == "cancelled"  # back at the limit: the search closes
     assert (await state(api, sara))["introduction"]["id"] == str(introduction_id)  # the introduction stays
     assert await open_rooms(engine, omar) == {with_omar, with_lina}
 
@@ -687,10 +711,11 @@ async def test_resuming_a_paused_search_with_an_active_partner_is_refused(
             )
         )
         await db.commit()
+    search_id = await pending_search(engine, uid(sara))
     refused = await ask(api, sara)
     assert refused.status_code == 409
     assert refused.json()["error"]["code"] == "partner_active"
-    assert (await request_of(engine, sara)).state == "paused"
+    assert await search_state(engine, search_id) == "paused"
 
 
 # --- several partners: endings ------------------------------------------------------------------------

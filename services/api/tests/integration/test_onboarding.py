@@ -20,6 +20,7 @@ from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.profiles.models import Preferences, Profile, UserInterest, UserLanguage
 from tests.support.accounts import LEGAL, bearer, new_email, register_and_verify, sign_in
 from tests.support.oauth import browser_sign_in
+from tests.support.onboarding import AGREEMENT, activate
 
 pytestmark = [pytest.mark.integration, pytest.mark.covers("profiles", "accounts", "languages", "audit")]
 
@@ -40,7 +41,7 @@ PREFERENCES = {
     "scope": "world",
     "timezone": "Europe/Dublin",
 }
-COMPLETE = {"adult_attestation": True, "community_rules_version": LEGAL, "spark": False}
+COMPLETE = AGREEMENT
 
 
 async def step(api: AsyncClient, session: dict[str, Any]) -> str:
@@ -82,9 +83,7 @@ async def test_full_onboarding_saves_everything_and_activates_the_account(
     assert state["profile"] == {**PROFILE, "home_country": None, "gender": "woman"}
     assert state["preferences"] == PREFERENCES | {"frequency": None}
 
-    done = await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
-    assert done.status_code == 200, done.text
-    assert done.json()["status"] == "active"
+    await activate(api, session)
     assert (await api.get("/v1/me", headers=bearer(session))).json()["status"] == "active"
 
     user_id = uuid.UUID(session["account"]["id"])
@@ -131,9 +130,9 @@ async def test_an_adult_can_finish_with_no_optional_answers_and_choose_spark(
         "timezone": "Africa/Cairo",
         "frequency": None,
     }
-    done = await api.post(
-        "/v1/me/onboarding/complete", json=COMPLETE | {"spark": True}, headers=bearer(session)
-    )
+    await activate(api, session)
+    assert (await api.get("/v1/me/onboarding", headers=bearer(session))).json()["spark"] is False
+    done = await api.patch("/v1/me/settings", json={"spark": True}, headers=bearer(session))
     assert done.status_code == 200
     assert (await api.get("/v1/me/onboarding", headers=bearer(session))).json()["spark"] is True
 
@@ -324,10 +323,10 @@ async def test_country_scope_keeps_the_self_declared_country_and_repeats_are_mer
 # --- the promise ----------------------------------------------------------------------------------
 async def test_the_promise_needs_every_step_first(api: AsyncClient) -> None:
     session = await register_and_verify(api)
-    response = await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
+    response = await api.post("/v1/me/onboarding/agree", json=COMPLETE, headers=bearer(session))
     assert (response.status_code, response.json()["error"]["fields"]) == (409, {"languages": ["missing"]})
     await api.put("/v1/me/languages", json=LANGUAGES, headers=bearer(session))
-    response = await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
+    response = await api.post("/v1/me/onboarding/agree", json=COMPLETE, headers=bearer(session))
     assert response.json()["error"]["fields"] == {"you": ["missing"]}
 
 
@@ -335,18 +334,17 @@ async def test_the_promise_needs_the_attestation_and_current_rules(api: AsyncCli
     session = await register_and_verify(api)
     await onboard(api, session)
     no_attestation = await api.post(
-        "/v1/me/onboarding/complete", json=COMPLETE | {"adult_attestation": False}, headers=bearer(session)
+        "/v1/me/onboarding/agree", json=COMPLETE | {"adult_attestation": False}, headers=bearer(session)
     )
     assert no_attestation.status_code == 422
     old_rules = await api.post(
-        "/v1/me/onboarding/complete",
+        "/v1/me/onboarding/agree",
         json=COMPLETE | {"community_rules_version": "v0"},
         headers=bearer(session),
     )
     assert (old_rules.status_code, old_rules.json()["error"]["code"]) == (409, "legal_version_outdated")
     assert (await api.get("/v1/me", headers=bearer(session))).json()["status"] == "onboarding"
-    done = await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
-    assert done.status_code == 200
+    await activate(api, session)
     again = await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
     assert (again.status_code, again.json()["error"]["code"]) == (409, "already_onboarded")
 
@@ -354,7 +352,7 @@ async def test_the_promise_needs_the_attestation_and_current_rules(api: AsyncCli
 async def test_active_accounts_can_still_edit_their_answers(api: AsyncClient) -> None:
     session = await register_and_verify(api)
     await onboard(api, session)
-    await api.post("/v1/me/onboarding/complete", json=COMPLETE, headers=bearer(session))
+    await activate(api, session)
     edited = await api.put(
         "/v1/me/profile", json=PROFILE | {"display_name": "Lina A."}, headers=bearer(session)
     )
@@ -370,7 +368,8 @@ async def test_active_accounts_can_still_edit_their_answers(api: AsyncClient) ->
         ("PUT", "/v1/me/languages", LANGUAGES),
         ("PUT", "/v1/me/profile", PROFILE),
         ("PUT", "/v1/me/preferences", PREFERENCES),
-        ("POST", "/v1/me/onboarding/complete", COMPLETE),
+        ("POST", "/v1/me/onboarding/agree", COMPLETE),
+        ("POST", "/v1/me/onboarding/complete", None),
     ],
 )
 async def test_onboarding_needs_an_eligible_signed_in_account(
@@ -451,3 +450,63 @@ async def test_interests_and_countries_are_named_in_english_and_arabic(api: Asyn
     assert countries["EG"] == "مصر"
     assert "EU" not in countries
     assert (await api.get("/v1/countries", params={"locale": "de"})).status_code == 422
+
+
+async def test_agreement_is_atomic_versioned_and_never_activates_or_grants_spark(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    session = await register_and_verify(api)
+    await onboard(api, session)
+    headers = bearer(session)
+    endpoint = "/v1/me/onboarding/agree"
+    complete = "/v1/me/onboarding/complete"
+    prepare = "/v1/me/questions/about_you/prepare"
+    agreement = {
+        "adult_attestation": True,
+        "community_rules_version": LEGAL,
+        "notice_version": "introductions-2",
+    }
+    assert (await api.post(complete, headers=headers)).status_code == 409
+    assert (await api.post(prepare, headers=headers)).status_code == 409
+    invalid_inputs: list[dict[str, object]] = [
+        {"notice_version": "introductions-1"},
+        {"spark": True},
+        {"adult_attestation": False},
+    ]
+    for invalid in invalid_inputs:
+        assert (await api.post(endpoint, json=agreement | invalid, headers=headers)).status_code == 422
+    assert (
+        await api.post(endpoint, json=agreement | {"community_rules_version": "old"}, headers=headers)
+    ).status_code == 409
+    assert await step(api, session) == "promise"
+    assert (await api.post(prepare, headers=headers)).status_code == 409
+    user_id = uuid.UUID(session["account"]["id"])
+
+    async def grants() -> list[str]:
+        async with AsyncSession(engine) as db:
+            return list(
+                await db.scalars(
+                    select(ConsentRecord.kind).where(
+                        ConsentRecord.user_id == user_id,
+                        ConsentRecord.kind.in_(
+                            ["adult_attestation", "community_rules", "ai_profile", "ai_assist"]
+                        ),
+                    )
+                )
+            )
+
+    assert (
+        await api.put(
+            "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
+        )
+    ).status_code == 409
+    assert await grants() == []
+    for _ in range(2):
+        result = await api.post(endpoint, json=agreement, headers=headers)
+        assert result.status_code == 200
+        assert result.json()["step"] == "questions"
+    assert sorted(await grants()) == ["adult_attestation", "ai_profile", "community_rules"]
+    assert (await api.get("/v1/me", headers=headers)).json()["status"] == "onboarding"
+    assert (await api.post(prepare, headers=headers)).status_code == 200
+    assert (await api.post(complete, headers=headers)).status_code == 409
+    assert await step(api, await sign_in(api, session["email"])) == "questions"

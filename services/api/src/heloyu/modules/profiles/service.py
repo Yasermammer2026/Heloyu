@@ -28,7 +28,7 @@ from heloyu.modules.profiles.models import (
     UserLanguage,
 )
 from heloyu.modules.profiles.schemas import (
-    CompleteIn,
+    AgreementIn,
     InterestOut,
     LanguagesIn,
     OnboardingOut,
@@ -239,6 +239,8 @@ async def onboarding(session: AsyncSession, user: User, locale: str) -> Onboardi
         step = "you"
     elif preferences is None:
         step = "rhythm"
+    elif user.adult_attested_at and await _agreed(session, user):
+        step = "questions"
     else:
         step = "promise"
     profile_out = ProfileOut.model_validate(
@@ -269,12 +271,40 @@ async def onboarding(session: AsyncSession, user: User, locale: str) -> Onboardi
     )
 
 
-async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
-    """V3 p. 7: the promise, the 18+ attestation and the optional Spark choice; the account becomes active."""
+async def _current_rules_accepted(session: AsyncSession, user: User) -> bool:
+    from heloyu.modules.accounts.models import ConsentRecord
+
+    rules = await accounts.current_legal(session, LegalKind.COMMUNITY_RULES, "en")
+    return (
+        await session.scalar(
+            select(ConsentRecord.id).where(
+                ConsentRecord.user_id == user.id,
+                ConsentRecord.kind == ConsentKind.COMMUNITY_RULES,
+                ConsentRecord.document_version == rules.version,
+                ConsentRecord.revoked_at.is_(None),
+            )
+        )
+        is not None
+    )
+
+
+async def _agreed(session: AsyncSession, user: User) -> bool:
+    from heloyu.modules.questions.service import accepted
+
+    return await _current_rules_accepted(session, user) and await accepted(session, user.id)
+
+
+async def _pending(session: AsyncSession, user: User) -> OnboardingOut:
+    await session.refresh(user, with_for_update=True)
     if user.status != AccountStatus.ONBOARDING:
         raise AppError(409, "already_onboarded", "Onboarding is already complete.")
-    state = await onboarding(session, user, "en")
-    if state.step != "promise":
+    return await onboarding(session, user, user.language)
+
+
+async def agree(session: AsyncSession, user: User, data: AgreementIn) -> None:
+    """Save the three required records together. Retrying never creates a second grant."""
+    state = await _pending(session, user)
+    if state.step not in ("promise", "questions"):
         raise AppError(
             409, "onboarding_incomplete", "Some answers are still missing.", fields={state.step: ["missing"]}
         )
@@ -286,14 +316,31 @@ async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
             "Review the latest community rules.",
             fields={"community_rules_version": ["outdated_version"]},
         )
-    now = utcnow()
+    if state.step == "questions":
+        return
+    if not user.adult_attested_at:
+        user.adult_attested_at = utcnow()
+        accounts.grant(session, user.id, ConsentKind.ADULT_ATTESTATION, "onboarding")
+    if not await _current_rules_accepted(session, user):
+        accounts.grant(session, user.id, ConsentKind.COMMUNITY_RULES, "onboarding", rules.version)
+    from heloyu.modules.questions.service import accepted
+
+    if not await accepted(session, user.id):
+        accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "onboarding", data.notice_version)
+    await session.flush()
+
+
+async def complete(session: AsyncSession, user: User) -> None:
+    """Only final answers count. An interrupted client can retry after answering."""
+    from heloyu.modules.questions.service import finished
+
+    state = await _pending(session, user)
+    if state.step != "questions" or not await finished(session, user.id):
+        raise AppError(
+            409, "onboarding_incomplete", "Finish onboarding first.", fields={state.step: ["missing"]}
+        )
     user.status = AccountStatus.ACTIVE
-    user.adult_attested_at = now
-    user.onboarded_at = now
-    accounts.grant(session, user.id, ConsentKind.ADULT_ATTESTATION, "onboarding")
-    accounts.grant(session, user.id, ConsentKind.COMMUNITY_RULES, "onboarding", rules.version)
-    if data.spark:
-        accounts.grant(session, user.id, ConsentKind.AI_ASSIST, "onboarding")
+    user.onboarded_at = utcnow()
     record(
         session,
         "account.onboarded",
@@ -301,7 +348,7 @@ async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
         actor_id=user.id,
         subject_type="user",
         subject_id=user.id,
-        details={"spark": data.spark},
+        details={"spark": False},
     )
     await session.flush()
 

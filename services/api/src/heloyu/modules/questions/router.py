@@ -9,6 +9,7 @@ from heloyu.core.errors import ErrorResponse
 from heloyu.infrastructure.cache import get_redis
 from heloyu.infrastructure.db import get_session
 from heloyu.infrastructure.ratelimit import Limit, enforce
+from heloyu.modules.accounts.models import AccountStatus
 from heloyu.modules.enrichment import jobs
 from heloyu.modules.enrichment import service as enrichment
 from heloyu.modules.questions import service as questions
@@ -45,7 +46,11 @@ async def put_answer(
     """Save one answer, "Not sure yet" or a draft. 409 `answer_changed` if `revision` is out of date."""
     answer = await questions.save(session, principal.user, code, data)
     # Drafts never reach the AI: only a final answer can change the input of optional AI help.
-    wanted = data.state != "draft" and await enrichment.refresh(session, principal.user)
+    wanted = (
+        principal.user.status == AccountStatus.ACTIVE
+        and data.state != "draft"
+        and await enrichment.refresh(session, principal.user)
+    )
     await session.commit()
     if wanted:
         jobs.enqueue(principal.user.id)

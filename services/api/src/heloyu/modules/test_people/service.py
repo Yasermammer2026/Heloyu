@@ -240,7 +240,12 @@ async def answer_for_test_people(
                     Participant.open,
                     Participant.response == "pending",
                     TestPerson.behaviour.in_(("yes", "not_now")),
-                    Introduction.created_at <= utcnow() - timedelta(seconds=now_delay),
+                    # Zero means immediate even if the host clock moved back after the offer.
+                    *(
+                        (Introduction.created_at <= utcnow() - timedelta(seconds=now_delay),)
+                        if now_delay
+                        else ()
+                    ),
                 )
                 .order_by(Introduction.created_at)
             )

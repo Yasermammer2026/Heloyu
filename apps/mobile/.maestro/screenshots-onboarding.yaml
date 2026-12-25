@@ -90,20 +90,39 @@ tags: [screenshots]
     id: rhythm-next
 - extendedWaitUntil:
     visible:
-      id: ai-choice
+      id: onboarding-promise
     timeout: 20000
-- takeScreenshot: onboarding-ai-choice-en
+- takeScreenshot: onboarding-promise-en
 - tapOn:
-    id: ai-yes
+    id: promise-details
+- extendedWaitUntil:
+    visible:
+      id: ai-sent
+    timeout: 15000
+- takeScreenshot: promise-details-en
+- tapOn:
+    id: promise-details-sheet-close
+- scrollUntilVisible:
+    element:
+      id: promise-adult
+    direction: DOWN
+- tapOn:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
 - extendedWaitUntil:
     visible: 'A few questions about you'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: question-swap
     timeout: 20000
 - takeScreenshot: onboarding-questions-en
 - runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
-    visible: 'Invisible until you’re matched'
-    timeout: 20000
-- takeScreenshot: onboarding-promise-en
+    visible:
+      id: open-profile
+    timeout: 30000
 # Arabic: a fresh account with the interface in Arabic.
 - runFlow: subflows/open-app.yaml
 - runFlow: subflows/tap-language-toggle.yaml
@@ -175,18 +194,36 @@ tags: [screenshots]
     id: rhythm-next
 - extendedWaitUntil:
     visible:
-      id: ai-choice
+      id: onboarding-promise
     timeout: 20000
-- takeScreenshot: onboarding-ai-choice-ar
+- takeScreenshot: onboarding-promise-ar
 - tapOn:
-    id: ai-yes
+    id: promise-details
+- extendedWaitUntil:
+    visible:
+      id: ai-sent
+    timeout: 15000
+- takeScreenshot: promise-details-ar
+- tapOn:
+    id: promise-details-sheet-close
+- scrollUntilVisible:
+    element:
+      id: promise-adult
+    direction: DOWN
+- tapOn:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
 - extendedWaitUntil:
     visible: 'بعض الأسئلة عنك'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: question-swap
     timeout: 20000
 - takeScreenshot: onboarding-questions-ar
 - runFlow: subflows/questions-not-sure.yaml
 - extendedWaitUntil:
     visible:
-      id: onboarding-promise
-    timeout: 20000
-- takeScreenshot: onboarding-promise-ar
+      id: open-profile
+    timeout: 30000

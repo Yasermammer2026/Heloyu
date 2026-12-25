@@ -1,4 +1,4 @@
-import { account, session } from '@/test-support/auth';
+import { session } from '@/test-support/auth';
 import { mockRouter } from '@/test-support/router';
 
 import { ApiError, type CatalogueLanguage, type Onboarding } from '@heloyu/api-client';
@@ -20,7 +20,7 @@ jest.mock('@/lib/api', () => ({
     putLanguages: jest.fn(),
     putProfile: jest.fn(),
     putPreferences: jest.fn(),
-    completeOnboarding: jest.fn(),
+    agreeOnboarding: jest.fn(),
     joinWaitlist: jest.fn(),
     interests: jest.fn(),
     countries: jest.fn(),
@@ -362,8 +362,8 @@ describe('rhythm (V3 p. 6)', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Art' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Evenings' }));
     await fireEvent.press(screen.getByTestId('rhythm-next'));
-    // New clients ask the questions about you next (the server's steps are unchanged).
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/questions'));
+    // The promise precedes all smart questions.
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
     expect(mocked.putPreferences).toHaveBeenCalledWith({
       interests: ['food', 'art'],
       modes: ['text'],
@@ -482,44 +482,51 @@ describe('rhythm (V3 p. 6)', () => {
 
 // --- p. 7 promise --------------------------------------------------------------------------------
 describe('promise (V3 p. 7)', () => {
-  test('entering needs the 18+ confirmation, then activates the account and opens Heloyu', async () => {
+  test('entering needs the 18+ confirmation, then records the notice and opens questions without activation', async () => {
     mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
+    mocked.agreeOnboarding.mockResolvedValue(withTarget({ step: 'questions' }));
     await show(<PromiseScreen />);
     expect(await screen.findByText('Invisible until you’re matched')).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByTestId('promise-enter')).toBeEnabled());
     await fireEvent.press(screen.getByTestId('promise-enter'));
     expect(screen.getByText('Heloyu is for adults. Please confirm you’re 18 or older.')).toBeOnTheScreen();
-    expect(mocked.completeOnboarding).not.toHaveBeenCalled();
+    expect(mocked.agreeOnboarding).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'I’m 18 or older' }));
     await fireEvent.press(screen.getByTestId('promise-enter'));
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/home'));
-    expect(mocked.completeOnboarding).toHaveBeenCalledWith({
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding/questions'));
+    expect(mocked.agreeOnboarding).toHaveBeenCalledWith({
       adult_attestation: true,
       community_rules_version: 'draft-2026-12',
-      spark: false,
+      notice_version: 'introductions-2',
     });
-    expect(useSession.getState().account?.status).toBe('active');
+    expect(useSession.getState().account?.status).toBe('onboarding');
   });
 
-  test('Spark is off unless switched on', async () => {
-    mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
-    await show(<PromiseScreen />);
-    const spark = await screen.findByRole('switch', { name: /Spark in my chats/ });
-    expect(spark).not.toBeChecked();
-    await fireEvent.press(spark);
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'I’m 18 or older' }));
-    await waitFor(() => expect(screen.getByTestId('promise-enter')).toBeEnabled());
-    await fireEvent.press(screen.getByTestId('promise-enter'));
-    await waitFor(() =>
-      expect(mocked.completeOnboarding).toHaveBeenCalledWith(expect.objectContaining({ spark: true })),
-    );
-  });
+  test.each(['en', 'ar'])(
+    'one accessible agreement with processing details and no Spark control in %s',
+    async (locale) => {
+      if (locale === 'ar') await switchToArabic();
+      await show(<PromiseScreen />);
+      expect(await screen.findByTestId('promise-notice')).toHaveTextContent(
+        locale === 'ar'
+          ? 'يستخدم هيلويو ذكاءً اصطناعيًا من OpenAI لقراءة إجاباتك وكتابة أسئلتك وصفحة تعريفك.'
+          : 'Heloyu uses AI from OpenAI to read your answers and write your questions and profile page.',
+      );
+      expect(screen.queryByRole('switch')).toBeNull();
+      expect(screen.queryByTestId('ai-no')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: locale === 'ar' ? 'أوافق وأكمل' : 'Agree and continue' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: locale === 'ar' ? 'التفاصيل' : 'Details' }));
+      for (const id of ['ai-sent', 'ai-never', 'ai-who'])
+        expect(await screen.findByTestId(id)).toBeOnTheScreen();
+      expect(mocked.agreeOnboarding).not.toHaveBeenCalled();
+    },
+  );
 
   test('the rules open in a sheet, and a failure keeps the person here', async () => {
     mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockRejectedValue(new ApiError(409, 'legal_version_outdated', 'x'));
+    mocked.agreeOnboarding.mockRejectedValue(new ApiError(409, 'legal_version_outdated', 'x'));
     await show(<PromiseScreen />);
     await fireEvent.press(await screen.findByTestId('promise-rules'));
     expect(await screen.findByText('Two yeses, every time.')).toBeOnTheScreen();
@@ -528,6 +535,7 @@ describe('promise (V3 p. 7)', () => {
     expect(await screen.findByTestId('onboarding-error')).toHaveTextContent(
       'The terms changed. Please review them again.',
     );
+    expect(screen.getByTestId('promise-adult')).toBeChecked();
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });

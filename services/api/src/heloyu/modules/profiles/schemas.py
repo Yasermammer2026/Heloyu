@@ -14,7 +14,7 @@ Comfort = Literal["anyone", "women", "men"]
 Gender = Literal["woman", "man", "another"]
 ScopeName = Literal["campus", "country", "world"]
 Frequency = Literal["weekly", "few_times_a_week", "daily"]
-Step = Literal["languages", "you", "rhythm", "promise"]
+Step = Literal["languages", "you", "rhythm", "promise", "questions"]
 
 # Generous transport caps; the real limits apply after tidying the text (see service.TEXT_LIMITS).
 _TEXT = Field(default=None, max_length=400)
@@ -92,17 +92,18 @@ class PreferencesOut(BaseModel):
 
 
 class OnboardingOut(BaseModel):
-    step: Step = Field(description="The first step still missing; 'promise' when only the last one is left.")
+    step: Step = Field(description="The first unfinished step, including the final questions.")
     languages: UserLanguagesOut
     profile: ProfileOut
     preferences: PreferencesOut | None
     spark: bool
 
 
-class CompleteIn(BaseModel):
+class AgreementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notice_version: Literal["introductions-2"]
     adult_attestation: Literal[True]
     community_rules_version: str = Field(min_length=1, max_length=32)
-    spark: bool = Field(default=False, description="Optional AI help in chats. Never a condition of joining.")
 
 
 class InterestOut(BaseModel):

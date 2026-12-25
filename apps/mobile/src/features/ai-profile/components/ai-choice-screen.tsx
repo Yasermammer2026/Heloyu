@@ -3,40 +3,15 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Text } from '@/ui';
-import { FileText, Lock, Sparkles, type IconComponent } from '@/ui/icons';
+import { Button, Screen, Text, IconButton } from '@/ui';
+import { ChevronLeft, FileText, Lock, Sparkles, type IconComponent } from '@/ui/icons';
 
 import { useSetAiConsent } from '../data';
 
 type Line = { icon: IconComponent; title: string; body: string; testID: string };
 
-/** Required before a question. Deferring continues onboarding without introductions. */
-export function AiChoiceScreen({
-  mode,
-  onAccepted,
-}: {
-  onAccepted?: () => void;
-  mode: 'onboarding' | 'settings';
-}) {
+export function AiDetails() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const choose = useSetAiConsent();
-
-  const done = () => {
-    if (onAccepted) onAccepted();
-    else if (mode === 'onboarding') router.push('/onboarding/questions');
-    else if (router.canGoBack()) router.back();
-    else router.replace('/how-we-match');
-  };
-  const pick = (enabled: boolean) => {
-    if (!enabled) {
-      if (mode === 'onboarding') router.push('/onboarding/promise');
-      else router.back();
-      return;
-    }
-    choose.mutate(enabled, { onSuccess: done });
-  };
-
   const lines: Line[] = [
     {
       icon: FileText,
@@ -59,64 +34,70 @@ export function AiChoiceScreen({
   ];
 
   return (
+    <View style={styles.page}>
+      <View style={styles.badge}>
+        <Sparkles color={color.textOnAi} size={18} />
+        <Text variant="label" style={styles.onAi}>
+          {t('aiProfile.choice.about')}
+        </Text>
+      </View>
+      <Text variant="display" accessibilityRole="header">
+        {t('aiProfile.choice.title')}
+      </Text>
+      <Text variant="note" tone="muted">
+        {t('aiProfile.choice.later')}
+      </Text>
+      {lines.map(({ icon: Icon, title, body, testID }) => (
+        <View key={testID} style={styles.line} testID={testID}>
+          <Icon color={color.textOnAi} size={22} />
+          <View style={styles.words}>
+            <Text variant="bodyStrong">{title}</Text>
+            <Text>{body}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function AiChoiceScreen({ onAccepted }: { onAccepted?: () => void }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const choose = useSetAiConsent();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/how-we-match'));
+  return (
     <Screen
       testID="ai-choice"
-      headerColor={color.aiSurface}
+      header={
+        <IconButton
+          icon={ChevronLeft}
+          mirrored
+          accessibilityLabel={t('ui.back')}
+          testID="ai-back"
+          onPress={back}
+        />
+      }
       footer={
         <View testID="ai-actions" style={styles.buttons}>
           <Button
             label={t('aiProfile.choice.yes')}
-            variant="primary"
-            size="lg"
             fullWidth
-            disabled={choose.isPending}
-            onPress={() => pick(true)}
+            size="lg"
+            loading={choose.isPending}
+            onPress={() => choose.mutate(true, { onSuccess: onAccepted ?? back })}
             testID="ai-yes"
-          />
-          <Button
-            label={t('aiProfile.choice.no')}
-            variant="ghost"
-            size="lg"
-            fullWidth
-            disabled={choose.isPending}
-            onPress={() => pick(false)}
-            testID="ai-no"
           />
         </View>
       }>
-      <View style={styles.page}>
-        <View style={styles.badge}>
-          <Sparkles color={color.textOnAi} size={18} />
-          <Text variant="label" style={styles.onAi}>
-            {t('aiProfile.choice.about')}
-          </Text>
-        </View>
-        <Text variant="display" accessibilityRole="header">
-          {t('aiProfile.choice.title')}
+      <AiDetails />
+      {choose.isError ? (
+        <Text variant="note" tone="danger" accessibilityLiveRegion="polite" testID="ai-choice-failed">
+          {t('aiProfile.choice.failed')}
         </Text>
-        <Text variant="note" tone="muted">
-          {t('aiProfile.choice.later')}
-        </Text>
-        {lines.map(({ icon: Icon, title, body, testID }) => (
-          <View key={testID} style={styles.line} testID={testID}>
-            <Icon color={color.textOnAi} size={22} />
-            <View style={styles.words}>
-              <Text variant="bodyStrong">{title}</Text>
-              <Text>{body}</Text>
-            </View>
-          </View>
-        ))}
-
-        {choose.isError ? (
-          <Text variant="note" tone="danger" accessibilityLiveRegion="polite" testID="ai-choice-failed">
-            {t('aiProfile.choice.failed')}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   page: {
     gap: space.lg,

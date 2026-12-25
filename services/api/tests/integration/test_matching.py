@@ -30,7 +30,7 @@ from heloyu.modules.profiles.models import ProfilePage
 from heloyu.modules.questions import smart
 from heloyu.modules.questions.service import ready_for_matching, ready_many
 from heloyu.modules.safety.models import Block
-from tests.support.accounts import LEGAL, bearer, register_and_verify
+from tests.support.accounts import bearer, register_and_verify
 from tests.support.onboarding import PROFILE
 
 pytestmark = [
@@ -77,22 +77,13 @@ async def matchable(
     ):
         response = await api.put(path, json=payload, headers=bearer(session))
         assert response.status_code == 200, (path, response.text)
-    done = await api.post(
-        "/v1/me/onboarding/complete",
-        json={"adult_attestation": True, "community_rules_version": LEGAL, "spark": False},
-        headers=bearer(session),
-    )
-    assert done.status_code == 200, done.text
-    notice = await api.put(
-        "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": True},
-        headers=bearer(session),
-    )
-    assert notice.status_code == 200
-    if answers:
+    from tests.support.onboarding import activate
+
+    await activate(api, session)
+    if not answers:
         for code in QUESTIONS:
-            saved = await api.put(f"/v1/me/questions/{code}", json=NOT_SURE, headers=bearer(session))
-            assert saved.status_code == 200, saved.text
+            removed = await api.delete(f"/v1/me/questions/{code}?revision=1", headers=bearer(session))
+            assert removed.status_code == 204
     return session
 
 
@@ -247,7 +238,7 @@ async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: 
     assert (
         await api.put(
             "/v1/me/ai-profile/notice",
-            json={"version": "introductions-1", "enabled": False},
+            json={"version": "introductions-2", "enabled": False},
             headers=bearer(lina),
         )
     ).status_code == 200
@@ -266,7 +257,7 @@ async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: 
         person = (await service.load_people(db, [uid(lina)]))[uid(lina)]
     assert person.topics == frozenset()  # a row without consent is ignored
     consent = await api.put(
-        "/v1/me/ai-profile/notice", json={"version": "introductions-1", "enabled": True}, headers=bearer(lina)
+        "/v1/me/ai-profile/notice", json={"version": "introductions-2", "enabled": True}, headers=bearer(lina)
     )
     assert consent.status_code == 200
     async with AsyncSession(engine) as db:

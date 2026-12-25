@@ -215,8 +215,8 @@ describe('settings (V3 p. 27)', () => {
     await show(<ProfileScreen />);
     await fireEvent.press(await screen.findByRole('switch', { name: 'Pause matching' }));
     await waitFor(() => expect(mocked.updateSettings).toHaveBeenCalledWith({ matching_paused: true }));
-    await fireEvent.press(screen.getByRole('switch', { name: 'Spark AI' }));
-    await waitFor(() => expect(mocked.updateSettings).toHaveBeenLastCalledWith({ spark: true }));
+    expect(screen.queryByRole('switch', { name: 'Spark AI' })).toBeNull();
+    expect(mocked.updateSettings).not.toHaveBeenCalledWith({ spark: true });
     await fireEvent.press(screen.getByRole('switch', { name: 'Quiet hours' }));
     await waitFor(() =>
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({

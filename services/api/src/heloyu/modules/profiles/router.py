@@ -19,7 +19,7 @@ from heloyu.modules.profiles import service as profiles
 from heloyu.modules.profiles.countries import countries
 from heloyu.modules.profiles.page import OwnerPage, PageChange, change
 from heloyu.modules.profiles.schemas import (
-    CompleteIn,
+    AgreementIn,
     CountryOut,
     InterestOut,
     LanguagesIn,
@@ -80,12 +80,20 @@ async def put_preferences(data: PreferencesIn, principal: EligibleAccount, sessi
     return await profiles.onboarding(session, principal.user, principal.user.language)
 
 
+@router.post("/v1/me/onboarding/agree", dependencies=[Writes])
+async def agree_onboarding(data: AgreementIn, principal: EligibleAccount, session: Session) -> OnboardingOut:
+    await profiles.agree(session, principal.user, data)
+    result = await profiles.onboarding(session, principal.user, principal.user.language)
+    await session.commit()
+    return result
+
+
 @router.post("/v1/me/onboarding/complete", dependencies=[Writes])
-async def complete_onboarding(data: CompleteIn, principal: EligibleAccount, session: Session) -> AccountOut:
-    """The promise (V3 p. 7): 18+ attestation and community rules; Spark stays optional."""
+async def complete_onboarding(principal: EligibleAccount, session: Session) -> AccountOut:
+    """Activate after agreement and all questions."""
     from heloyu.modules.enrichment import jobs, service
 
-    await profiles.complete(session, principal.user, data)
+    await profiles.complete(session, principal.user)
     wanted = await service.refresh(session, principal.user)
     await session.commit()
     if wanted:

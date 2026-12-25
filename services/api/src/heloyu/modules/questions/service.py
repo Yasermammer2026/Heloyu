@@ -16,7 +16,7 @@ from heloyu.modules.questions.models import ProfileAnswer, Prompt
 from heloyu.modules.questions.schemas import AnswerIn, AnswerOut, QuestionOut, QuestionsOut
 
 FREQUENCY = "frequency"
-NOTICE = "introductions-1"
+NOTICE = "introductions-2"
 
 
 def current_notices() -> Select[uuid.UUID]:
@@ -192,12 +192,16 @@ def _complete(answers: list[AnswerOut]) -> bool:
     return all(question.code in done for question in QUESTIONS)
 
 
+async def finished(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    return _complete(await _answers(session, user_id))
+
+
 async def ready_for_matching(session: AsyncSession, user: User) -> bool:
     """Onboarding finished and every question answered or "Not sure yet". Account status never changes."""
     return (
         user.status == AccountStatus.ACTIVE
         and await accepted(session, user.id)
-        and _complete(await _answers(session, user.id))
+        and await finished(session, user.id)
     )
 
 

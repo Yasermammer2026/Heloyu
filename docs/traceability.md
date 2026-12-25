@@ -57,3 +57,11 @@ still to be run; see that file's 4.7 section.
 - CIR-11, MAT-03, MAT-15 and CIR-02 remain pending until the introduction changes pass their gates.
 - ACC-15 uses migration 0017, `modules/questions/smart.py`, the localized question files and the mobile questions screen. See `test_question_order.py` and the questions and ai-notice Maestro flows.
 - ACC-16 uses migration 0018, `modules/profiles/page.py`, owner controls and approved viewer fields. See the page lifecycle cases in `test_ai_profile.py` and profile-page flows. Translation refresh and full content review remain open.
+
+### Agreement and questions, 25 December 2026
+
+ACC-09, ACC-12 and ACC-14 map to decision 0014, the profile agreement and completion routes,
+the onboarding and questions screens, and the independent Spark settings API. See test_onboarding,
+test_profile_settings, the API client contract, mobile route and screen tests and the onboarding,
+questions and bilingual ai-notice restart flows. The approved bank is checked word for word by
+test_smart and against the isolated API in test_questions.

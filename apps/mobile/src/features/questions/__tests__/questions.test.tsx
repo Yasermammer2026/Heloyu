@@ -1,4 +1,4 @@
-import { mockStore, session } from '@/test-support/auth';
+import { account, mockStore, session } from '@/test-support/auth';
 import { mockRouter } from '@/test-support/router';
 
 import { ApiError, type Answer, type QuestionCode, type Questions } from '@heloyu/api-client';
@@ -15,6 +15,7 @@ import { HowWeMatchScreen, QuestionsScreen, prepareOwnerPage, QUESTIONS_KEY } fr
 
 jest.mock('@/lib/api', () => ({
   api: {
+    completeOnboarding: jest.fn(),
     questions: jest.fn(),
     profilePage: jest.fn(),
     prepareQuestion: jest.fn(),
@@ -284,7 +285,8 @@ describe('the questions flow', () => {
     );
   });
 
-  test('motivation takes up to three; the last question ends at the promise in onboarding', async () => {
+  test('motivation takes up to three; the last question activates the account', async () => {
+    mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
     serve(ALL.slice(0, 4));
     await show(<QuestionsScreen mode="onboarding" />);
     expect(await screen.findByRole('header', { name: 'Why are you learning?' })).toBeOnTheScreen();
@@ -305,7 +307,8 @@ describe('the questions flow', () => {
     expect(screen.getByTestId('question-next')).toHaveTextContent('Done');
     await fireEvent.press(screen.getByRole('radio', { name: 'A few times a week' }));
     await fireEvent.press(screen.getByTestId('question-next'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/home'));
+    expect(mocked.completeOnboarding).toHaveBeenCalledTimes(1);
   });
 
   test('editing one answer from How we match you saves it and goes back', async () => {

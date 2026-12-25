@@ -123,8 +123,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         home_country: country,
         timezone: deviceTimeZone(),
       });
-      // New clients ask the questions about you here; the server's steps are unchanged for older ones.
-      router.push('/onboarding/questions');
+      router.push('/onboarding/promise');
     } catch (caught) {
       setError(errorMessage(caught, t));
     }

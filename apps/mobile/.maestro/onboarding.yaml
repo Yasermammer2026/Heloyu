@@ -113,17 +113,44 @@ tags: [onboarding, smoke]
     timeout: 20000
 - tapOn:
     id: rhythm-next
-# Review the required notice before introductions.
+- extendedWaitUntil:
+    visible: 'Invisible until you’re matched'
+    timeout: 20000
+- assertVisible: 'Agree and continue'
+- assertVisible:
+    id: promise-notice
+- assertNotVisible:
+    id: promise-spark
+- tapOn:
+    id: promise-details
 - extendedWaitUntil:
     visible: 'How AI helps with introductions'
     timeout: 20000
 - assertVisible: 'What is sent'
-- assertVisible: 'What is never sent'
-- assertVisible: 'Who reads it'
-- assertVisible:
-    id: ai-yes
+- scrollUntilVisible:
+    element:
+      text: 'What is never sent'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: 'Who reads it'
+    direction: DOWN
 - tapOn:
-    id: ai-yes
+    id: promise-details-sheet-close
+- scrollUntilVisible:
+    element:
+      id: promise-adult
+    direction: DOWN
+- tapOn:
+    id: promise-enter
+- scrollUntilVisible:
+    element:
+      text: 'Heloyu is for adults.*'
+    direction: DOWN
+- tapOn:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
 # Phase 4.1: the questions about you, explained first (only you see them; Spark stays separate).
 - extendedWaitUntil:
     visible: 'A few questions about you'
@@ -131,24 +158,6 @@ tags: [onboarding, smoke]
 - assertVisible: '.*Only you see them.*'
 - assertVisible: '.*AI reading is required for new introductions.*'
 - runFlow: subflows/questions-not-sure.yaml
-# p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
-- extendedWaitUntil:
-    visible: 'Invisible until you’re matched'
-    timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: promise-enter
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: promise-enter
-- assertVisible: 'Heloyu is for adults.*'
-- tapOn:
-    id: promise-spark
-- tapOn:
-    id: promise-adult
-- tapOn:
-    id: promise-enter
 - extendedWaitUntil:
     visible: 'Your hello'
     timeout: 30000

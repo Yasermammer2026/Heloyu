@@ -92,7 +92,7 @@ async def test_answering_everything_makes_an_active_account_ready_and_not_sure_c
     assert not (await read(api, session))["ready_for_matching"]
     notice = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": True},
+        json={"version": "introductions-2", "enabled": True},
         headers=bearer(session),
     )
     assert notice.status_code == 200
@@ -117,7 +117,7 @@ async def test_drafts_never_count_and_one_missing_answer_keeps_someone_not_ready
     session = await onboarded(api)
     notice = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": True},
+        json={"version": "introductions-2", "enabled": True},
         headers=bearer(session),
     )
     assert notice.status_code == 200
@@ -413,7 +413,7 @@ async def test_generated_wording_is_private_stable_and_limited(api: AsyncClient)
     headers = bearer(me)
     assert (await api.post(path, headers=headers)).status_code == 409
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
     )
     assert ack.status_code == 200
     first = (await api.post(path, headers=headers)).json()["questions"][0]
@@ -433,7 +433,7 @@ async def test_answer_binds_displayed_prompt_and_refuses_a_later_swap(api: Async
     headers = bearer(me)
     path = "/v1/me/questions/about_you"
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
     )
     assert ack.status_code == 200
     assert (await api.post("/v1/me/questions/frequency/prepare", headers=headers)).status_code == 422
@@ -463,7 +463,7 @@ async def test_outage_returns_stable_bank_prompt_and_swaps(
     monkeypatch.setattr(Fake, "write", down)
     headers = bearer(await onboarded(api))
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
     )
     assert ack.status_code == 200
     seen = set()

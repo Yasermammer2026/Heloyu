@@ -49,8 +49,8 @@ beforeEach(() => {
 });
 
 describe('the AI choice', () => {
-  test('says what is sent, what never is and who reads it, with primary and quiet actions and no default', async () => {
-    await show(<AiChoiceScreen mode="onboarding" />);
+  test('says what is sent, what never is and who reads it, with one agreement action and no default', async () => {
+    await show(<AiChoiceScreen />);
     expect(screen.getByText('How AI helps with introductions')).toBeOnTheScreen();
     expect(screen.getByTestId('ai-sent')).toHaveTextContent(/learning language, level and interests/);
     expect(screen.getByTestId('ai-never')).toHaveTextContent(/name, photo, e-mail, university/);
@@ -59,24 +59,24 @@ describe('the AI choice', () => {
     expect(screen.getByText('About AI')).toBeOnTheScreen();
     expect(screen.getByTestId('ai-actions')).toHaveStyle({ flex: 1 });
     const yes = screen.getByTestId('ai-yes');
-    const no = screen.getByTestId('ai-no');
+    expect(screen.queryByTestId('ai-no')).toBeNull();
     expect(yes).not.toBeSelected();
-    expect(no).not.toBeSelected();
+    expect(screen.getByTestId('ai-back')).toBeEnabled();
     expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
   });
 
-  test('Continue acknowledges the notice before the first question', async () => {
+  test('Agree acknowledges the current version and returns', async () => {
     mocked.setAiProfileConsent.mockResolvedValue(profile({ consent: true, state: 'working' }));
-    await show(<AiChoiceScreen mode="onboarding" />);
+    await show(<AiChoiceScreen />);
     await fireEvent.press(screen.getByTestId('ai-yes'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/questions'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(mocked.setAiProfileConsent).toHaveBeenCalledWith(true);
   });
 
-  test('Not now sends nothing; from settings it goes back', async () => {
+  test('Back leaves without agreeing', async () => {
     mocked.setAiProfileConsent.mockResolvedValue(profile());
-    await show(<AiChoiceScreen mode="settings" />);
-    await fireEvent.press(screen.getByTestId('ai-no'));
+    await show(<AiChoiceScreen />);
+    await fireEvent.press(screen.getByTestId('ai-back'));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(mocked.setAiProfileConsent).not.toHaveBeenCalled();
     expect(mockRouter.push).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('the AI choice', () => {
 
   test('a failed save says so and stays on the page', async () => {
     mocked.setAiProfileConsent.mockRejectedValue(new Error('offline'));
-    await show(<AiChoiceScreen mode="onboarding" />);
+    await show(<AiChoiceScreen />);
     await fireEvent.press(screen.getByTestId('ai-yes'));
     expect(await screen.findByTestId('ai-choice-failed')).toBeOnTheScreen();
     expect(screen.getByTestId('ai-yes')).toBeEnabled();
@@ -93,11 +93,11 @@ describe('the AI choice', () => {
 
   test('in Arabic', async () => {
     await switchToArabic();
-    await show(<AiChoiceScreen mode="onboarding" />);
+    await show(<AiChoiceScreen />);
     expect(screen.getByText('كيف يساعدك الذكاء الاصطناعي في التعارف')).toBeOnTheScreen();
     expect(screen.getByText('عن الذكاء الاصطناعي')).toBeOnTheScreen();
-    expect(screen.getByText('متابعة')).toBeOnTheScreen();
-    expect(screen.getByText('ليس الآن')).toBeOnTheScreen();
+    expect(screen.getByText('أوافق وأكمل')).toBeOnTheScreen();
+    expect(screen.queryByText('ليس الآن')).toBeNull();
   });
 });
 

@@ -62,10 +62,11 @@ test.each([
   onboarding.mockResolvedValue(state(step));
   await render(<OnboardingResume />, { wrapper });
   expect(await screen.findByText(`redirect:${href}`)).toBeOnTheScreen();
+  expect(questions).not.toHaveBeenCalled();
 });
 
-test('at the promise, unanswered questions come first; drafts do not count', async () => {
-  onboarding.mockResolvedValue(state('promise'));
+test('after agreement, resume unanswered questions without another promise', async () => {
+  onboarding.mockResolvedValue(state('questions'));
   questions.mockResolvedValue(questionsState(5));
   await render(<OnboardingResume />, { wrapper });
   expect(await screen.findByText('redirect:/onboarding/questions')).toBeOnTheScreen();
@@ -79,11 +80,11 @@ test('earlier steps never wait for the questions', async () => {
 });
 
 test('a failed questions load offers a retry', async () => {
-  onboarding.mockResolvedValue(state('promise'));
+  onboarding.mockResolvedValue(state('questions'));
   questions.mockRejectedValueOnce(new ApiError(0, 'network_error', 'x'));
   await render(<OnboardingResume />, { wrapper });
   await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
-  expect(await screen.findByText('redirect:/onboarding/promise')).toBeOnTheScreen();
+  expect(await screen.findByText('redirect:/onboarding/questions')).toBeOnTheScreen();
 });
 
 test('a failed load offers a retry that resumes', async () => {

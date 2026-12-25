@@ -2261,22 +2261,91 @@
         }
       }
     },
-    "/v1/me/onboarding/complete": {
+    "/v1/me/onboarding/agree": {
       "post": {
         "tags": ["profile"],
-        "summary": "Complete Onboarding",
-        "description": "The promise (V3 p. 7): 18+ attestation and community rules; Spark stays optional.",
-        "operationId": "complete_onboarding_v1_me_onboarding_complete_post",
+        "summary": "Agree Onboarding",
+        "operationId": "agree_onboarding_v1_me_onboarding_agree_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompleteIn"
+                "$ref": "#/components/schemas/AgreementIn"
               }
             }
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/onboarding/complete": {
+      "post": {
+        "tags": ["profile"],
+        "summary": "Complete Onboarding",
+        "description": "Activate after agreement and all questions.",
+        "operationId": "complete_onboarding_v1_me_onboarding_complete_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11480,6 +11549,30 @@
         "required": ["id", "reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "AdminRestrictionOut"
       },
+      "AgreementIn": {
+        "properties": {
+          "notice_version": {
+            "type": "string",
+            "const": "introductions-2",
+            "title": "Notice Version"
+          },
+          "adult_attestation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Adult Attestation"
+          },
+          "community_rules_version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Community Rules Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["notice_version", "adult_attestation", "community_rules_version"],
+        "title": "AgreementIn"
+      },
       "AiProfileOut": {
         "properties": {
           "consent": {
@@ -12453,30 +12546,6 @@
         "required": ["close"],
         "title": "CloseIn"
       },
-      "CompleteIn": {
-        "properties": {
-          "adult_attestation": {
-            "type": "boolean",
-            "const": true,
-            "title": "Adult Attestation"
-          },
-          "community_rules_version": {
-            "type": "string",
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Community Rules Version"
-          },
-          "spark": {
-            "type": "boolean",
-            "title": "Spark",
-            "description": "Optional AI help in chats. Never a condition of joining.",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": ["adult_attestation", "community_rules_version"],
-        "title": "CompleteIn"
-      },
       "ConsentIn": {
         "properties": {
           "enabled": {
@@ -12485,7 +12554,7 @@
           },
           "version": {
             "type": "string",
-            "const": "introductions-1",
+            "const": "introductions-2",
             "title": "Version"
           },
           "delete_answers": {
@@ -13999,9 +14068,9 @@
         "properties": {
           "step": {
             "type": "string",
-            "enum": ["languages", "you", "rhythm", "promise"],
+            "enum": ["languages", "you", "rhythm", "promise", "questions"],
             "title": "Step",
-            "description": "The first step still missing; 'promise' when only the last one is left."
+            "description": "The first unfinished step, including the final questions."
           },
           "languages": {
             "$ref": "#/components/schemas/UserLanguagesOut"

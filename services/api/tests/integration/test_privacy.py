@@ -75,7 +75,7 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
     assert (
         await api.put(
             "/v1/me/ai-profile/notice",
-            json={"version": "introductions-1", "enabled": True},
+            json={"version": "introductions-2", "enabled": True},
             headers=bearer(session),
         )
     ).status_code == 200
@@ -83,23 +83,32 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
     ahead = utcnow() + timedelta(seconds=5)  # as if the grant's clock had run ahead of the revocation's
     async with AsyncSession(engine) as db:
         record = await db.scalar(
-            select(ConsentRecord).where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_profile")
+            select(ConsentRecord).where(
+                ConsentRecord.user_id == user_id,
+                ConsentRecord.kind == "ai_profile",
+                ConsentRecord.revoked_at.is_(None),
+            )
         )
         assert record is not None
+        grant_id = record.id
         record.granted_at = ahead
         await db.commit()
     revoked = await api.post("/v1/me/consents/ai_profile/revoke", headers=bearer(session))
     assert revoked.status_code == 200, revoked.text
     async with AsyncSession(engine) as db:
         record = await db.scalar(
-            select(ConsentRecord).where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_profile")
+            select(ConsentRecord).where(
+                ConsentRecord.id == grant_id,
+                ConsentRecord.user_id == user_id,
+                ConsentRecord.kind == "ai_profile",
+            )
         )
         assert record is not None
         assert record.revoked_at == record.granted_at
     # The same through the AI choice itself.
     again = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": True},
+        json={"version": "introductions-2", "enabled": True},
         headers=bearer(session),
     )
     assert again.status_code == 200
@@ -114,7 +123,7 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
         await db.commit()
     off = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-1", "enabled": False},
+        json={"version": "introductions-2", "enabled": False},
         headers=bearer(session),
     )
     assert off.status_code == 200, off.text

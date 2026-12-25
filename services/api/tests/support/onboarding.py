@@ -38,10 +38,30 @@ async def onboarded(api: AsyncClient, **overrides: Any) -> dict[str, Any]:
         ("/v1/me/preferences", PREFERENCES),
     ):
         assert (await api.put(path, json=body, headers=bearer(session))).status_code == 200
-    done = await api.post(
-        "/v1/me/onboarding/complete",
-        json={"adult_attestation": True, "community_rules_version": LEGAL, "spark": False},
+    await activate(api, session)
+    # Post-onboarding tests begin with an owner who stopped and erased the answers.
+    stopped = await api.put(
+        "/v1/me/ai-profile/notice",
         headers=bearer(session),
+        json={"version": "introductions-2", "enabled": False, "delete_answers": True},
     )
-    assert done.status_code == 200, done.text
+    assert stopped.status_code == 200
     return session
+
+
+AGREEMENT = {"adult_attestation": True, "community_rules_version": LEGAL, "notice_version": "introductions-2"}
+
+
+async def activate(api: AsyncClient, session: dict[str, Any]) -> None:
+    headers = bearer(session)
+    agreed = await api.post("/v1/me/onboarding/agree", json=AGREEMENT, headers=headers)
+    assert agreed.status_code == 200
+    assert agreed.json()["step"] == "questions"
+    for q in (await api.get("/v1/me/questions", headers=headers)).json()["questions"]:
+        saved = await api.put(
+            "/v1/me/questions/" + q["code"], json={"state": "not_sure", "revision": 0}, headers=headers
+        )
+        assert saved.status_code == 200
+    done = await api.post("/v1/me/onboarding/complete", headers=headers)
+    assert done.status_code == 200
+    assert done.json()["status"] == "active"

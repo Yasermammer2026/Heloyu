@@ -65,7 +65,6 @@ import {
   MessageCircle,
   Pause,
   Shield,
-  Sparkles,
   Trash,
   UsersRound,
   type IconComponent,
@@ -323,15 +322,6 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           value={settings.matching_paused}
           onChange={(value) => save({ matching_paused: value })}
           testID="setting-pause"
-        />
-        <Tile
-          tone="ai"
-          icon={Sparkles}
-          title={t('profile.settings.spark.title')}
-          body={t('profile.settings.spark.body')}
-          value={settings.spark}
-          onChange={(value) => save({ spark: value })}
-          testID="setting-spark"
         />
         <Tile
           tone="ink"
@@ -675,7 +665,7 @@ type TileProps = {
   testID: string;
 };
 
-/** A settings tile with a switch (V3 p. 27: Pause matching, Spark AI, Quiet hours, Larger text). */
+/** A settings tile with a switch (V3 p. 27: Pause matching, Quiet hours, Larger text). */
 function Tile({ tone, icon: Icon, title, body, value, onChange, testID }: TileProps) {
   const colours = tones[tone];
   return (

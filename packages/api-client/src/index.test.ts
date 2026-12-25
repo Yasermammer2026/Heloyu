@@ -358,7 +358,7 @@ test('AI profile help: read, opt in and out, remove and restore a suggestion', a
       [
         'PUT',
         '/v1/me/ai-profile/notice',
-        JSON.stringify({ enabled: false, version: 'introductions-1', delete_answers: false }),
+        JSON.stringify({ enabled: false, version: 'introductions-2', delete_answers: false }),
       ],
       ['DELETE', '/v1/me/ai-profile/suggestions/topics/films', null],
       ['PUT', '/v1/me/ai-profile/suggestions/partner_preferences/corrects_gently', null],
@@ -770,6 +770,7 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
     json(200, onboardingState),
     json(200, { ...onboardingState, step: 'rhythm' }),
     json(200, { ...onboardingState, step: 'promise' }),
+    json(200, { ...onboardingState, step: 'questions' }),
     json(200, { ...account, status: 'active' }),
     json(200, [{ code: 'food', name: 'الطعام' }]),
     json(200, [{ code: 'IE', name: 'أيرلندا' }]),
@@ -784,11 +785,13 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
     timezone: 'Europe/Dublin',
   });
   assert.equal(rhythm.step, 'promise');
-  const done = await client.completeOnboarding({
+  const agreed = await client.agreeOnboarding({
     adult_attestation: true,
     community_rules_version: 'v1',
-    spark: false,
+    notice_version: 'introductions-2',
   });
+  assert.equal(agreed.step, 'questions');
+  const done = await client.completeOnboarding();
   assert.equal(done.status, 'active');
   assert.equal((await client.interests('ar'))[0]?.name, 'الطعام');
   assert.equal((await client.countries('ar'))[0]?.code, 'IE');
@@ -799,15 +802,16 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
       'PUT /v1/me/languages',
       'PUT /v1/me/profile',
       'PUT /v1/me/preferences',
+      'POST /v1/me/onboarding/agree',
       'POST /v1/me/onboarding/complete',
       'GET /v1/interests?locale=ar',
       'GET /v1/countries?locale=ar',
     ],
   );
   const authed = calls
-    .slice(0, 5)
+    .slice(0, 6)
     .map((call) => (call.init?.headers as Record<string, string>).Authorization);
-  assert.deepEqual(authed, Array(5).fill('Bearer at'));
+  assert.deepEqual(authed, Array(6).fill('Bearer at'));
 });
 
 test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave', async () => {

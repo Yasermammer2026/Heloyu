@@ -1544,7 +1544,7 @@ async def test_stopping_blocks_both_searches_and_old_notice_cannot_restart(
     headers = bearer(me)
     path = "/v1/me/ai-profile/notice"
     stopped = await api.put(
-        path, json={"enabled": False, "version": "introductions-1", "delete_answers": True}, headers=headers
+        path, json={"enabled": False, "version": "introductions-2", "delete_answers": True}, headers=headers
     )
     assert stopped.status_code == 200
     assert (await api.get("/v1/me/questions", headers=headers)).json()["answers"] == []
@@ -1611,7 +1611,7 @@ async def test_profile_publication_is_separate_from_private_drafts(
     assert "headline" not in changed["draft"]
     assert "headline" not in changed["published"]
     stop = await api.put(
-        "/v1/me/ai-profile/notice", headers=mine, json={"enabled": False, "version": "introductions-1"}
+        "/v1/me/ai-profile/notice", headers=mine, json={"enabled": False, "version": "introductions-2"}
     )
     assert stop.status_code == 200
     assert (await write("prepare"))["state"] == "empty"

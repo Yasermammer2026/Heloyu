@@ -1,6 +1,4 @@
-# Questions about you (Phase 4.1, ACC-13/14) for an account that finished onboarding before the questions
-# existed: home asks first; answers save as drafts; leaving and coming back resumes with "Welcome back"
-# and the words kept; "How we match you" shows the answers to their owner only (English, LTR).
+# An active account stopped and erased the answers. Agree again, then resume a draft.
 appId: com.heloyu.app
 name: Questions about you (existing account, resumed draft)
 tags: [questions, smoke]
@@ -22,6 +20,9 @@ tags: [questions, smoke]
     timeout: 30000
 - tapOn:
     id: home-hero-action
+- assertVisible: 'Agree and continue'
+- assertNotVisible:
+    id: ai-no
 - tapOn:
     id: ai-yes
 # Question 1: an example answer, edited, saved as a draft while typing.

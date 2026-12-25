@@ -114,7 +114,7 @@ export const genderSchema = z.enum(['woman', 'man', 'another']);
 export type Gender = z.infer<typeof genderSchema>;
 export const frequencySchema = z.enum(['weekly', 'few_times_a_week', 'daily']);
 export type Frequency = z.infer<typeof frequencySchema>;
-export const onboardingStepSchema = z.enum(['languages', 'you', 'rhythm', 'promise']);
+export const onboardingStepSchema = z.enum(['languages', 'you', 'rhythm', 'promise', 'questions']);
 export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 
 export const profileSchema = z.object({
@@ -687,6 +687,12 @@ export const endpoints = {
   putLanguages: { method: 'put', path: '/v1/me/languages', status: 200, response: onboardingSchema },
   putProfile: { method: 'put', path: '/v1/me/profile', status: 200, response: onboardingSchema },
   putPreferences: { method: 'put', path: '/v1/me/preferences', status: 200, response: onboardingSchema },
+  agreeOnboarding: {
+    method: 'post',
+    path: '/v1/me/onboarding/agree',
+    status: 200,
+    response: onboardingSchema,
+  },
   completeOnboarding: {
     method: 'post',
     path: '/v1/me/onboarding/complete',
@@ -875,10 +881,10 @@ export interface PreferencesBody {
   frequency?: Frequency | null;
 }
 
-export interface CompleteOnboardingBody {
+export interface AgreementBody {
   adult_attestation: true;
   community_rules_version: string;
-  spark: boolean;
+  notice_version: 'introductions-2';
 }
 
 // --- Errors -----------------------------------------------------------------------------------------------
@@ -1078,8 +1084,9 @@ export function createApiClient({
     putProfile: (body: ProfileBody) => call('put', e.putProfile.path, onboardingSchema, { body, auth: true }),
     putPreferences: (body: PreferencesBody) =>
       call('put', e.putPreferences.path, onboardingSchema, { body, auth: true }),
-    completeOnboarding: (body: CompleteOnboardingBody) =>
-      call('post', e.completeOnboarding.path, accountSchema, { body, auth: true }),
+    agreeOnboarding: (body: AgreementBody) =>
+      call('post', e.agreeOnboarding.path, onboardingSchema, { body, auth: true }),
+    completeOnboarding: () => call('post', e.completeOnboarding.path, accountSchema, { auth: true }),
     interests: (locale: AppLanguage = 'en') =>
       call('get', e.interests.path, namedListSchema, { query: { locale } }),
     countries: (locale: AppLanguage = 'en') =>
@@ -1123,7 +1130,7 @@ export function createApiClient({
     aiProfile: () => call('get', e.aiProfile.path, aiProfileSchema, { auth: true }),
     setAiProfileConsent: (enabled: boolean, delete_answers = false) =>
       call('put', e.setAiProfileConsent.path, aiProfileSchema, {
-        body: { enabled, version: 'introductions-1', delete_answers },
+        body: { enabled, version: 'introductions-2', delete_answers },
         auth: true,
       }),
     removeSuggestion: (category: SuggestionCategory, value: string) =>

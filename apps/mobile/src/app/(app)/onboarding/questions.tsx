@@ -1,6 +1,6 @@
 import { QuestionsScreen } from '@/features/questions';
 
-/** New accounts answer between "Your rhythm" and the promise (the server's steps are unchanged). */
+/** The last onboarding step, after agreement. */
 export default function OnboardingQuestions() {
   return <QuestionsScreen mode="onboarding" />;
 }

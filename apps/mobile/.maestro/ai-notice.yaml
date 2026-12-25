@@ -1,5 +1,5 @@
 appId: com.heloyu.app
-name: Defer AI notice and return (en)
+name: Stop, erase answers and agree again (en)
 tags: [profile]
 ---
 - runFlow: subflows/open-app.yaml
@@ -24,14 +24,16 @@ tags: [profile]
     visible:
       id: ai-choice
     timeout: 20000
-- assertVisible: 'Not now'
-- takeScreenshot: ai-notice-en
-- runFlow: subflows/ai-choice-no.yaml
+- assertVisible: 'Agree and continue'
+- assertNotVisible:
+    id: ai-no
+- takeScreenshot: ai-restart-en
+- tapOn:
+    id: ai-back
 - extendedWaitUntil:
     visible:
       id: home-hero-notReady
     timeout: 20000
-- takeScreenshot: home-not-now-en
 - tapOn:
     id: home-hero-action
 - tapOn:

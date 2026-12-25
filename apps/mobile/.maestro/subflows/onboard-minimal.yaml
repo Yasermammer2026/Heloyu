@@ -50,9 +50,6 @@ appId: com.heloyu.app
     timeout: 20000
 - tapOn:
     id: rhythm-next
-- tapOn:
-    id: ai-yes
-- runFlow: questions-not-sure.yaml
 - extendedWaitUntil:
     visible:
       id: onboarding-promise
@@ -71,6 +68,7 @@ appId: com.heloyu.app
     timeout: 20000
 - tapOn:
     id: promise-enter
+- runFlow: questions-not-sure.yaml
 - extendedWaitUntil:
     visible: ${HOME}
     timeout: 30000

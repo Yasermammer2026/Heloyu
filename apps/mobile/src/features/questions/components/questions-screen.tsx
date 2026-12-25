@@ -1,8 +1,8 @@
 import { ApiError, type Answer, type Question, type QuestionCode, type Questions } from '@heloyu/api-client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from '@/ui/icons';
 import { color, radius, motion, space } from '@heloyu/design-tokens';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,8 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { api } from '@/lib/api';
 import { AiChoiceScreen } from '@/features/ai-profile';
-import { useAppLanguage, useSession } from '@/features/auth/public';
+import { afterOnboardingHref } from '@/features/campus';
+import { updateAccount, useAppLanguage, useSession } from '@/features/auth/public';
 import {
   Button,
   Chip,
@@ -25,11 +26,18 @@ import {
   useReduceMotionSetting,
 } from '@/ui';
 
-import { QUESTIONS_KEY, answerOf, prepareOwnerPage, useQuestions, useSaveAnswer } from '../data';
+import {
+  QUESTIONS_KEY,
+  questionsDone,
+  answerOf,
+  prepareOwnerPage,
+  useQuestions,
+  useSaveAnswer,
+} from '../data';
 import { forgetOnPhone, keepOnPhone, keptOnPhone } from '../local-drafts';
 
 export type QuestionsScreenProps = {
-  /** In onboarding the flow ends at the promise; otherwise it returns to where it was opened. */
+  /** In onboarding the flow activates after the last answer; otherwise it returns to where it was opened. */
   mode: 'onboarding' | 'standalone';
   /** Edit just this one (from "How we match you"). */
   only?: QuestionCode;
@@ -84,20 +92,20 @@ export function QuestionsScreen({ mode, only }: QuestionsScreenProps) {
     );
   }
 
-  if (state.data.notice_accepted === false)
-    return (
-      <AiChoiceScreen
-        mode={mode === 'standalone' ? 'settings' : 'onboarding'}
-        onAccepted={() => void state.refetch()}
-      />
-    );
+  if (state.data.notice_accepted === false) {
+    if (mode === 'onboarding') return <Redirect href="/onboarding/promise" />;
+    return <AiChoiceScreen onAccepted={() => void state.refetch()} />;
+  }
+  if (mode === 'onboarding' && questionsDone(state.data)) return <Activation />;
   const finish = () => {
-    if (mode === 'standalone') prepareOwnerPage(client, language);
-    if (mode === 'onboarding') router.push('/onboarding/promise');
-    else if (router.canGoBack()) router.back();
+    if (mode === 'onboarding') {
+      void state.refetch();
+      return;
+    }
+    prepareOwnerPage(client, language);
+    if (router.canGoBack()) router.back();
     else router.replace('/how-we-match');
   };
-
   return (
     <Flow
       data={state.data}
@@ -558,3 +566,39 @@ const styles = StyleSheet.create({
   body: { gap: space.md },
   examples: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
+
+function Activation() {
+  const router = useRouter();
+  const client = useQueryClient();
+  const language = useAppLanguage();
+  const { t } = useTranslation();
+  const { mutate, isError } = useMutation({
+    mutationFn: async () => {
+      const href = await afterOnboardingHref();
+      const account = await api.completeOnboarding();
+      return { href, account };
+    },
+    onSuccess: ({ account, href }) => {
+      client.removeQueries({ queryKey: ['onboarding'] });
+      updateAccount(account);
+      prepareOwnerPage(client, language);
+      router.replace(href);
+    },
+  });
+  const started = useRef(false);
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true;
+      mutate();
+    }
+  }, [mutate]);
+  return (
+    <Screen testID="onboarding-activate">
+      {isError ? (
+        <ScreenState kind="error" title={t('questions.how.load')} onRetry={() => mutate()} />
+      ) : (
+        <ScreenState kind="loading" />
+      )}
+    </Screen>
+  );
+}
