@@ -231,8 +231,8 @@ function HeroCard({ hero, myName }: { hero: Hero; myName: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const onboarding = useOnboarding();
-  const language =
-    onboarding.data?.languages.targets.find((entry) => entry.active)?.language.native_name ?? '';
+  const active = onboarding.data?.languages.targets.find((entry) => entry.active)?.language;
+  const language = active ? languageLabel(active, t) : '';
   let art: ReactNode = (
     <WaitingRings size={200} active={hero.kind === 'looking'}>
       <PersonBubble name={myName || '·'} tone="you" size={88} decorative />
@@ -369,7 +369,7 @@ function FormatRow({ state, hero }: { state: FormatState; hero: Hero }) {
   const { t } = useTranslation();
   const router = useRouter();
   if (hero.kind === 'introduction' && hero.state.format === state.format) return null;
-  if (state.introduction) return null;
+  if (state.introduction || (hero.kind === 'meet' && state.format === 'partner')) return null;
   const circle = state.format === 'circle';
   if (state.state === 'matched') {
     // A partner on a break leaves a place: "Meet someone new" (CIR-10). Otherwise nothing to search for.

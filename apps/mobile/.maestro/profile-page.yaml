@@ -62,6 +62,12 @@ tags: [profile]
       text: 'Your approved profile'
     direction: UP
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: profile-preview-open
+    direction: UP
+    timeout: 30000
+- waitForAnimationToEnd
 - takeScreenshot: profile-page-approved-en
 - scrollUntilVisible:
     element:
@@ -78,6 +84,12 @@ tags: [profile]
 - scrollUntilVisible:
     element:
       id: page-credit
+    direction: UP
+    timeout: 30000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: profile-preview-open
     direction: UP
     timeout: 30000
 - waitForAnimationToEnd

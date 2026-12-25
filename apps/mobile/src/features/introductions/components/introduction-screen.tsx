@@ -257,7 +257,8 @@ function PartnerIntro({
 function CircleIntro({ introduction, waiting }: { introduction: Introduction; waiting: boolean }) {
   const { t } = useTranslation();
   const onboarding = useOnboarding();
-  const target = onboarding.data?.languages.targets.find((entry) => entry.active)?.language.native_name ?? '';
+  const active = onboarding.data?.languages.targets.find((entry) => entry.active)?.language;
+  const target = active ? languageLabel(active, t) : '';
   const give = introduction.circle_languages?.[1] ?? '';
   const language = onboarding.data?.languages.spoken.find((item) => item.code === give);
   const seat = introduction.seat;

@@ -246,3 +246,7 @@ The partner flow with a second explicit request and both bilingual break flows p
 The first full release attempt on cd30e79 passed the non-device stages and 20 of 22 regular Android flows. Two flows required a rerun together with the preceding decline scenario. GitHub CI passed that commit independently.
 
 The two failed scenarios passed targeted verification after fixing test isolation and allowing for emulator scroll latency. No assertion was removed. Use the final gate log for the combined run.
+
+The combined gate on 1d2955f passed 22 of 22 Android flows, 1,043 backend and 579 mobile tests, 22 admin tests and live contract. GitHub CI passed. Subsequent visual review prompted text and layout corrections, requiring fresh verification.
+
+Bilingual review confirmed the onboarding answer field now uses the full width and the approved profile header and spoken-level choices are visible. The Android virtual device needed a restart after a driver timeout. Screenshot evidence is maintained separately on phase-4-screenshots.

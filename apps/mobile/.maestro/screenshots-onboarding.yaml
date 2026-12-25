@@ -41,6 +41,13 @@ tags: [screenshots]
       id: spoken-level-.*-native
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- waitForAnimationToEnd
 - takeScreenshot: spoken-level-en
 - tapOn:
     id: spoken-level-.*-native
@@ -151,6 +158,13 @@ tags: [screenshots]
       id: spoken-level-.*-native
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- waitForAnimationToEnd
 - takeScreenshot: spoken-level-ar
 - tapOn:
     id: spoken-level-.*-native
@@ -204,6 +218,12 @@ tags: [screenshots]
       id: ai-sent
     timeout: 15000
 - takeScreenshot: promise-details-ar
+- scrollUntilVisible:
+    element:
+      id: ai-who
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: promise-details-bottom-ar
 - tapOn:
     id: promise-details-sheet-close
 - scrollUntilVisible:

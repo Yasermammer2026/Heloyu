@@ -864,3 +864,9 @@ GitHub CI passed. The fresh local release run passed 1,043 backend and 579 mobil
 The decline and Arabic break passed together after retiring both requests. The showcase passed the English visibility assertions then timed out above the Arabic chat prompts. Individual emulator swipes took over a minute. Extended the Arabic scroll allowance while retaining the same target and assertions.
 
 The isolated bilingual showcase rerun passed in 30 minutes 21 seconds. All previously failing flows have now passed focused reruns. The next fresh release gate on this tree is authoritative.
+
+## Screenshot review after 1d2955f
+
+Fresh release gate passed on 1d2955f including all 22 Maestro flows and GitHub CI passed. Screenshot review reproduced an undersized answer field, duplicate first partner search row and non-localized circle target. Four targeted assertions failed before the adjustments. Align the approved profile capture at the top and scroll the spoken level choices into view for evidence. A new gate is required for these edits.
+
+The four focused reruns passed, then 226 affected mobile tests passed. After restarting the Android driver and emulator, both profile flows, circle backup and bilingual onboarding screenshots passed together. Reviewed full-width answers, localized circle names, spoken level choices and the two approval states. The additional five-partner evidence setup hit the account sign-in throttle. Use one test sign-in per request in the capture script. No sign-in limits changed.

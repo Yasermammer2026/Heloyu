@@ -107,7 +107,7 @@ function YouChat({ saved }: { saved: Onboarding }) {
   }
 
   const footer = question ? (
-    <View style={styles.composer}>
+    <View style={styles.composer} testID="you-composer">
       <View style={styles.grow}>
         <TextField
           label={label(question.key)}
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     justifyContent: 'center',
   },
-  composer: { gap: space.xs },
+  composer: { flex: 1, gap: space.xs },
   grow: { flexGrow: 1 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.sm },
   doneRow: {

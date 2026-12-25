@@ -271,6 +271,11 @@ describe('languages (V3 p. 4)', () => {
 
 // --- p. 5 you ------------------------------------------------------------------------------------
 describe('you (V3 p. 5)', () => {
+  test('the answer composer takes the available footer width', async () => {
+    mocked.onboarding.mockResolvedValue(withTarget());
+    await show(<YouScreen />);
+    expect(await screen.findByTestId('you-composer')).toHaveStyle({ flex: 1 });
+  });
   async function say(text: string) {
     await fireEvent.changeText(screen.getByTestId('you-input'), text);
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));

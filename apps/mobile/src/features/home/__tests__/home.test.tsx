@@ -363,3 +363,10 @@ test.each([2, 5, 8])('all %i partners get equal cards and a server limit', async
   );
   expect(screen.queryByTestId('home-format-partner')).toBeNull();
 });
+
+test('the first search has only one entry point for the chosen partner format', async () => {
+  mocked.matching.mockResolvedValue(matching([{ chosen: true }]));
+  await show();
+  expect(await screen.findByTestId('home-hero-meet')).toBeOnTheScreen();
+  expect(screen.queryByTestId('home-format-partner')).toBeNull();
+});

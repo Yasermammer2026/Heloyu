@@ -293,7 +293,7 @@ describe('an introduction', () => {
     );
     await show(<IntroductionScreen />);
     expect(await screen.findByTestId('exchange-terms')).toHaveTextContent(
-      /help with .*English.*practise .*عربي/,
+      /help with .*English.*practise .*Arabic/,
     );
     expect(screen.queryByTestId('keep-waiting')).toBeNull();
   });
@@ -303,7 +303,7 @@ describe('an introduction', () => {
     );
     await show(<IntroductionScreen />);
     expect(await screen.findByTestId('introduction-heading')).toHaveTextContent(
-      'A circle for \u2068عربي\u2069',
+      'A circle for \u2068Arabic\u2069',
     );
     expect(screen.getByTestId('introduction-said-yes')).toHaveTextContent('1 of 3 said yes');
     expect(screen.queryByText('Maya')).toBeNull();
