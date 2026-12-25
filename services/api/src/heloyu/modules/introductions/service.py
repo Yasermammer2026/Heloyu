@@ -40,6 +40,7 @@ from heloyu.modules.introductions.schemas import (
     RoomSummaryOut,
     Suggestion,
 )
+from heloyu.modules.languages.models import Language
 from heloyu.modules.matching import cache, search
 from heloyu.modules.matching import service as matching
 from heloyu.modules.matching.engine.explain import shared_facts
@@ -426,6 +427,7 @@ async def respond(
     introduction_id: uuid.UUID,
     accept: bool,
     now: datetime | None = None,
+    keep_waiting: bool = False,
 ) -> Introduction:
     """Say hello (accept) or Not now (decline). Idempotent per person; the other side's answer is never
     revealed, and a decline never says who or why."""
@@ -440,6 +442,11 @@ async def respond(
         return introduction  # the same answer again: nothing changes
     if introduction.state != "offered" or me.response != "pending":
         raise conflict("introduction_closed", "This introduction has already ended.")
+    if keep_waiting:
+        preference = await session.get(Preferences, user_id, with_for_update=True)
+        if accept or introduction.circle_kind != "same_language" or preference is None:
+            raise conflict("backup_required", "Only available for a same-language circle.")
+        preference.exchange_only = True
     me.response, me.responded_at = wanted, now
     if not accept:
         await _close(session, introduction, "declined", now, by=user_id, settings=settings)
@@ -892,10 +899,17 @@ async def matching_out(
         ):
             nobody_fits = True
             suggestions = _suggestions(format, chosen, preferences.scope if preferences else "world")
+        backup = False
+        if format == "circle" and request is not None:
+            from heloyu.modules.introductions.circles import backup_candidates
+
+            backup = bool(await backup_candidates(session, [user_id], settings, now))
         formats.append(
             FormatStateOut(
                 format=format,
                 chosen=format in chosen,
+                exchange_only=bool(format == "circle" and preferences and preferences.exchange_only),
+                backup_available=backup,
                 state=current,
                 paused_reason=request.paused_reason if request is not None and current == "paused" else None,
                 waiting_since=request.waiting_since if request is not None and current != "matched" else None,
@@ -1018,7 +1032,34 @@ async def introduction_out(
             .select_from(RoomMember)
             .where(RoomMember.room_id == introduction.room_id, RoomMember.left_at.is_(None))
         )
+    codes: list[str] = []
+    immediate = False
+    if introduction.circle_kind and facts:
+        target = await session.scalar(
+            select(UserLanguage.language_id).where(UserLanguage.is_active, UserLanguage.user_id == user_id)
+        )
+        codes = list(
+            await session.scalars(
+                select(Language.code)
+                .where(Language.id.in_([introduction.language_id, introduction.second_language_id]))
+                .order_by(Language.id != target)
+            )
+        )
+        if introduction.circle_kind == "same_language":
+            immediate = not await session.scalar(
+                select(Language.id)
+                .join(UserLanguage, UserLanguage.language_id == Language.id)
+                .where(
+                    UserLanguage.user_id == user_id,
+                    UserLanguage.role == "spoken",
+                    Language.id != target,
+                    Language.matching_status == "open",
+                )
+            )
     return IntroductionOut(
+        circle_kind=introduction.circle_kind,
+        circle_languages=codes,
+        immediate_backup=immediate,
         id=introduction.id,
         format=introduction.format,
         state=introduction.state,
@@ -1073,7 +1114,7 @@ async def _facts(
     else:
         return []
     if introduction.format == "circle":
-        return [FactOut(kind="same_language", value=None)]
+        return [FactOut(kind="exchange" if introduction.second_language_id else "same_language", value=None)]
     if len(people) != 1:  # the other person is no longer someone the viewer may see
         return []
     other = people[0].user_id  # `people` holds only active accounts the viewer may see

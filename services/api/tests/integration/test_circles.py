@@ -38,6 +38,12 @@ pytestmark = [
 Person = dict[str, Any]
 
 
+@pytest.fixture(autouse=True)
+def backup_window(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise existing same-language flows with an immediate configured backup."""
+    monkeypatch.setattr(test_settings, "circle_backup_days", 0)
+
+
 @pytest.fixture
 async def redis(test_settings: Settings) -> AsyncIterator[Redis]:
     client = Redis.from_url(str(test_settings.redis_url))
@@ -627,3 +633,97 @@ async def test_edit_during_circle_offer(
     )
     assert updated.status_code == 200
     assert (await say(api, people[2], iid)).json()["room_id"]
+
+
+async def test_exchange_opens_with_two_languages_and_no_names_before_acceptance(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people = await learners(api, 2)
+    other = await matchable(api, learns="en", speaks=("ar",), level="c2")
+    assert (await api.post("/v1/me/matching/circle/start", headers=bearer(other))).status_code == 200
+    people.append(other)
+    await only_these_wait(sessions, *people)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    iid = await circle_of(engine, other)
+    assert iid
+    for person in people:
+        offer = (await api.get(f"/v1/introductions/{iid}", headers=bearer(person))).json()
+        assert offer["circle_kind"] == "exchange"
+        assert set(offer["circle_languages"]) == {"ar", "en"}
+        assert offer["people"] == []
+        assert "score" not in offer
+        result = await say(api, person, iid)
+        assert result.status_code == 200
+    room_id = result.json()["room_id"]
+    room = (await api.get(f"/v1/rooms/{room_id}", headers=bearer(other))).json()
+    assert room["circle_kind"] == "exchange"
+    assert {room["language"]["code"], room["second_language"]["code"]} == {"ar", "en"}
+    assert set(room["opening_translations"]) == {"en", "ar"}
+    assert room["context"]["circle_kind"] == "exchange"
+    assert room["context"]["second_language_code"] == room["second_language"]["code"]
+    assert "helper" not in str(room)
+    assert (await api.post(f"/v1/rooms/{room_id}/leave", headers=bearer(other))).status_code == 204
+    after = (await api.get(f"/v1/rooms/{room_id}", headers=bearer(people[0]))).json()
+    assert after["missing_language"] == "ar"
+    assert str(uid(other)) not in str(after)
+    same = (await learners(api, 1))[0]
+    replacement = await matchable(api, learns="en", speaks=("ar",))
+    assert (await api.post("/v1/me/matching/circle/start", headers=bearer(replacement))).status_code == 200
+    await only_these_wait(sessions, same, replacement)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    assert await circle_of(engine, same) is None
+    seat = await circle_of(engine, replacement)
+    assert seat
+    assert (await say(api, replacement, seat)).json()["room_id"] == room_id
+    assert "score" not in str(room)
+
+
+async def test_backup_wait_and_preference_preserve_queue_position(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people = await learners(api, 3)
+    await only_these_wait(sessions, *people)
+    test_settings.circle_backup_days = 7
+    now = utcnow()
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=6)) == 0
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=7)) == 1
+    me = people[0]
+    iid = await circle_of(engine, me)
+    assert iid
+    before = await state(api, me, "circle")
+    response = await api.post(f"/v1/introductions/{iid}/keep-waiting", headers=bearer(me))
+    assert response.status_code == 200
+    after = await state(api, me, "circle")
+    assert after["exchange_only"] is True
+    assert after["waiting_since"] == before["waiting_since"]
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=10)) == 0
+    assert (await api.post("/v1/me/matching/circle/allow-backup", headers=bearer(me))).status_code == 200
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=10)) == 1
+
+
+async def test_immediate_backup_for_waitlisted_spoken_language(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    test_settings.circle_backup_days = 7
+    people = [await matchable(api, speaks=("es",)) for _ in range(3)]
+    for person in people:
+        assert (await api.post("/v1/me/matching/circle/start", headers=bearer(person))).status_code == 200
+    await only_these_wait(sessions, *people)
+    assert await circles.run(sessions, redis, test_settings) == 1
+    iid = await circle_of(engine, people[0])
+    offer = (await api.get(f"/v1/introductions/{iid}", headers=bearer(people[0]))).json()
+    assert offer["immediate_backup"]
+    assert offer["circle_kind"] == "same_language"
+    assert offer["people"] == []

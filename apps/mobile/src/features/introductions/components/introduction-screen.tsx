@@ -11,6 +11,7 @@ import { useAppLanguage } from '@/features/auth/use-language';
 import { useOnboarding } from '@/features/onboarding';
 import { PublishedProfile, PersonLines, useMyProfile } from '@/features/profile';
 import { PersonSheet } from '@/features/safety';
+import { languageLabel } from '@/lib/language-label';
 import { api } from '@/lib/api';
 import {
   Button,
@@ -149,7 +150,17 @@ function IntroductionBody({ introduction, onBack }: { introduction: Introduction
         )
       }>
       {circle ? (
-        <CircleIntro introduction={introduction} waiting={waiting} />
+        <>
+          <CircleIntro introduction={introduction} waiting={waiting} />
+          {!waiting && introduction.circle_kind === 'same_language' ? (
+            <Button
+              testID="keep-waiting"
+              label={t('people.introduction.keep')}
+              disabled={answer.isPending}
+              onPress={() => answer.mutate('keep')}
+            />
+          ) : null}
+        </>
       ) : them ? (
         <PartnerIntro introduction={introduction} them={them} myName={myName} />
       ) : (
@@ -247,6 +258,8 @@ function CircleIntro({ introduction, waiting }: { introduction: Introduction; wa
   const { t } = useTranslation();
   const onboarding = useOnboarding();
   const target = onboarding.data?.languages.targets.find((entry) => entry.active)?.language.native_name ?? '';
+  const give = introduction.circle_languages?.[1] ?? '';
+  const language = onboarding.data?.languages.spoken.find((item) => item.code === give);
   const seat = introduction.seat;
   const filled = seat ? (introduction.circle_members ?? 0) : (introduction.said_yes ?? 0);
   const capacity = seat ? 5 : introduction.size;
@@ -269,6 +282,20 @@ function CircleIntro({ introduction, waiting }: { introduction: Introduction; wa
       <Text tone="muted">
         {seat ? t('people.introduction.seatBody', { count: filled }) : t('people.introduction.forming')}
       </Text>
+      {introduction.circle_kind === 'exchange' ? (
+        <Text testID="exchange-terms">
+          {t('people.introduction.exchange', {
+            give: isolated(languageLabel(language ?? { code: give, name: give }, t)),
+            get: isolated(target),
+          })}
+        </Text>
+      ) : null}
+      {introduction.circle_kind === 'same_language' ? (
+        <Text testID="backup-terms">
+          {introduction.immediate_backup ? t('people.introduction.immediate') + ' ' : ''}
+          {t('people.introduction.backup')}
+        </Text>
+      ) : null}
       {!seat ? (
         <Text variant="bodyStrong" accessibilityLiveRegion="polite" testID="introduction-said-yes">
           {t('people.introduction.saidYes', { count: introduction.said_yes ?? 0, total: introduction.size })}

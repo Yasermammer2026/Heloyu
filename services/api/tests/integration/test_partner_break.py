@@ -179,6 +179,7 @@ async def test_a_break_starts_repeats_and_ends_and_only_its_owner_ends_it(
 
 
 async def test_only_members_may_take_a_break_and_a_circle_has_none(
+    monkeypatch: pytest.MonkeyPatch,
     api: AsyncClient,
     engine: AsyncEngine,
     sessions: async_sessionmaker[AsyncSession],
@@ -206,6 +207,7 @@ async def test_only_members_may_take_a_break_and_a_circle_has_none(
     assert (await api.post(f"/v1/rooms/{room_id}/leave", headers=bearer(sara))).status_code == 204
     assert (await take_break(api, sara, room_id)).status_code == 404  # a former member
 
+    monkeypatch.setattr(test_settings, "circle_backup_days", 0)
     people, circle_id = await circle_room(api, engine, sessions, redis, test_settings)
     refused = await take_break(api, people[0], circle_id)
     assert refused.status_code == 409
@@ -908,7 +910,16 @@ async def test_no_response_tells_a_partner_about_the_others_other_partners(
     for secret in (str(uid(lina)), str(with_lina)):
         assert secret not in seen_by_sara
     # Omar's room view says nothing about how many partners Sara has.
-    assert set((await read_room(api, omar, with_omar)).keys()) == {
+    partner_room = await read_room(api, omar, with_omar)
+    assert partner_room["circle_kind"] is None
+    assert partner_room["missing_language"] is None
+    assert partner_room["second_language"] is None
+    assert partner_room["opening_translations"] == {}
+    assert set(partner_room.keys()) == {
+        "circle_kind",
+        "missing_language",
+        "second_language",
+        "opening_translations",
         "id",
         "kind",
         "language",

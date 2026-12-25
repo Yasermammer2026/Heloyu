@@ -137,10 +137,10 @@ def test_a_related_dialect_helps_less_than_the_exact_language() -> None:
     )
 
 
-def test_circles_share_a_target_language_instead() -> None:
+def test_circles_allow_reciprocal_targets_or_identical_targets() -> None:
     other_learner = person(7)
     assert why_not(A, other_learner, "circle") is None
-    assert why_not(A, B, "circle") == "language"
+    assert why_not(A, B, "circle") is None
     dialect_learner = person(8, target=ARZ)
     assert why_not(A, dialect_learner, "circle") == "language"  # never mixed into an Arabic circle
     assert why_not(dialect_learner, person(12, target=ARZ), "circle") is None

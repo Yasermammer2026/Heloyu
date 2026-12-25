@@ -243,6 +243,7 @@ async def test_a_circle_of_test_people_always_includes_their_account(
     assert await service.answer_for_test_people(sessions, redis, test_settings) == 2
     offered = (await state(api, owner, "circle"))["introduction"]
     accepted = await api.post(f"/v1/introductions/{offered['id']}/accept", headers=bearer(owner))
+    assert accepted.json()["circle_kind"] == "exchange"
     room_id = accepted.json()["room_id"]
     assert room_id is not None  # the circle opened with the owner and two test people
     async with AsyncSession(engine) as db:

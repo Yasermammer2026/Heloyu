@@ -23,6 +23,7 @@ jest.mock('@/lib/api', () => ({
     interests: jest.fn(),
     introduction: jest.fn(),
     acceptIntroduction: jest.fn(),
+    keepWaiting: jest.fn(),
     declineIntroduction: jest.fn(),
     withdrawIntroduction: jest.fn(),
     introductionPhoto: jest.fn(),
@@ -273,6 +274,28 @@ describe('an introduction', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/room/room-1');
   });
 
+  test('backup explains fluency and lets the owner wait for exchange', async () => {
+    mocked.introduction.mockResolvedValue(
+      introduction({ format: 'circle', circle_kind: 'same_language', people: [], immediate_backup: true }),
+    );
+    mocked.keepWaiting.mockResolvedValue(introduction({ state: 'declined', my_response: 'declined' }));
+    await show(<IntroductionScreen />);
+    expect(await screen.findByTestId('backup-terms')).toHaveTextContent(
+      /open for exchange yet.*nobody fluent/,
+    );
+    await fireEvent.press(screen.getByTestId('keep-waiting'));
+    expect(await screen.findByTestId('introduction-declined')).toBeOnTheScreen();
+  });
+  test('exchange shows the two sides privately', async () => {
+    mocked.introduction.mockResolvedValue(
+      introduction({ format: 'circle', circle_kind: 'exchange', circle_languages: ['ar', 'en'], people: [] }),
+    );
+    await show(<IntroductionScreen />);
+    expect(await screen.findByTestId('exchange-terms')).toHaveTextContent(
+      /help with .*English.*practise .*عربي/,
+    );
+    expect(screen.queryByTestId('keep-waiting')).toBeNull();
+  });
   test('a forming circle: no names yet, only how many said yes', async () => {
     mocked.introduction.mockResolvedValue(
       introduction({ format: 'circle', people: [], said_yes: 1, size: 3 }),

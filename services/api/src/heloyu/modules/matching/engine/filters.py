@@ -97,8 +97,12 @@ def why_not(a: Person, b: Person, format: str = "partner") -> str | None:
     if format == "partner":
         if not (helps(b, a) and helps(a, b)):  # each can help the other (MAT-02, MAT-15)
             return "language"
-    elif a.target.id != b.target.id:  # a circle shares its exact target language, dialects included
-        return "language"
+    elif a.target.id != b.target.id:
+        if any(
+            not any(lang.id == learner.target.id for lang in speaker.spoken)
+            for learner, speaker in ((a, b), (b, a))
+        ):
+            return "language"
     elif not levels_fit(a, b):
         return "level"
     if format not in a.formats or format not in b.formats:

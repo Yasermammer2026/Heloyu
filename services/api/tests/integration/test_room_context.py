@@ -38,6 +38,12 @@ from tests.integration.test_introductions import offer, only_these_wait, prefere
 from tests.integration.test_matching import matchable, uid
 from tests.support.accounts import bearer
 
+
+@pytest.fixture(autouse=True)
+def immediate_circles(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(test_settings, "circle_backup_days", 0)
+
+
 pytestmark = [
     pytest.mark.usefixtures("retire_new_people"),
     pytest.mark.integration,
@@ -45,7 +51,16 @@ pytestmark = [
 ]
 
 Person = dict[str, Any]
-CONTEXT_KEYS = {"room_id", "kind", "language_code", "members", "shared_interests", "facts"}
+CONTEXT_KEYS = {
+    "room_id",
+    "kind",
+    "language_code",
+    "second_language_code",
+    "circle_kind",
+    "members",
+    "shared_interests",
+    "facts",
+}
 MARKER = "zzmarkerprivate"
 
 

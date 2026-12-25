@@ -18,7 +18,27 @@ class Room(Base):
     """
 
     __tablename__ = "rooms"
+    circle_kind: Mapped[str | None] = mapped_column(
+        String(16),
+        default=lambda ctx: "same_language" if ctx.get_current_parameters()["kind"] == "circle" else None,
+    )
+    second_language_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("languages.id", ondelete="RESTRICT")
+    )
     __table_args__ = (
+        CheckConstraint(
+            "(kind='partner' AND "
+            "circle_kind IS NULL AND "
+            "second_language_id IS NULL) OR "
+            "(kind='circle' AND "
+            "circle_kind IS NOT NULL AND "
+            "((circle_kind='same_language' AND "
+            "second_language_id IS NULL) OR "
+            "(circle_kind='exchange' AND "
+            "second_language_id IS NOT NULL AND "
+            "second_language_id<>language_id)))",
+            name="circle_languages",
+        ),
         CheckConstraint("kind IN ('partner', 'circle')", name="kind_known"),
         CheckConstraint("capacity BETWEEN 2 AND 5", name="capacity_range"),
     )

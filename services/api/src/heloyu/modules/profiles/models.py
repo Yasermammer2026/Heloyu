@@ -119,6 +119,7 @@ class Preferences(Base):
     """How someone wants to practise (V3 p. 6, ACC-05, ACC-06)."""
 
     __tablename__ = "preferences"
+    exchange_only: Mapped[bool] = mapped_column(server_default="false")
     __table_args__ = (
         CheckConstraint(f"modes <@ {_array(MODES)} AND cardinality(modes) >= 1", name="modes_known"),
         CheckConstraint(f"formats <@ {_array(FORMATS)} AND cardinality(formats) >= 1", name="formats_known"),

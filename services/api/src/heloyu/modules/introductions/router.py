@@ -65,6 +65,19 @@ async def read_matching(
     return out
 
 
+@router.post("/v1/me/matching/circle/allow-backup", dependencies=[Writes])
+async def allow_backup(
+    principal: ActiveAccount, session: Session, redis: RedisClient, settings: AppSettings
+) -> MatchingOut:
+    from heloyu.modules.profiles.models import Preferences
+
+    pref = await session.get(Preferences, principal.user.id, with_for_update=True)
+    if pref:
+        pref.exchange_only = False
+    await session.commit()
+    return await introductions.matching_out(session, redis, settings, principal.user.id)
+
+
 @router.post("/v1/me/matching/{format}/{action}", dependencies=[Writes])
 async def change_matching(
     format: FormatName,
@@ -111,15 +124,29 @@ async def _respond(
     session: AsyncSession,
     redis: Redis,
     settings: Settings,
+    keep_waiting: bool = False,
 ) -> IntroductionOut:
     try:
-        await introductions.respond(session, redis, settings, principal.user.id, introduction_id, accept)
+        await introductions.respond(
+            session, redis, settings, principal.user.id, introduction_id, accept, keep_waiting=keep_waiting
+        )
     except AppError as error:
         if error.code == "introduction_expired":
             await session.commit()  # the expiry stands even though the answer came too late
         raise
     await session.commit()
     return await introductions.introduction_out(session, settings, principal.user.id, introduction_id)
+
+
+@router.post("/v1/introductions/{introduction_id}/keep-waiting", dependencies=[Writes])
+async def keep_waiting(
+    introduction_id: uuid.UUID,
+    principal: ActiveAccount,
+    session: Session,
+    redis: RedisClient,
+    settings: AppSettings,
+) -> IntroductionOut:
+    return await _respond(introduction_id, False, principal, session, redis, settings, True)
 
 
 @router.post("/v1/introductions/{introduction_id}/accept", dependencies=[Writes])

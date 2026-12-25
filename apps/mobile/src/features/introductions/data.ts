@@ -43,8 +43,8 @@ export function useMatching(enabled = true) {
 export function useChangeMatching() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ format, action }: { format: MatchFormat; action: MatchingAction }) =>
-      api.changeMatching(format, action),
+    mutationFn: ({ format, action }: { format: MatchFormat; action: MatchingAction | 'allow' }) =>
+      action === 'allow' ? api.allowBackup() : api.changeMatching(format, action),
     onSuccess: (matching) => client.setQueryData<Matching>(MATCHING_KEY, matching),
   });
 }
@@ -89,17 +89,19 @@ export function useIntroduction(id: string) {
   });
 }
 
-export type Answer = 'accept' | 'decline' | 'withdraw';
+export type Answer = 'keep' | 'accept' | 'decline' | 'withdraw';
 
 export function useAnswer(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (answer: Answer) =>
-      answer === 'accept'
-        ? api.acceptIntroduction(id)
-        : answer === 'decline'
-          ? api.declineIntroduction(id)
-          : api.withdrawIntroduction(id),
+      answer === 'keep'
+        ? api.keepWaiting(id)
+        : answer === 'accept'
+          ? api.acceptIntroduction(id)
+          : answer === 'decline'
+            ? api.declineIntroduction(id)
+            : api.withdrawIntroduction(id),
     onSuccess: (introduction) => {
       client.setQueryData<Introduction>(introductionKey(id), introduction);
       void client.invalidateQueries({ queryKey: MATCHING_KEY });

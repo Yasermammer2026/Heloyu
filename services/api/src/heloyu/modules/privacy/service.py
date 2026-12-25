@@ -134,7 +134,17 @@ async def collect(session: AsyncSession, user: User, email: str | None) -> dict[
         if not owned.export:
             continue
         table = owned.table
-        rows = (await session.execute(select(table).where(owned.column == user.id))).mappings().all()
+        query = select(table).where(owned.column == user.id)
+        if table.name in ("room_members", "introduction_participants"):
+            from heloyu.modules.introductions.models import Introduction
+            from heloyu.modules.rooms.models import Room
+
+            parent = Room if table.name == "room_members" else Introduction
+            key = table.c.room_id if parent is Room else table.c.introduction_id
+            query = query.join(parent, parent.id == key).add_columns(
+                parent.circle_kind, parent.language_id, parent.second_language_id
+            )
+        rows = (await session.execute(query)).mappings().all()
         data[table.name] = [
             {
                 key: _plain(value)

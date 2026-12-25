@@ -66,3 +66,15 @@ def test_people_with_nobody_eligible_are_reported_by_cause(capsys: pytest.Captur
     assert simulate._never(lonely)  # three people rarely include a complementary pair
     simulate.main(["--sizes", "3", "--seed", "11"])
     assert "nobody eligible at all" in capsys.readouterr().out
+
+
+def test_circle_trial_counts_people_once_and_reports_wait() -> None:
+    from heloyu.modules.matching.simulate import circle_trial
+
+    for exchange in (True, False):
+        total, mean, backup, waited = circle_trial(50, 42, exchange)
+        assert 0 < total <= 50
+        assert total % 3 == 0
+        assert mean >= 0
+        assert 0 <= waited <= total
+        assert 0 <= backup <= total if exchange else backup == 0

@@ -33,6 +33,12 @@ from tests.integration.test_matching import matchable, uid
 from tests.integration.test_photos import jpeg, upload
 from tests.support.accounts import bearer
 
+
+@pytest.fixture(autouse=True)
+def immediate_circles(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(test_settings, "circle_backup_days", 0)
+
+
 pytestmark = [
     pytest.mark.usefixtures("retire_new_people"),
     pytest.mark.integration,

@@ -262,3 +262,48 @@ def main(argv: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def circle_trial(size: int, seed: int, exchange_first: bool, days: int = 21) -> tuple[int, float, int, int]:
+    """Daily openings only. All offers are accepted, with no churn or later seat fills."""
+    from heloyu.modules.matching.engine.circles import form
+
+    people = population(size, seed)
+    arrivals = {item.person.id: item.arrived for item in people}
+    waiting: dict[uuid.UUID, Person] = {}
+    waits = []
+    backups = 0
+    for day in range(days):
+        now = START + timedelta(days=day)
+        for item in people:
+            if item.arrived == day:
+                waiting[item.person.id] = replace(
+                    item.person,
+                    formats=frozenset({"circle"}),
+                    free_formats=frozenset({"circle"}),
+                    waiting_since=now,
+                )
+        for exchange in [True, False] if exchange_first else [False]:
+            available = {
+                key: p
+                for key, p in waiting.items()
+                if exchange
+                or not exchange_first
+                or day - arrivals[key] >= 7
+                or not any(lang.id in (EN.id, AR.id) for lang in p.spoken)
+            }
+            for key in list(available):
+                if key not in available:
+                    continue
+                anchor = available[key]
+                if exchange and not any(p.target.id != anchor.target.id for p in available.values()):
+                    break
+                candidates = rank(anchor, list(available.values()), "circle", now)
+                group = form(anchor, [available[c.id] for c in candidates], exchange=exchange)
+                if group:
+                    for member in group:
+                        waiting.pop(member.id)
+                        available.pop(member.id)
+                        waits.append(day - arrivals[member.id])
+                        backups += int(exchange_first and not exchange)
+    return len(waits), round(sum(waits) / max(1, len(waits)), 2), backups, sum(w >= 7 for w in waits)

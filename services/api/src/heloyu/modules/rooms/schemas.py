@@ -51,6 +51,8 @@ class RoomContextOut(BaseModel):
 
     room_id: uuid.UUID
     kind: RoomKind
+    circle_kind: str | None
+    second_language_code: str | None
     language_code: str = Field(description="The room's language (a partner room: one of the two).")
     members: list[ContextMemberOut] = Field(
         description="Current members the viewer may see, viewer included."
@@ -63,6 +65,10 @@ class RoomContextOut(BaseModel):
 
 
 class RoomOut(BaseModel):
+    circle_kind: str | None
+    second_language: LanguageOut | None
+    opening_translations: dict[str, str]
+    missing_language: str | None
     id: uuid.UUID
     kind: RoomKind
     language: LanguageOut = Field(

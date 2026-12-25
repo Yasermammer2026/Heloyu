@@ -842,3 +842,7 @@ For MAT-10 after CIR-11, test configurable active and total limits, no-partner p
 a bounded sweep past the first 200, no occupancy leaks, race protection and preservation of
 existing partnerships. Cover bilingual compact cards, plural labels and new requests in Jest
 and Maestro and compare uneven supply at limits one and five in the simulator.
+
+## CIR-11 on 25 December
+
+Exchange and day-six regressions reproduced first. Added exchange-first grouping, rechecks, member-only bilingual room context, same-language eligibility and persistent backup choice. The guarded isolated database completed 0019 down and up. The two partner-break fixtures passed individually after updating the backup window and checking the new privacy fields. make test-changed passed. The first check passed backend, mobile and live contract tests but found a missing Maestro flow mapping. See the report for the seed 42 simulation.

@@ -180,7 +180,9 @@ async def add(session: AsyncSession, redis: Redis, owner: User) -> list[str]:
             )
         )
         learns, speaks = (
-            (spoken, target.language_id) if spec.side == "partner" else (target.language_id, spoken)
+            (spoken, target.language_id)
+            if spec.side == "partner" or spec.name in ("طارق", "Rana")
+            else (target.language_id, spoken)
         )
         session.add_all(
             [

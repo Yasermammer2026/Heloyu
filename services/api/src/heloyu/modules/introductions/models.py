@@ -50,7 +50,27 @@ class Introduction(Base):
     first is never shown; a decline never says who or why."""
 
     __tablename__ = "introductions"
+    circle_kind: Mapped[str | None] = mapped_column(
+        String(16),
+        default=lambda ctx: "same_language" if ctx.get_current_parameters()["format"] == "circle" else None,
+    )
+    second_language_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("languages.id", ondelete="RESTRICT")
+    )
     __table_args__ = (
+        CheckConstraint(
+            "(format='partner' AND "
+            "circle_kind IS NULL AND "
+            "second_language_id IS NULL) OR "
+            "(format='circle' AND "
+            "circle_kind IS NOT NULL AND "
+            "((circle_kind='same_language' AND "
+            "second_language_id IS NULL) OR "
+            "(circle_kind='exchange' AND "
+            "second_language_id IS NOT NULL AND "
+            "second_language_id<>language_id)))",
+            name="circle_languages",
+        ),
         CheckConstraint("format IN ('partner', 'circle')", name="format_known"),
         CheckConstraint(
             "state IN ('offered', 'accepted', 'declined', 'expired', 'cancelled')", name="state_known"

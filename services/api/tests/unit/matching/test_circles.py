@@ -91,3 +91,41 @@ def test_test_people_share_a_circle_only_with_the_account_they_were_made_for() -
     )
     unowned = dataclasses.replace(c, fictional=True, test_for=None)
     assert why_not(unowned, dataclasses.replace(first, test_for=None), "circle") == "fictional"
+
+
+def test_exchange_needs_exact_advanced_help_and_two_sides_but_levels_only_within_side() -> None:
+    from tests.unit.matching.test_engine import AR, FR, arabic_speaker
+
+    a, b = learners("a1", "b1")
+    other = arabic_speaker(3, target_level="c2")
+    assert why_not_together([a, b, other]) is None
+    assert why_not_together([a, b, other, person(4), arabic_speaker(5, target_level="c1")]) is None
+    assert why_not_together([a, dataclasses.replace(b, target_level="b2"), other]) == "level"
+    assert why_not_together([a, b, dataclasses.replace(other, spoken=frozenset({ARZ}))]) == "language"
+    weak = dataclasses.replace(AR, spoken_level="b2")
+    assert why_not_together([a, b, dataclasses.replace(other, spoken=frozenset({weak}))]) == "help"
+    assert why_not_together([a, b, dataclasses.replace(other, excluded=frozenset({a.id}))]) == "excluded"
+    assert why_not_together([a, b, dataclasses.replace(other, comfortable_with="women")]) == "comfort"
+    assert why_not_together([a, dataclasses.replace(b, spoken=frozenset({FR})), other]) == "language"
+    assert (
+        why_not_together(
+            [a, dataclasses.replace(b, spoken=frozenset({dataclasses.replace(EN, spoken_level="a1")})), other]
+        )
+        is None
+    )
+
+
+def test_exchange_beats_backup_and_balances_five_in_rank_order() -> None:
+    from itertools import permutations
+
+    from heloyu.modules.matching.engine.rank import rank
+    from tests.unit.matching.test_engine import NOW, arabic_speaker
+
+    a, b, c, d = learners("a2", "a2", "a2", "a2")
+    e, f = arabic_speaker(5), arabic_speaker(6)
+    for pool in permutations([b, c, d, e, f]):
+        by_id = {p.id: p for p in pool}
+        group = form(a, [by_id[item.id] for item in rank(a, list(pool), "circle", NOW)], size=5)
+        assert group is not None
+        assert {p.id for p in group} == {a.id, b.id, c.id, e.id, f.id}
+    assert form(a, [b, c, e]) == [a, b, e]

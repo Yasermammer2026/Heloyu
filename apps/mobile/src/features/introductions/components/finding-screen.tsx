@@ -84,6 +84,7 @@ export function FindingScreen() {
   else if (needsLanguage) status = t('onboarding.languages.tryCircle');
   else if (offline) status = t('people.finding.offline');
   else if (paused) status = t('people.finding.paused');
+  else if (looking && format === 'circle') status = t('people.finding.exchange');
   else if (looking && state.nobody_fits) status = t('people.finding.nobody');
   else if (looking) status = t('people.finding.looking');
 
@@ -160,6 +161,16 @@ export function FindingScreen() {
       <Text tone="muted" align="center" accessibilityLiveRegion="polite" testID="finding-status">
         {status}
       </Text>
+      {format === 'circle' && looking && state.backup_available ? (
+        <Text align="center">{t('people.finding.backup')}</Text>
+      ) : null}
+      {format === 'circle' && state?.exchange_only ? (
+        <Button
+          testID="allow-backup"
+          label={t('people.finding.allow')}
+          onPress={() => change.mutate({ format, action: 'allow' })}
+        />
+      ) : null}
       {failed ? (
         <Text tone="danger" align="center" accessibilityRole="alert" testID="finding-error">
           {t('people.failed')}

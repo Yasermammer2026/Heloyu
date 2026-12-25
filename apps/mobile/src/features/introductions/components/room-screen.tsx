@@ -192,9 +192,38 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
         ))}
       </View>
 
+      {room.second_language ? (
+        <Text variant="headline">
+          {isolated(languageLabel(room.language, t))} · {isolated(languageLabel(room.second_language, t))}
+        </Text>
+      ) : null}
+      {room.missing_language ? (
+        <Text>
+          {t('people.room.missing', {
+            language: isolated(
+              languageLabel({ code: room.missing_language, name: room.missing_language }, t),
+            ),
+          })}
+        </Text>
+      ) : null}
       <View style={styles.question} testID="room-opening-question">
         <Text variant="overline">{t('people.room.openingTitle')}</Text>
-        <Text variant="headline">{room.opening_question.text}</Text>
+        {room.second_language ? (
+          Object.entries(room.opening_translations ?? {}).map(([code, text]) => (
+            <Text
+              key={code}
+              testID={'opening-' + code}
+              variant="headline"
+              style={{
+                writingDirection: code === 'ar' ? 'rtl' : 'ltr',
+                textAlign: code === 'ar' ? 'right' : 'left',
+              }}>
+              {text}
+            </Text>
+          ))
+        ) : (
+          <Text variant="headline">{room.opening_question.text}</Text>
+        )}
       </View>
 
       <Text tone="muted" align="center" style={styles.next} testID="room-next">

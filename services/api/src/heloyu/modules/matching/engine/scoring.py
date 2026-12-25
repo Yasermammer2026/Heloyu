@@ -42,9 +42,9 @@ def _ordered(order: tuple[str, ...], a: str | None, b: str | None) -> float | No
 
 
 def language(a: Person, b: Person, format: str) -> float:
-    if format == "partner":
+    if format == "partner" or a.target.id != b.target.id:
         return (helps(b, a) + helps(a, b)) / 2
-    return 1.0  # a circle only forms around one exact target language (filters)
+    return 1.0
 
 
 def _wishes(person: Person, other: Person) -> float | None:

@@ -74,7 +74,14 @@ const SIGNED_IN = [
  * test enforces it); a folder missing at run time suggests every flow, so nothing goes untested.
  */
 /** The Phase 4 people flows: introductions, circles and rooms, driven by the test worker's matching pass. */
-const PEOPLE = ['people', 'people-not-now', 'people-circle', 'people-break', 'people-break-arabic'];
+const PEOPLE = [
+  'people',
+  'people-not-now',
+  'people-circle',
+  'people-circle-backup',
+  'people-break',
+  'people-break-arabic',
+];
 
 const NOTICES = ['ai-notice', 'ai-notice-arabic'];
 const PAGES = ['profile-page', 'profile-page-arabic'];

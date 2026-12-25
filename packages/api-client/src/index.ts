@@ -335,6 +335,8 @@ export const formatStateSchema = z.object({
   /** Every current room in this format: partners not on a break first, then the ones on a break. */
   rooms: z.array(roomSummarySchema).default([]),
   /** You may ask to meet someone new in this format now. */
+  exchange_only: z.boolean().optional(),
+  backup_available: z.boolean().optional(),
   room_for_another: z.boolean().default(true),
   /** A partner: as many partners as Heloyu allows, breaks included. Say so calmly; offer no search. */
   at_cap: z.boolean().default(false),
@@ -391,6 +393,9 @@ export const introductionSchema = z.object({
   size: z.number().int(),
   /** An invitation to a free seat in a circle that is already open. */
   seat: z.boolean(),
+  circle_kind: z.enum(['exchange', 'same_language']).nullable().optional(),
+  circle_languages: z.array(z.string()).optional(),
+  immediate_backup: z.boolean().optional(),
   circle_members: z.number().int().nullable(),
 });
 export type Introduction = z.infer<typeof introductionSchema>;
@@ -417,6 +422,8 @@ export type RoomMember = z.infer<typeof roomMemberSchema>;
 export const roomContextSchema = z.object({
   room_id: z.string(),
   kind: matchFormatSchema,
+  circle_kind: z.string().nullable().optional(),
+  second_language_code: z.string().nullable().optional(),
   language_code: z.string(),
   members: z.array(
     z.object({
@@ -435,6 +442,10 @@ export const roomSchema = z.object({
   member_count: z.number().int(),
   capacity: z.number().int(),
   members: z.array(roomMemberSchema),
+  circle_kind: z.string().nullable().optional(),
+  second_language: catalogueLanguageSchema.nullable().optional(),
+  opening_translations: z.record(z.string(), z.string()).optional(),
+  missing_language: z.string().nullable().optional(),
   opening_question: openingQuestionSchema,
   muted: z.boolean(),
   /** A partner room: you are taking a break from it. */
@@ -760,6 +771,18 @@ export const endpoints = {
     path: '/v1/introductions/{introduction_id}/accept',
     status: 200,
     response: introductionSchema,
+  },
+  keepWaiting: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/keep-waiting',
+    status: 200,
+    response: introductionSchema,
+  },
+  allowBackup: {
+    method: 'post',
+    path: '/v1/me/matching/circle/allow-backup',
+    status: 200,
+    response: matchingSchema,
   },
   declineIntroduction: {
     method: 'post',
@@ -1153,6 +1176,9 @@ export function createApiClient({
       call('get', introductionPath(e.introduction.path, id), introductionSchema, { auth: true }),
     acceptIntroduction: (id: string) =>
       call('post', introductionPath(e.acceptIntroduction.path, id), introductionSchema, { auth: true }),
+    keepWaiting: (id: string) =>
+      call('post', introductionPath(e.keepWaiting.path, id), introductionSchema, { auth: true }),
+    allowBackup: () => call('post', e.allowBackup.path, matchingSchema, { auth: true }),
     declineIntroduction: (id: string) =>
       call('post', introductionPath(e.declineIntroduction.path, id), introductionSchema, { auth: true }),
     /** "Take it back": a yes becomes undecided again while the introduction is open. */

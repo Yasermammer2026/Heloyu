@@ -1,9 +1,4 @@
-"""Circles (4.5; MAT-03, MAT-15, CIR-02): who may open a circle together, and who may take a free seat.
-
-Every pair must pass every hard filter for the "circle" format: the same exact target language, levels
-that fit, both people's comfort and scope, no block or exclusion either way. A strong speaker is
-preferred, never required. Pure functions, like the rest of the engine.
-"""
+"""Pure exchange and same-language circle rules (CIR-11)."""
 
 import dataclasses
 from collections.abc import Sequence
@@ -11,7 +6,7 @@ from itertools import combinations
 
 from heloyu.modules.matching.engine.filters import why_not
 from heloyu.modules.matching.engine.person import Person
-from heloyu.modules.matching.engine.rules import CIRCLE_OPENS_AT, STRONG_LEVELS
+from heloyu.modules.matching.engine.rules import CIRCLE_OPENS_AT, HELP_LEVELS, STRONG_LEVELS
 
 SEARCH_WIDTH = 30  # candidates considered for the other seats of a new circle
 
@@ -27,6 +22,22 @@ def why_not_together(people: Sequence[Person]) -> str | None:
             return reason
     if not _owners_present(people, people):
         return "fictional"
+    return _language_check(people)
+
+
+def _language_check(people: Sequence[Person]) -> str | None:
+    targets = {p.target.id for p in people}
+    if len(targets) > 2:
+        return "language"
+    if len(targets) == 2:
+        supported = {
+            lang.id
+            for p in people
+            for lang in p.spoken
+            if lang.id != p.target.id and lang.spoken_level in HELP_LEVELS
+        }
+        if not targets <= supported:
+            return "help"
     return None
 
 
@@ -45,20 +56,38 @@ def why_not_joining(newcomer: Person, members: Sequence[Person]) -> str | None:
             return reason
     if not _owners_present([newcomer], members):
         return "fictional"
-    return None
+    return _language_check([newcomer, *members])
 
 
-def form(anchor: Person, ranked: Sequence[Person], size: int = CIRCLE_OPENS_AT) -> list[Person] | None:
-    """The first group of `size` (the anchor and the best-ranked others) in which every pair fits,
-    preferring one with a strong speaker. `ranked` is already best first and fits the anchor."""
-    pool = [person for person in ranked[:SEARCH_WIDTH] if person.id != anchor.id]
-    fallback: list[Person] | None = None
-    for others in combinations(pool, size - 1):
+def form(
+    anchor: Person, ranked: Sequence[Person], size: int = CIRCLE_OPENS_AT, *, exchange: bool | None = None
+) -> list[Person] | None:
+    """Search both sides in rank order, preferring balanced exchanges, then strong backups."""
+    same = [p for p in ranked if p.id != anchor.id and p.target.id == anchor.target.id][:SEARCH_WIDTH]
+    opposite = [p for p in ranked if p.target.id != anchor.target.id][:SEARCH_WIDTH]
+    if exchange is not False and opposite:
+        pool = [p for p in ranked if p in same or p in opposite]
+        best = None
+        imbalance = size
+        for others in combinations(pool, size - 1):
+            count = sum(p.target.id != anchor.target.id for p in others)
+            delta = abs(size - 2 * count)
+            if delta >= imbalance:
+                continue
+            group = [anchor, *others]
+            if why_not_together(group) is None:
+                best, imbalance = group, delta
+                if delta == size % 2:
+                    break
+        if best or exchange:
+            return best
+    if exchange:
+        return None
+    fallback = None
+    for others in combinations(same, size - 1):
         group = [anchor, *others]
-        if why_not_together(group) is not None:
-            continue
-        if any(strong(person) for person in group):
-            return group
-        if fallback is None:
-            fallback = group
+        if why_not_together(group) is None:
+            if any(strong(p) for p in group):
+                return group
+            fallback = fallback or group
     return fallback

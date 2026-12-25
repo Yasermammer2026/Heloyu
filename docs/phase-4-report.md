@@ -224,3 +224,15 @@ Keep `MATCHING_ENABLED` off in production pending qualified legal review. These 
 Review the proposed question bank and bilingual samples before replacing existing fallback questions.
 Review the language-level tradeoff in the simulation and the fake-provider page examples.
 Decide whether opening the page should trigger drafting and how to handle stale translations after edits.
+
+## Exchange trial on 25 December
+
+The simulator used seed 42, uneven arrivals over 14 days, 21 daily passes, immediate acceptance and groups of three. It excludes later seat fills and departures. Mean wait in days covers matched people only.
+
+| People | Previous matched | Previous mean | Exchange first matched | New mean | Used backup | Waited at least seven days |
+| ------ | ---------------- | ------------- | ---------------------- | -------- | ----------- | -------------------------- |
+| 100    | 93               | 0.55          | 93                     | 3.20     | 27          | 26                         |
+| 400    | 390              | 0.19          | 393                    | 3.71     | 171         | 160                        |
+| 1000   | 996              | 0.09          | 996                    | 3.46     | 447         | 384                        |
+
+Consider testing three days before adopting the seven-day wait permanently. The implementation retains seven. Please review the detailed language and backup rules in ADR 0015.

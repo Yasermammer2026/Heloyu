@@ -1,0 +1,46 @@
+appId: com.heloyu.app
+name: 'People: same-language backup (English)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      SPOKEN: es
+      NAME: Karim
+      START: circle
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      SPOKEN: es
+      NAME: Maya
+      START: circle
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      SPOKEN: es
+      NAME: Lina
+      START: circle
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-action
+    timeout: 60000
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: backup-terms
+    timeout: 60000
+- takeScreenshot: circle-backup-en
+- tapOn:
+    id: keep-waiting
+- assertVisible:
+    id: introduction-declined

@@ -151,7 +151,20 @@ async def room_out(session: AsyncSession, user_id: uuid.UUID, room_id: uuid.UUID
     language = await session.get(Language, room.language_id)
     if language is None:  # pragma: no cover - a restricted foreign key
         raise not_found("room")
+    second = await session.get(Language, room.second_language_id) if room.second_language_id else None
+    translations = {}
+    missing = None
+    if second:
+        targets = {m.learning.code for m in members if m.learning}
+        for code in (language.code, second.code):
+            translations[code] = opening_question(room.id, code).text
+            if code not in targets:
+                missing = second.code if code == language.code else language.code
     return RoomOut(
+        circle_kind=room.circle_kind,
+        second_language=(await language_outs(session, [second], locale))[0] if second else None,
+        opening_translations=translations,
+        missing_language=missing,
         id=room.id,
         kind=room.kind,
         language=(await language_outs(session, [language], locale))[0],

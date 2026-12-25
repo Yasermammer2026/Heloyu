@@ -34,6 +34,8 @@ class RoomSummaryOut(BaseModel):
 
 
 class FormatStateOut(BaseModel):
+    exchange_only: bool
+    backup_available: bool
     format: FormatName
     chosen: bool = Field(description="Whether this format is in the person's preferences.")
     state: Literal["idle", "waiting", "paused", "matched"]
@@ -68,6 +70,9 @@ class MatchingOut(BaseModel):
 
 
 class IntroductionOut(BaseModel):
+    circle_kind: Literal["exchange", "same_language"] | None
+    circle_languages: list[str]
+    immediate_backup: bool
     """An introduction as one participant sees it. The other side's answer is never included: who said
     yes first stays private, and a "Not now" never says who or why."""
 

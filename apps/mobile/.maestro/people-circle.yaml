@@ -1,4 +1,4 @@
-# People (Phase 4, Arabic): a circle reaching three. Two people practising Arabic are already looking for a circle;
+# People (Phase 4, Arabic): a circle reaching three. Two people practising different languages are already looking for a circle;
 # Lina joins from the Arabic app, everyone says hello, and the circle opens with its room (RTL throughout).
 appId: com.heloyu.app
 name: 'People: a circle reaching three (Arabic)'
@@ -8,7 +8,7 @@ tags: [people]
 - runScript:
     file: scripts/ready-account.js
     env:
-      TARGET: ar
+      TARGET: en
       NAME: Karim
       START: circle
 - evalScript: ${output.firstEmail = output.email}
@@ -59,6 +59,8 @@ tags: [people]
     visible:
       id: introduction-said-yes
     timeout: 120000
+- assertVisible:
+    id: exchange-terms
 - assertVisible: 'قال 0 من 3 نعم'
 - tapOn:
     id: introduction-say-hello
@@ -98,6 +100,11 @@ tags: [people]
     direction: DOWN
     timeout: 15000
 - assertVisible: 'الرسائل قادمة\. ستبقى غرفتكم هنا\.'
+- assertVisible:
+    id: opening-ar
+- assertVisible:
+    id: opening-en
+- takeScreenshot: circle-ar
 # Leaving asks once; the circle carries on for the others.
 - scrollUntilVisible:
     element:

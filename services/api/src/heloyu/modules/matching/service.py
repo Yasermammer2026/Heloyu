@@ -250,7 +250,8 @@ async def candidate_ids(
         speak_what_i_learn = learners.where(UserLanguage.role == "spoken", family == person.target.family())
         found = learn_what_i_speak.intersect(speak_what_i_learn).subquery()
     else:
-        found = learners.where(UserLanguage.is_active, family == person.target.family()).subquery()
+        targets = {person.target.id, *(lang.id for lang in person.spoken)}
+        found = learners.where(UserLanguage.is_active, UserLanguage.language_id.in_(targets)).subquery()
     query = select(found.c.user_id)
     if pool != "all":
         query = query.where(found.c.user_id.in_(POOLS[pool](format)))

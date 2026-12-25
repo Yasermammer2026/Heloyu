@@ -109,6 +109,7 @@ class Settings(BaseSettings):
     # can carry messages (Phase 5, brief §2.10); unset means "on unless production". The numbers are the
     # proposed defaults (DEC-01, DEC-03), all configurable.
     matching_enabled: bool | None = None
+    circle_backup_days: int = Field(default=7, ge=0)
     introduction_ttl_hours: int = Field(default=48, ge=1, le=24 * 14)
     introduction_cooldown_days: int = Field(default=90, ge=1, le=3650)
     introduction_expiries_before_pause: int = Field(default=2, ge=1, le=10)

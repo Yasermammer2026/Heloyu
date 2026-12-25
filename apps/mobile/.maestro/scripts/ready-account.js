@@ -73,7 +73,7 @@ if (!code) throw new Error('No code e-mail for the ready account');
 var session = call('POST', '/v1/auth/verify', { email: email, code: code, device_binding: binding });
 var token = session.access_token;
 var levels = {};
-var spoken = target === 'en' ? 'ar' : 'en';
+var spoken = typeof SPOKEN === 'string' && SPOKEN ? SPOKEN : target === 'en' ? 'ar' : 'en';
 levels[spoken] = 'native';
 call(
   'PUT',

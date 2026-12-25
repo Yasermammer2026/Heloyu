@@ -1,5 +1,7 @@
 # ADR 0011: Circles: who may share one, how seats fill, and what a block does
 
+Decision 1 is superseded by [ADR 0015](0015-exchange-circles.md).
+
 - Status: accepted (Phase 4.5, 2026-12-23)
 - Requirements: MAT-03, MAT-15, CIR-02, CIR-04, CIR-05
 - Every rule below is **proposed** (brief 4.5) and is a setting or a constant in `engine/rules.py`

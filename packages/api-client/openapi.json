@@ -6276,6 +6276,85 @@
         }
       }
     },
+    "/v1/me/matching/circle/allow-backup": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Allow Backup",
+        "operationId": "allow_backup_v1_me_matching_circle_allow_backup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/matching/{format}/{action}": {
       "post": {
         "tags": ["introductions"],
@@ -6383,6 +6462,97 @@
         "tags": ["introductions"],
         "summary": "Read Introduction",
         "operationId": "read_introduction_v1_introductions__introduction_id__get",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/keep-waiting": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Keep Waiting",
+        "operationId": "keep_waiting_v1_introductions__introduction_id__keep_waiting_post",
         "parameters": [
           {
             "name": "introduction_id",
@@ -13019,6 +13189,14 @@
       },
       "FormatStateOut": {
         "properties": {
+          "exchange_only": {
+            "type": "boolean",
+            "title": "Exchange Only"
+          },
+          "backup_available": {
+            "type": "boolean",
+            "title": "Backup Available"
+          },
           "format": {
             "type": "string",
             "enum": ["partner", "circle"],
@@ -13113,6 +13291,8 @@
         },
         "type": "object",
         "required": [
+          "exchange_only",
+          "backup_available",
           "format",
           "chosen",
           "state",
@@ -13228,6 +13408,29 @@
       },
       "IntroductionOut": {
         "properties": {
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["exchange", "same_language"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "circle_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circle Languages"
+          },
+          "immediate_backup": {
+            "type": "boolean",
+            "title": "Immediate Backup"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -13321,6 +13524,9 @@
         },
         "type": "object",
         "required": [
+          "circle_kind",
+          "circle_languages",
+          "immediate_backup",
           "id",
           "format",
           "state",
@@ -13335,8 +13541,7 @@
           "seat",
           "circle_members"
         ],
-        "title": "IntroductionOut",
-        "description": "An introduction as one participant sees it. The other side's answer is never included: who said\nyes first stays private, and a \"Not now\" never says who or why."
+        "title": "IntroductionOut"
       },
       "IntroductionSummaryOut": {
         "properties": {
@@ -15131,6 +15336,28 @@
             "enum": ["partner", "circle"],
             "title": "Kind"
           },
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "second_language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Language Code"
+          },
           "language_code": {
             "type": "string",
             "title": "Language Code",
@@ -15163,7 +15390,16 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["room_id", "kind", "language_code", "members", "shared_interests", "facts"],
+        "required": [
+          "room_id",
+          "kind",
+          "circle_kind",
+          "second_language_code",
+          "language_code",
+          "members",
+          "shared_interests",
+          "facts"
+        ],
         "title": "RoomContextOut",
         "description": "What a room's members share (CIR-09), for later features to build on (Phase 5 messages, Phase 6\nSpark cards). Computed from current data on every read; never stored. An explicit allowlist: never\nanswers to the questions, \"not sure\" states, AI tags, scores, gender, country, university, time zone\nor a learning goal."
       },
@@ -15277,6 +15513,45 @@
       },
       "RoomOut": {
         "properties": {
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "second_language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanguageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening_translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Opening Translations"
+          },
+          "missing_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Language"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -15339,6 +15614,10 @@
         },
         "type": "object",
         "required": [
+          "circle_kind",
+          "second_language",
+          "opening_translations",
+          "missing_language",
           "id",
           "kind",
           "language",

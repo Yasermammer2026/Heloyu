@@ -98,7 +98,14 @@ async def shared_contexts(
         (
             await session.execute(
                 select(Language.id, Language.code).where(
-                    Language.id.in_({room.language_id for room in rooms})
+                    Language.id.in_(
+                        {
+                            item
+                            for room in rooms
+                            for item in (room.language_id, room.second_language_id)
+                            if item
+                        }
+                    )
                 )
             )
         ).all()
@@ -134,11 +141,21 @@ async def shared_contexts(
             if me is not None and other is not None:
                 facts = [FactOut(kind=fact.kind, value=fact.value) for fact in shared_facts(me, other)]
         elif len(shown) > 1:
-            facts = [FactOut(kind=fact.kind, value=fact.value) for fact in group_facts(sets)]
+            facts = [
+                FactOut(
+                    kind="exchange"
+                    if room.second_language_id and fact.kind == "same_language"
+                    else fact.kind,
+                    value=fact.value,
+                )
+                for fact in group_facts(sets)
+            ]
         contexts[room.id] = RoomContextOut(
             room_id=room.id,
             kind=room.kind,
             language_code=codes[room.language_id],
+            circle_kind=room.circle_kind,
+            second_language_code=codes.get(room.second_language_id) if room.second_language_id else None,
             members=[
                 ContextMemberOut(
                     user_id=user_id,
