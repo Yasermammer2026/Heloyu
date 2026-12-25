@@ -1,6 +1,6 @@
-# Personality questions for review
+# Approved personality questions
 
-These are proposed alternatives for review. The live fallback keeps the current three questions. No provider generated this list.
+Approved by Yasser on 25 December 2026 for smart question fallback in English and Arabic.
 
 ## How I talk
 
@@ -8,7 +8,7 @@ These are proposed alternatives for review. The live fallback keeps the current 
 | ------------------------------------------------------- | --------------------------------------------- |
 | When you meet someone, how do you break the ice?        | كيف تبدأ الحديث مع شخص تلتقيه لأول مرة؟       |
 | What helps you find your words when you get stuck?      | ما الذي يساعدك على إيجاد الكلمات عندما تتعثر؟ |
-| What makes a conversation feel relaxed?                 | ما الذي يجعلك مرتاحًا في الحديث؟               |
+| What makes a conversation feel relaxed?                 | متى تشعر بالراحة في الحديث؟                   |
 | What do you usually do when a conversation goes quiet?  | ماذا تفعل عادة عندما يسود الصمت؟              |
 | Do you enjoy telling a story or asking questions first? | هل تفضّل أن تبدأ بقصة أم بسؤال؟                |
 | How do you show someone you’re listening?               | كيف تُشعر من يحدّثك بأنك تنصت إليه؟             |

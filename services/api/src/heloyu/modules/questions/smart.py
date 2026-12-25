@@ -32,7 +32,7 @@ class Content(BaseModel):
     translations: dict[str, str]
     profile: dict[str, list[str]]
     details: dict[str, str]
-    bank: dict[str, str]
+    bank: dict[str, list[str]]
     templates: dict[str, list[str]]
     easy: dict[str, str]
     topics: dict[str, str]
@@ -48,7 +48,12 @@ def content(
         raise ValueError("unsupported language")
     data = Content.model_validate_json((root / f"{locale}.json").read_text())
     for goal in TEXT_QUESTIONS:
-        if not data.bank.get(goal) or not data.easy.get(goal) or len(data.templates.get(goal, [])) < 3:
+        if (
+            not data.bank.get(goal)
+            or not all(item.strip() for item in data.bank[goal])
+            or not data.easy.get(goal)
+            or len(data.templates.get(goal, [])) < 3
+        ):
             raise ValueError("incomplete question content")
     return data
 
@@ -159,7 +164,9 @@ class Remote:
         return not result.results[0].flagged
 
 
-async def choose(data: Context, writer: Writer | None, seconds: float = 3) -> tuple[str, str]:
+async def choose(
+    data: Context, writer: Writer | None, seconds: float = 3, *, bank_offset: int = 0
+) -> tuple[str, str]:
     c = content(data.locale)
     if writer:
         try:
@@ -174,8 +181,10 @@ async def choose(data: Context, writer: Writer | None, seconds: float = 3) -> tu
                     return text, "ai"
         except Exception:
             # The provider exception may contain input or output. Never log it.
-            return c.bank[data.goal], "bank"
-    return c.bank[data.goal], "bank"
+            logging.getLogger(__name__).info("Question provider unavailable, using approved bank")
+    options = c.bank[data.goal]
+    index = bank_offset + data.variant + (3 if data.easier else 0)
+    return options[index % len(options)], "bank"
 
 
 async def prepare(
@@ -241,7 +250,7 @@ async def prepare(
         and await _within_caps(redis, settings, user.id, purpose="question", person_limit=10)
     ):
         writer = Fake() if settings.ai_profile_provider == "fake" else Remote(settings)
-    wording, source = await choose(data, writer)
+    wording, source = await choose(data, writer, bank_offset=user.id.int)
     logging.getLogger(__name__).info(
         "question source=%s latency_ms=%d", source, int((time.monotonic() - started) * 1000)
     )

@@ -27,7 +27,7 @@ export const questionsEn = {
   notSureAnswer: 'Not sure yet',
   items: {
     about_you: {
-      question: 'How would you describe yourself, and how you like to talk?',
+      question: 'When you meet someone, how do you break the ice?',
       examples: [
         'Quiet at first, then I ask lots of questions',
         'Chatty and curious, I love a good story',
@@ -39,11 +39,11 @@ export const questionsEn = {
       choices: { listener: 'Listener', balanced: 'A bit of both', talker: 'Talker' },
     },
     enjoy_talking: {
-      question: 'What do you enjoy talking about?',
+      question: 'Which recipe would you teach a friend?',
       examples: ['Food and family recipes', 'Films, books and music', 'Travel and the places I grew up'],
     },
     partner_qualities: {
-      question: 'What would you like in a language partner?',
+      question: 'What would make a first conversation easy for you?',
       examples: ['Patient with my mistakes', 'Someone who laughs easily', 'Corrects me gently'],
     },
     motivation: {
@@ -118,7 +118,7 @@ export const questionsAr: Shape<typeof questionsEn> = {
   notSureAnswer: 'لست متأكدًا بعد',
   items: {
     about_you: {
-      question: 'كيف تصف نفسك، وكيف تحب أن تتحدث؟',
+      question: 'كيف تبدأ الحديث مع شخص تلتقيه لأول مرة؟',
       examples: [
         'هادئ في البداية، ثم أسأل كثيرًا',
         'أحب الكلام والفضول، وتعجبني القصص الجميلة',
@@ -130,11 +130,11 @@ export const questionsAr: Shape<typeof questionsEn> = {
       choices: { listener: 'مستمع', balanced: 'قليل من الاثنين', talker: 'متحدّث' },
     },
     enjoy_talking: {
-      question: 'عن ماذا تحب أن تتحدث؟',
+      question: 'أي وصفة تحب أن تعلّمها لصديق؟',
       examples: ['الطعام ووصفات العائلة', 'الأفلام والكتب والموسيقى', 'السفر والأماكن التي نشأت فيها'],
     },
     partner_qualities: {
-      question: 'ماذا تحب أن تجد في شريك اللغة؟',
+      question: 'ما الذي يسهّل عليك أول محادثة؟',
       examples: ['صبور على أخطائي', 'يضحك بسهولة', 'يصحّح لي بلطف'],
     },
     motivation: {

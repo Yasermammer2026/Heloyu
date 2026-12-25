@@ -140,7 +140,7 @@ describe('the questions flow', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText(/AI reading is required for new introductions/)).toBeOnTheScreen();
     expect(
-      screen.getByRole('header', { name: 'How would you describe yourself, and how you like to talk?' }),
+      screen.getByRole('header', { name: 'When you meet someone, how do you break the ice?' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('progressbar', { name: 'Question 1 of 6' })).toBeOnTheScreen();
     expect(screen.getAllByTestId('question-example')).toHaveLength(3);
@@ -194,7 +194,7 @@ describe('the questions flow', () => {
     serve([...ALL.slice(0, 2), answer('enjoy_talking', { state: 'draft', text: 'Old fi', revision: 3 })]);
     await show(<QuestionsScreen mode="standalone" />);
     expect(await screen.findByText('Welcome back')).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'What do you enjoy talking about?' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Which recipe would you teach a friend?' })).toBeOnTheScreen();
     expect(screen.getByTestId('question-text')).toHaveDisplayValue('Old fi');
     await fireEvent.changeText(screen.getByTestId('question-text'), 'Old films');
     await fireEvent.press(screen.getByTestId('question-next'));
@@ -243,7 +243,9 @@ describe('the questions flow', () => {
     await fireEvent.changeText(await screen.findByTestId('question-text'), 'Written on the train');
     await fireEvent.press(screen.getByTestId('question-next'));
     expect(await screen.findByText('Kept on this phone')).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: /describe yourself/ })).toBeOnTheScreen(); // didn't move on
+    expect(
+      screen.getByRole('header', { name: 'When you meet someone, how do you break the ice?' }),
+    ).toBeOnTheScreen(); // didn't move on
     await first.unmount();
     await show(<QuestionsScreen mode="onboarding" />);
     expect(await screen.findByTestId('question-text')).toHaveDisplayValue('Written on the train');
@@ -333,7 +335,9 @@ describe('the questions flow', () => {
   test('in Arabic', async () => {
     await switchToArabic();
     await show(<QuestionsScreen mode="onboarding" />);
-    expect(await screen.findByRole('header', { name: 'كيف تصف نفسك، وكيف تحب أن تتحدث؟' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('header', { name: 'كيف تبدأ الحديث مع شخص تلتقيه لأول مرة؟' }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'لست متأكدًا بعد' })).toBeOnTheScreen();
     expect(screen.getByRole('progressbar', { name: 'السؤال 1 من 6' })).toBeOnTheScreen();
   });

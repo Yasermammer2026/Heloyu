@@ -686,7 +686,7 @@ Integration tests for withdrawal, wait boundaries and stale versions require the
 
 The app requests goal-specific wording and shows the current reviewed question on failure.
 Migration 0017 stores per-language prompts and the wording, source, version and language of answers.
-The API limits swaps and easier follow-ups. The proposed bank in personality-questions-draft.md is for review only.
+The API limits swaps and easier follow-ups. The bank in personality-questions-draft.md was approved by Yasser on 25 December 2026.
 The samples in phase-4-question-samples.md use the deterministic fake. No real quality evaluation ran.
 
 Direct isolated integration testing became possible without resetting the existing test schema. Migrations 0016 and 0017 applied. One test passed initially and 84 registration failures passed on rerun after loading the isolated auth configuration. Two further checks passed for Alembic parity and binding the displayed prompt. These runs cover A–C during development. They are separate from the full gates.
@@ -806,3 +806,10 @@ Next acceptance criteria and tests
   integration, contract, Jest and bilingual device tests.
 - Verify private lines stay hidden, approved summaries, compact cards, accessible person sheets
   and the Close switch through API, Jest and device tests. Check RTL and large text.
+
+### Approved backup questions
+
+Yasser approved all 24 bilingual pairs on 25 December 2026 with one Arabic change,
+“متى تشعر بالراحة في الحديث؟”. Each goal has eight alternatives. A stable per-account
+starting point varies the bank across people without sending an identifier to the provider.
+The local prefetch fallback uses the first approved item for each goal.

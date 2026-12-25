@@ -87,7 +87,7 @@ async def save(session: AsyncSession, user: User, code: str, data: AnswerIn) -> 
     source = prompt.source if prompt else None
     version = prompt.version if prompt else None
     if question.kind == "text":
-        original = content(user.language).bank[code]
+        original = content(user.language).bank[code][0]
         if prior and prior.prompt:
             wording, source, version = prior.prompt, prior.source, prior.prompt_version
             language = prior.language or language

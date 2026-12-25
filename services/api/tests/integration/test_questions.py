@@ -450,3 +450,28 @@ async def test_answer_binds_displayed_prompt_and_refuses_a_later_swap(api: Async
     ][2]
     assert "cooking" in next_question["prompt"]
     assert (await read(api, me))["questions"][0]["prompt"] == wording["prompt"]
+
+
+async def test_outage_returns_stable_bank_prompt_and_swaps(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from heloyu.modules.questions.smart import Context, Fake, Generated, content
+
+    async def down(self: Fake, data: Context) -> Generated:
+        raise OSError
+
+    monkeypatch.setattr(Fake, "write", down)
+    headers = bearer(await onboarded(api))
+    ack = await api.put(
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-1"}
+    )
+    assert ack.status_code == 200
+    seen = set()
+    for action in ["show", "swap", "swap", "easy"]:
+        response = await api.post(f"/v1/me/questions/about_you/prepare?action={action}", headers=headers)
+        assert response.status_code == 200
+        question = response.json()["questions"][0]
+        assert question["source"] == "bank"
+        assert question["prompt"] in content("en").bank["about_you"]
+        assert question["prompt"] not in seen
+        seen.add(question["prompt"])
