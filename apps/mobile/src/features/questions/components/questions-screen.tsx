@@ -136,7 +136,7 @@ function Flow({ data, initialIndex, resumed, only, onFinish, onBack, refetch }: 
   const previous = index > 0 && !only ? data.questions[index - 1] : undefined;
   const previousAnswer = previous ? answerOf(data, previous.code) : undefined;
   const client = useQueryClient();
-  const next = question?.kind === 'text' ? question : data.questions[index + 1];
+  const next = question;
   const pending =
     data.notice_accepted && next?.kind === 'text' && !next.prompt && !answerOf(data, next.code)
       ? next.code
@@ -225,6 +225,20 @@ function Step({
   const code = question.code;
   const why = code === 'motivation';
   const [shown, setShown] = useState<string | null>(null);
+  const [picked, setPicked] = useState<number>();
+  const starters = question.source === 'ai' ? (question.starters ?? []) : [];
+  const examples =
+    question.source === 'ai'
+      ? starters
+      : question.kind === 'text'
+        ? (t(`questions.items.${code}.examples`, { returnObjects: true }) as string[])
+        : [];
+  const stem = (value: string) =>
+    value
+      .normalize('NFKC')
+      .trim()
+      .toLowerCase()
+      .replace(/[. …]+$/u, '');
   const title = shown ?? question.prompt ?? t(`questions.items.${code}.question`);
   async function changePrompt(action: 'swap' | 'easy') {
     setBusy(true);
@@ -312,6 +326,10 @@ function Step({
   async function finish(state: 'answered' | 'not_sure') {
     if (timer.current) clearTimeout(timer.current);
     if (state === 'answered') {
+      if (starters.some((x) => stem(x) === stem(text))) {
+        setProblem(t('questions.unfinished'));
+        return;
+      }
       if (why && !text.trim()) {
         setProblem(t('questions.needText'));
         return;
@@ -457,6 +475,8 @@ function Step({
               <TextField
                 label={t('questions.yourAnswer')}
                 value={text}
+                selection={picked === undefined ? undefined : { start: picked, end: picked }}
+                onSelectionChange={() => setPicked(undefined)}
                 onChangeText={onChangeText}
                 maxLength={question.max_chars}
                 multiline
@@ -470,17 +490,20 @@ function Step({
                 {t('questions.examplesLabel')}
               </Text>
               <View style={styles.examples}>
-                {(t(`questions.items.${code}.examples`, { returnObjects: true }) as string[]).map(
-                  (example) => (
-                    <Chip
-                      key={example}
-                      label={example}
-                      selected={false}
-                      onPress={() => onChangeText(example)}
-                      testID="question-example"
-                    />
-                  ),
-                )}
+                {examples.map((example) => (
+                  <Chip
+                    key={example}
+                    label={example}
+                    selected={false}
+                    onPress={() => {
+                      if (text.trim()) return;
+                      const start = question.source === 'ai' ? example.replace(/…$/u, ' ') : example;
+                      onChangeText(start);
+                      setPicked(start.length);
+                    }}
+                    testID="question-example"
+                  />
+                ))}
               </View>
             </>
           ) : (

@@ -896,3 +896,9 @@ On bd7484a the optional country work was superseded before commit. Verify mandat
 The missing-country API regression first returned 200. Required answers are checked on saves and completion. A single motivation answer supplies the visibility-controlled Why line and the page. Home country starts Hidden. Migration 0023 passed downgrade and upgrade with isolated fixtures, including conversion of old gender data to unanswered and removal of the attestation. Date of birth eligibility checks remain in place.
 
 Onboarding, questions, profile and the EN/AR evidence flow passed. A keyboard covered the country control. Its regression failed first and passed after dismissal on entry. The recapture passed after ADB recovery and shows both buttons. A check failed only on formatting the untracked prompt. After moving the prompt outside the project, formatting, make check (1060 API and 599 mobile tests) and admin passed. Larger text review remains for final evidence.
+
+## 4.5e B question starters
+
+GitHub CI passed on 5cc808f. The first run exposed obsolete order and provider fixtures. Updated tests passed with all ten changed checks including the live contract and 601 mobile tests. Notice introductions-3 includes cleaned Why words, choices and talk style. Generation has 480 output tokens and a shared three-second timeout with moderation. The real provider was not called. EN and AR restart and swap flows and English onboarding passed. The resumed draft flow initially looked for the first-screen privacy text on the third screen.
+
+The assertion moved to the first question. The focused questions rerun passed, including unfinished input, completion, reopening and undo. The bilingual onboarding capture flow passed.

@@ -255,3 +255,7 @@ Bilingual review confirmed the onboarding answer field now uses the full width a
 
 - Is the server-checked date of birth sufficient age assurance without a separate attestation in each intended jurisdiction?
 - May gender be a required matching question with a “Rather not say” answer, restricted to comfort filtering and never shown?
+
+### Fixed examples for Yasser to review
+
+The approved bank remains unchanged in both languages. The conversation style examples describe personality but miss specific actions such as breaking the ice, recovering a word or showing attention. Broad topics such as food and family recipes do not name a recipe, film, book or song, or answer the questions about a walk, curiosity or another person's day. Patience, humour and gentle correction describe a partner but do not explain how to share turns, plan a conversation or choose a topic. These examples remain limited to the bank.

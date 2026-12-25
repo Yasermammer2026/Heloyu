@@ -100,7 +100,7 @@ call(
 call(
   'POST',
   '/v1/me/onboarding/agree',
-  { community_rules_version: rules, notice_version: 'introductions-2' },
+  { community_rules_version: rules, notice_version: 'introductions-3' },
   token,
 );
 var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
@@ -134,7 +134,7 @@ if (questions === 'none') {
   var stopped = call(
     'PUT',
     '/v1/me/ai-profile/notice',
-    { enabled: false, delete_answers: true, version: 'introductions-2' },
+    { enabled: false, delete_answers: true, version: 'introductions-3' },
     token,
   );
   if (stopped.consent !== false) throw new Error('Stop did not revoke processing');

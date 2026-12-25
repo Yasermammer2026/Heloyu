@@ -1,6 +1,6 @@
 # ADR 0009: Optional AI help with the matching profile, and its privacy
 
-- Status: accepted (Phase 4.2, 2026-12-22)
+- Status: consent and input scope superseded by ADR 0014 and notice introductions-3. Historical decisions follow.
 - Requirements: MAT-12, MAT-13, AI-S02 to AI-S10 (the parts that apply before rooms and messages)
 - Brief defaults applied: opt-in, off by default, its own consent separate from Spark
 - Open before production: OpenAI's terms and data region, and a legal review of the consent text
@@ -66,3 +66,5 @@ nothing the model writes may reach anyone else or be trusted blindly.
 ## 4.5e learning motivation
 
 Only the owner's selected reasons count for matching. The written reason lives once in the motivation answer. It can supply the owner-reviewed page and the Why line under that line's visibility choice. Home country and gender stay outside the AI input.
+
+Notice introductions-3 includes talk style and motivation choices and cleaned words. They precede generation. One three-second budget covers the question, three unfinished starters and moderation. Any failure replaces the whole result with a reviewed question and fixed examples.

@@ -527,7 +527,7 @@ describe('promise (V3 p. 7)', () => {
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding/questions'));
     expect(mocked.agreeOnboarding).toHaveBeenCalledWith({
       community_rules_version: 'draft-2026-12',
-      notice_version: 'introductions-2',
+      notice_version: 'introductions-3',
     });
     expect(useSession.getState().account?.status).toBe('onboarding');
   });

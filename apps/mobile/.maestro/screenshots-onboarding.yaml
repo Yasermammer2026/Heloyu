@@ -156,8 +156,7 @@ tags: [screenshots]
     visible: 'A few questions about you'
     timeout: 20000
 - extendedWaitUntil:
-    visible:
-      id: question-swap
+    visible: 'Listener|مستمع'
     timeout: 20000
 - takeScreenshot: onboarding-questions-en
 - runFlow: subflows/questions-not-sure.yaml
@@ -314,8 +313,7 @@ tags: [screenshots]
     visible: 'بعض الأسئلة عنك'
     timeout: 20000
 - extendedWaitUntil:
-    visible:
-      id: question-swap
+    visible: 'Listener|مستمع'
     timeout: 20000
 - takeScreenshot: onboarding-questions-ar
 - runFlow: subflows/questions-not-sure.yaml

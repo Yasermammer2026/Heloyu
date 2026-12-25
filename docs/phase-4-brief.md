@@ -345,3 +345,5 @@ Write `docs/phase-4-report.md` and mark the pull request ready for review. Then 
 - your three best suggestions for Phase 5.
 
 Start now with section 1, and keep going until section 7 is done or you reach one of the stop conditions.
+
+Question preparation follows talk style and Why. Notice introductions-3 covers both. Unfinished starters can be saved as drafts only.

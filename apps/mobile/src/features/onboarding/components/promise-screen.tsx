@@ -39,7 +39,7 @@ export function PromiseScreen() {
     try {
       const state = await api.agreeOnboarding({
         community_rules_version: rules.data.version,
-        notice_version: 'introductions-2',
+        notice_version: 'introductions-3',
       });
       client.setQueryData(ONBOARDING_KEY, state);
       client.removeQueries({ queryKey: ['questions'] });

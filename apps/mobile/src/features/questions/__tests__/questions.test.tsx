@@ -485,3 +485,32 @@ test('preparing a draft needs a notice, complete questions and some written deta
   await waitFor(() => expect(mocked.profilePage).toHaveBeenCalledWith({ action: 'prepare' }));
   client.clear();
 });
+
+test.each(['en', 'ar'])(
+  'unfinished starters stay private drafts and preserve typing in %s',
+  async (locale) => {
+    const ar = locale === 'ar';
+    if (ar) await switchToArabic();
+    const data = questions();
+    const starters = ar ? ['أتذكر…', 'أفكر في…', 'أحب…'] : ['I remember…', 'I think of…', 'I like…'];
+    data.questions = data.questions.map((q) =>
+      q.code === 'about_you'
+        ? { ...q, prompt: ar ? 'ماذا تتذكر؟' : 'What do you remember?', source: 'ai', starters }
+        : q,
+    );
+    mocked.questions.mockResolvedValue(data);
+    await show(<QuestionsScreen mode="standalone" />);
+    await fireEvent.press(await screen.findByText(starters[0]!));
+    const field = screen.getByTestId('question-text');
+    expect(field).toHaveDisplayValue(ar ? 'أتذكر ' : 'I remember ');
+    await fireEvent.press(screen.getByTestId('question-next'));
+    expect(
+      await screen.findByText(
+        ar ? 'أكمل الجملة، أو اختر «لست متأكدًا بعد».' : 'Finish the sentence, or choose Not sure yet.',
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(field, 'My words');
+    await fireEvent.press(screen.getByText(starters[1]!));
+    expect(field).toHaveDisplayValue('My words');
+  },
+);

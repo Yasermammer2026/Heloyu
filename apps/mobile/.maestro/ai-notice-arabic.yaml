@@ -45,10 +45,38 @@ tags: [profile]
 - tapOn:
     id: ai-yes
 - extendedWaitUntil:
+    visible: 'Listener|مستمع'
+    timeout: 20000
+- tapOn: 'Listener|مستمع'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible:
+      id: why-words
+    timeout: 20000
+- assertNotVisible:
+    id: question-not-sure
+- takeScreenshot: why-ar
+- tapOn:
+    id: why-words
+- inputText: Songs
+- hideKeyboard
+- tapOn: 'Travel|السفر'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
     visible:
       id: question-swap
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: question-example
+    direction: DOWN
 - takeScreenshot: smart-questions-ar
+- scrollUntilVisible:
+    element:
+      id: question-swap
+    direction: UP
 - tapOn:
     id: question-swap
 - extendedWaitUntil:
