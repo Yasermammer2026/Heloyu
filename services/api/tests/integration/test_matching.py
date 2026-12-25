@@ -87,7 +87,7 @@ async def matchable(
             result = await api.put(
                 "/v1/me/ai-profile/notice",
                 headers=bearer(session),
-                json={"version": "introductions-2", "enabled": enabled, "delete_answers": not enabled},
+                json={"version": "introductions-3", "enabled": enabled, "delete_answers": not enabled},
             )
             assert result.status_code == 200
     return session
@@ -244,7 +244,7 @@ async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: 
     assert (
         await api.put(
             "/v1/me/ai-profile/notice",
-            json={"version": "introductions-2", "enabled": False},
+            json={"version": "introductions-3", "enabled": False},
             headers=bearer(lina),
         )
     ).status_code == 200
@@ -263,7 +263,7 @@ async def test_ai_suggestions_count_only_with_consent(api: AsyncClient, engine: 
         person = (await service.load_people(db, [uid(lina)]))[uid(lina)]
     assert person.topics == frozenset()  # a row without consent is ignored
     consent = await api.put(
-        "/v1/me/ai-profile/notice", json={"version": "introductions-2", "enabled": True}, headers=bearer(lina)
+        "/v1/me/ai-profile/notice", json={"version": "introductions-3", "enabled": True}, headers=bearer(lina)
     )
     assert consent.status_code == 200
     async with AsyncSession(engine) as db:

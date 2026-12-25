@@ -358,7 +358,7 @@ test('AI profile help: read, opt in and out, remove and restore a suggestion', a
       [
         'PUT',
         '/v1/me/ai-profile/notice',
-        JSON.stringify({ enabled: false, version: 'introductions-2', delete_answers: false }),
+        JSON.stringify({ enabled: false, version: 'introductions-3', delete_answers: false }),
       ],
       ['DELETE', '/v1/me/ai-profile/suggestions/topics/films', null],
       ['PUT', '/v1/me/ai-profile/suggestions/partner_preferences/corrects_gently', null],
@@ -800,7 +800,7 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
   assert.equal(rhythm.step, 'promise');
   const agreed = await client.agreeOnboarding({
     community_rules_version: 'v1',
-    notice_version: 'introductions-2',
+    notice_version: 'introductions-3',
   });
   assert.equal(agreed.step, 'questions');
   const done = await client.completeOnboarding();

@@ -11723,7 +11723,7 @@
         "properties": {
           "notice_version": {
             "type": "string",
-            "const": "introductions-2",
+            "const": "introductions-3",
             "title": "Notice Version"
           },
           "community_rules_version": {
@@ -12719,7 +12719,7 @@
           },
           "version": {
             "type": "string",
-            "const": "introductions-2",
+            "const": "introductions-3",
             "title": "Version"
           },
           "delete_answers": {
@@ -14871,6 +14871,13 @@
               }
             ],
             "title": "Prompt"
+          },
+          "starters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Starters"
           },
           "source": {
             "anyOf": [

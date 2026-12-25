@@ -1,7 +1,15 @@
-"""ACC-15 keeps a quick choice between written questions for prefetching."""
+"""Style and reasons supply context before any AI prompt."""
 
 from heloyu.modules.questions.catalogue import QUESTIONS
 
 
-def test_written_prompts_alternate_with_quick_choices() -> None:
-    assert [q.kind for q in QUESTIONS] == ["text", "choice", "text", "multi", "text", "choice"]
+def test_context_precedes_written_prompts() -> None:
+    assert [q.kind for q in QUESTIONS] == ["choice", "multi", "text", "text", "text", "choice"]
+    assert [q.code for q in QUESTIONS] == [
+        "talk_style",
+        "motivation",
+        "about_you",
+        "enjoy_talking",
+        "partner_qualities",
+        "frequency",
+    ]

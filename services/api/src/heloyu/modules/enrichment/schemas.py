@@ -39,7 +39,7 @@ class AiProfileOut(BaseModel):
 class ConsentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
-    version: Literal["introductions-2"]
+    version: Literal["introductions-3"]
     delete_answers: bool = False
 
 

@@ -1,6 +1,7 @@
 """What may be sent to the AI provider, and nothing else (AI-S04).
 
-Only the person's own answers to three questions, plus the language they learn and its level. Never a
+Private answers including style and motivation, prompts, app and learning languages, level and interests.
+Never a
 name, id, e-mail, university, gender, country, photo or message. Obvious contact details are removed
 first, even though the app asks people not to write them.
 """

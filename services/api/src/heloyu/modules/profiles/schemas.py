@@ -97,7 +97,7 @@ class OnboardingOut(BaseModel):
 
 class AgreementIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    notice_version: Literal["introductions-2"]
+    notice_version: Literal["introductions-3"]
     community_rules_version: str = Field(min_length=1, max_length=32)
 
 

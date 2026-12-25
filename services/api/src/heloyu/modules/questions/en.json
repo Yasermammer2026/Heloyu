@@ -85,5 +85,73 @@
     "أحب الموسيقى": "I love music",
     "أحب الطبخ": "I love cooking",
     "أحب مشاهدة الأفلام": "I like watching films"
+  },
+  "starters": {
+    "about_you": [
+      [
+        "I join in by…",
+        "My first thought about {} is…",
+        "I usually start with…"
+      ],
+      [
+        "I could open with…",
+        "My first question would be…",
+        "To introduce {} I might…"
+      ],
+      [
+        "It helps when…",
+        "I feel comfortable if…",
+        "Talking about {} is easier when…"
+      ],
+      [
+        "I feel most at ease when…",
+        "It depends on…",
+        "In a new group I might…"
+      ]
+    ],
+    "enjoy_talking": [
+      [
+        "One story about {} begins with…",
+        "I remember when…",
+        "I would tell you about…"
+      ],
+      [
+        "What I love about {} is…",
+        "My favourite part is…",
+        "I am drawn to…"
+      ],
+      [
+        "I would ask about…",
+        "What interests me about {} is…",
+        "I would love to know…"
+      ],
+      [
+        "I prefer sharing…",
+        "I enjoy stories when…",
+        "Ideas interest me if…"
+      ]
+    ],
+    "partner_qualities": [
+      [
+        "A partner could…",
+        "It helps me discuss {} when…",
+        "I would appreciate…"
+      ],
+      [
+        "A good listener would…",
+        "I feel heard when…",
+        "When we discuss {} I hope…"
+      ],
+      [
+        "Feedback helps when…",
+        "I prefer suggestions that…",
+        "When talking about {} I like…"
+      ],
+      [
+        "I appreciate encouragement when…",
+        "Corrections help if…",
+        "I would prefer…"
+      ]
+    ]
   }
 }

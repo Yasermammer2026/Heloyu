@@ -28,20 +28,21 @@ async def test_checked_content_and_adaptation(locale: str) -> None:
     for goal in TEXT_QUESTIONS:
         data.goal = goal
         data.variant = 0
-        assert (await choose(data, None)) == (c.bank[goal][0], "bank")
+        assert (await choose(data, None)) == (c.bank[goal][0], "bank", [])
         for i in range(3):
             data.variant = i
-            first, source = await choose(data, Fake())
+            first, source, starters = await choose(data, Fake())
             assert source == "ai"
+            assert len(set(starters)) == 3
             assert c.topics["music"] in first
             data.previous = {"about_you": c.topics["food"]}
-            other, source = await choose(data, Fake())
+            other, source, _ = await choose(data, Fake())
             assert source == "ai"
             assert other != first
             assert c.topics["food"] in other
             data.previous = {}
         data.easier = True
-        assert (await choose(data, Fake())) == (c.easy[goal], "ai")
+        assert (await choose(data, Fake()))[:2] == (c.easy[goal], "ai")
         data.easier = False
 
 
@@ -67,7 +68,10 @@ async def test_falls_back_without_echoing_unsafe_output(bad: str) -> None:
                 await asyncio.sleep(1)
             if bad == "down":
                 raise OSError
-            return Generated(question="What is your favourite story?" if bad == "moderation" else bad)
+            return Generated(
+                starters=(await super().write(data)).starters,
+                question="What is your favourite story?" if bad == "moderation" else bad,
+            )
 
         async def allowed(self, text: str) -> bool:
             return bad != "moderation"
@@ -103,7 +107,7 @@ async def test_every_approved_fallback_matches_the_reviewed_table(locale: str) -
         data.locale, data.goal = locale, goal
         for index, wording in enumerate(expected):
             data.variant = index
-            assert await choose(data, None) == (wording, "bank")
+            assert await choose(data, None) == (wording, "bank", [])
 
 
 @pytest.mark.parametrize("locale", ["en", "ar"])
@@ -116,7 +120,9 @@ async def test_bank_survives_provider_failure_for_each_goal(locale: str, failure
             if failure == "down":
                 raise OSError
             if failure == "unsafe":
-                return Generated(question="https://example.com?")
+                return Generated(
+                    starters=(await super().write(data)).starters, question="https://example.com?"
+                )
             return await super().write(data)
 
         async def allowed(self, text: str) -> bool:
@@ -126,4 +132,30 @@ async def test_bank_survives_provider_failure_for_each_goal(locale: str, failure
     data.locale = locale
     for goal in TEXT_QUESTIONS:
         data.goal = goal
-        assert await choose(data, Unavailable(), 0.01) == (content(locale).bank[goal][0], "bank")
+        assert await choose(data, Unavailable(), 0.01) == (content(locale).bank[goal][0], "bank", [])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "wrong?…",
+        "صح…",
+        "phone number…",
+        "a@example.org…",
+        "health…",
+        "Done.",
+        "I remember…",
+        "a" * 65 + "…",
+        "moderated…",
+        "",
+    ],
+)
+async def test_bad_starter_replaces_whole_bundle(bad: str) -> None:
+    class Broken(Fake):
+        async def write(self, data: Context) -> Generated:
+            return Generated(question="Which memory?", starters=["I remember…", "It started with…", bad])
+
+        async def allowed(self, text: str) -> bool:
+            return "moderated" not in text
+
+    assert await choose(example(), Broken()) == await choose(example(), None)

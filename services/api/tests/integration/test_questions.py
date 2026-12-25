@@ -92,7 +92,7 @@ async def test_answering_everything_makes_an_active_account_ready_and_not_sure_c
     assert not (await read(api, session))["ready_for_matching"]
     notice = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-2", "enabled": True},
+        json={"version": "introductions-3", "enabled": True},
         headers=bearer(session),
     )
     assert notice.status_code == 200
@@ -117,7 +117,7 @@ async def test_drafts_never_count_and_one_missing_answer_keeps_someone_not_ready
     session = await onboarded(api)
     notice = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-2", "enabled": True},
+        json={"version": "introductions-3", "enabled": True},
         headers=bearer(session),
     )
     assert notice.status_code == 200
@@ -417,16 +417,21 @@ async def test_generated_wording_is_private_stable_and_limited(api: AsyncClient)
     headers = bearer(me)
     assert (await api.post(path, headers=headers)).status_code == 409
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-3"}
     )
     assert ack.status_code == 200
-    first = (await api.post(path, headers=headers)).json()["questions"][0]
+    first = (await api.post(path, headers=headers)).json()["questions"][2]
     assert first["source"] == "ai"
+    assert len(set(first["starters"])) == 3
+    assert (
+        await put(api, me, "about_you", {"state": "answered", "text": first["starters"][0]})
+    ).status_code == 422
     assert first["prompt"]
-    assert (await read(api, me))["questions"][0] == first
+    assert (await read(api, me))["questions"][2] == first
     for n in (1, 2):
         changed = await api.post(path + "?action=swap", headers=headers)
-        assert changed.json()["questions"][0]["swaps"] == n
+        assert changed.json()["questions"][2]["starters"] != first["starters"]
+        assert changed.json()["questions"][2]["swaps"] == n
     assert (await api.post(path + "?action=swap", headers=headers)).status_code == 409
     assert (await api.post(path + "?action=easy", headers=headers)).status_code == 200
     assert (await api.post(path + "?action=easy", headers=headers)).status_code == 409
@@ -437,13 +442,13 @@ async def test_answer_binds_displayed_prompt_and_refuses_a_later_swap(api: Async
     headers = bearer(me)
     path = "/v1/me/questions/about_you"
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-3"}
     )
     assert ack.status_code == 200
     assert (await api.post("/v1/me/questions/frequency/prepare", headers=headers)).status_code == 422
     assert (await api.post(path + "/prepare?action=swap", headers=headers)).status_code == 409
-    wording = (await api.post(path + "/prepare", headers=headers)).json()["questions"][0]
-    assert (await api.post(path + "/prepare", headers=headers)).json()["questions"][0] == wording
+    wording = (await api.post(path + "/prepare", headers=headers)).json()["questions"][2]
+    assert (await api.post(path + "/prepare", headers=headers)).json()["questions"][2] == wording
     body = {"state": "answered", "text": "I like cooking", "revision": 0, "displayed_prompt": "Different?"}
     assert (await api.put(path, headers=headers, json=body)).status_code == 409
     body["displayed_prompt"] = wording["prompt"]
@@ -451,9 +456,9 @@ async def test_answer_binds_displayed_prompt_and_refuses_a_later_swap(api: Async
     assert (await api.post(path + "/prepare?action=swap", headers=headers)).status_code == 409
     next_question = (await api.post("/v1/me/questions/enjoy_talking/prepare", headers=headers)).json()[
         "questions"
-    ][2]
+    ][3]
     assert "cooking" in next_question["prompt"]
-    assert (await read(api, me))["questions"][0]["prompt"] == wording["prompt"]
+    assert (await read(api, me))["questions"][2]["prompt"] == wording["prompt"]
 
 
 async def test_outage_returns_stable_bank_prompt_and_swaps(
@@ -467,15 +472,51 @@ async def test_outage_returns_stable_bank_prompt_and_swaps(
     monkeypatch.setattr(Fake, "write", down)
     headers = bearer(await onboarded(api))
     ack = await api.put(
-        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
+        "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-3"}
     )
     assert ack.status_code == 200
     seen = set()
     for action in ["show", "swap", "swap", "easy"]:
         response = await api.post(f"/v1/me/questions/about_you/prepare?action={action}", headers=headers)
         assert response.status_code == 200
-        question = response.json()["questions"][0]
+        question = response.json()["questions"][2]
         assert question["source"] == "bank"
         assert question["prompt"] in content("en").bank["about_you"]
         assert question["prompt"] not in seen
         seen.add(question["prompt"])
+
+
+async def test_context_allowlist(api: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from heloyu.modules.questions import smart
+
+    me = await onboarded(api)
+    headers = bearer(me)
+    assert (
+        await api.put(
+            "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-3"}
+        )
+    ).status_code == 200
+    for code in ("talk_style", "motivation"):
+        assert (await put(api, me, code, ANSWERS[code])).status_code == 200
+    seen = []
+    write = smart.Fake.write
+
+    async def capture(self: smart.Fake, data: smart.Context) -> smart.Generated:
+        seen.append(data.model_dump())
+        return await write(self, data)
+
+    monkeypatch.setattr(smart.Fake, "write", capture)
+    assert (await api.post("/v1/me/questions/about_you/prepare", headers=headers)).status_code == 200
+    assert set(seen[0]) == {
+        "goal",
+        "locale",
+        "target",
+        "level",
+        "interests",
+        "previous",
+        "choices",
+        "variant",
+        "easier",
+    }
+    assert seen[0]["previous"] == {"motivation": "Songs"}
+    assert seen[0]["choices"] == {"talk_style": ["listener"], "motivation": ["family", "travel"]}

@@ -61,7 +61,12 @@ async def test_reasoning_and_page_usage(
 
     parse = AsyncMock(
         side_effect=[
-            reply({"question": "Do you cook?"}),
+            reply(
+                {
+                    "question": "Do you cook?",
+                    "starters": ["I cook when…", "I enjoy…", "My favourite dish is…"],
+                }
+            ),
             reply(
                 {
                     "sections": [
@@ -85,6 +90,7 @@ async def test_reasoning_and_page_usage(
     )
     await page.generate(settings, ["cook private-marker"], None)
     assert parse.await_count == 3
+    assert parse.await_args_list[0].kwargs["max_output_tokens"] == 480
     for call in parse.await_args_list:
         assert call.kwargs["reasoning"] == {"effort": "low"}
         assert call.kwargs["store"] is False

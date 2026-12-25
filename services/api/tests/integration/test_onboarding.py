@@ -492,7 +492,7 @@ async def test_agreement_is_atomic_versioned_and_never_activates_or_grants_spark
     prepare = "/v1/me/questions/about_you/prepare"
     agreement = {
         "community_rules_version": LEGAL,
-        "notice_version": "introductions-2",
+        "notice_version": "introductions-3",
     }
     assert (await api.post(complete, headers=headers)).status_code == 409
     assert (await api.post(prepare, headers=headers)).status_code == 409
@@ -525,7 +525,7 @@ async def test_agreement_is_atomic_versioned_and_never_activates_or_grants_spark
 
     assert (
         await api.put(
-            "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-2"}
+            "/v1/me/ai-profile/notice", headers=headers, json={"enabled": True, "version": "introductions-3"}
         )
     ).status_code == 409
     assert await grants() == []

@@ -242,6 +242,7 @@ export type AnswerState = z.infer<typeof answerStateSchema>;
 export const questionSchema = z.object({
   prompt: z.string().nullish(),
   source: z.string().nullish(),
+  starters: z.array(z.string()).optional(),
   swaps: z.number().optional(),
   followup: z.boolean().optional(),
   code: questionCodeSchema,
@@ -914,7 +915,7 @@ export interface PreferencesBody {
 
 export interface AgreementBody {
   community_rules_version: string;
-  notice_version: 'introductions-2';
+  notice_version: 'introductions-3';
 }
 
 // --- Errors -----------------------------------------------------------------------------------------------
@@ -1160,7 +1161,7 @@ export function createApiClient({
     aiProfile: () => call('get', e.aiProfile.path, aiProfileSchema, { auth: true }),
     setAiProfileConsent: (enabled: boolean, delete_answers = false) =>
       call('put', e.setAiProfileConsent.path, aiProfileSchema, {
-        body: { enabled, version: 'introductions-2', delete_answers },
+        body: { enabled, version: 'introductions-3', delete_answers },
         auth: true,
       }),
     removeSuggestion: (category: SuggestionCategory, value: string) =>

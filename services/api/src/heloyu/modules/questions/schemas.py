@@ -9,6 +9,7 @@ State = Literal["draft", "answered", "not_sure"]
 
 class QuestionOut(BaseModel):
     prompt: str | None = None
+    starters: list[str] = Field(default_factory=list)
     source: str | None = None
     swaps: int = 0
     followup: bool = False

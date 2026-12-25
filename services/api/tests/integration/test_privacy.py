@@ -75,7 +75,7 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
     assert (
         await api.put(
             "/v1/me/ai-profile/notice",
-            json={"version": "introductions-2", "enabled": True},
+            json={"version": "introductions-3", "enabled": True},
             headers=bearer(session),
         )
     ).status_code == 200
@@ -108,7 +108,7 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
     # The same through the AI choice itself.
     again = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-2", "enabled": True},
+        json={"version": "introductions-3", "enabled": True},
         headers=bearer(session),
     )
     assert again.status_code == 200
@@ -123,7 +123,7 @@ async def test_withdrawing_never_records_a_time_before_the_grant(
         await db.commit()
     off = await api.put(
         "/v1/me/ai-profile/notice",
-        json={"version": "introductions-2", "enabled": False},
+        json={"version": "introductions-3", "enabled": False},
         headers=bearer(session),
     )
     assert off.status_code == 200, off.text

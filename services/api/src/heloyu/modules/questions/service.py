@@ -16,7 +16,7 @@ from heloyu.modules.questions.models import ProfileAnswer, Prompt
 from heloyu.modules.questions.schemas import AnswerIn, AnswerOut, QuestionOut, QuestionsOut
 
 FREQUENCY = "frequency"
-NOTICE = "introductions-2"
+NOTICE = "introductions-3"
 
 
 def current_notices() -> Select[uuid.UUID]:
@@ -88,24 +88,34 @@ async def save(session: AsyncSession, user: User, code: str, data: AnswerIn) -> 
             raise conflict("preferences_first", "Choose how you'd like to practise first.")
     # The frequency value lives in preferences.frequency; its row keeps only the state and revision.
     prompt = await session.get(Prompt, (user.id, code, user.language))
-    from heloyu.modules.questions.smart import content
+    from heloyu.modules.questions.smart import content, stem
 
     prior = await session.get(ProfileAnswer, (user.id, code)) if data.revision else None
     language = user.language
+    starters = prompt.starters if prompt else []
     wording = prompt.wording if prompt else None
     source = prompt.source if prompt else None
+    if (
+        body
+        and data.state == "answered"
+        and any(stem(body) == stem(x) for x in (prior.starters if prior else starters))
+    ):
+        raise invalid({"text": ["unfinished"]})
     version = prompt.version if prompt else None
     if question.kind == "text":
         original = content(user.language).bank[code][0]
         if prior and prior.prompt:
+            starters = prior.starters
             wording, source, version = prior.prompt, prior.source, prior.prompt_version
             language = prior.language or language
         elif not wording or data.displayed_prompt == original:
+            starters = []
             wording, source, version = original, "bank", 1
         if data.displayed_prompt and data.displayed_prompt != wording:
             raise _changed()
     values = {
         "language": language,
+        "starters": starters,
         "prompt": wording,
         "source": source,
         "prompt_version": version,
@@ -279,13 +289,20 @@ async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
             return {"prompt": f"لماذا {target}؟" if user.language == "ar" else f"Why {target}?"}
         if code in stored:
             return {
+                "starters": stored[code].starters,
                 "prompt": stored[code].prompt,
                 "source": stored[code].source,
                 "followup": code in prompts and prompts[code].followup,
             }
         if code in prompts:
             p = prompts[code]
-            return {"prompt": p.wording, "source": p.source, "swaps": p.swaps, "followup": p.followup}
+            return {
+                "starters": p.starters,
+                "prompt": p.wording,
+                "source": p.source,
+                "swaps": p.swaps,
+                "followup": p.followup,
+            }
         return {}
 
     return QuestionsOut(

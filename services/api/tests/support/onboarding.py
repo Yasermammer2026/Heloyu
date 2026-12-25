@@ -46,13 +46,13 @@ async def onboarded(api: AsyncClient, *, retain_answers: bool = False, **overrid
     stopped = await api.put(
         "/v1/me/ai-profile/notice",
         headers=bearer(session),
-        json={"version": "introductions-2", "enabled": False, "delete_answers": True},
+        json={"version": "introductions-3", "enabled": False, "delete_answers": True},
     )
     assert stopped.status_code == 200
     return session
 
 
-AGREEMENT = {"community_rules_version": LEGAL, "notice_version": "introductions-2"}
+AGREEMENT = {"community_rules_version": LEGAL, "notice_version": "introductions-3"}
 
 
 async def activate(api: AsyncClient, session: dict[str, Any]) -> None:
