@@ -51,6 +51,7 @@ beforeEach(async () => {
   mocked.room.mockResolvedValue(room());
   mocked.rooms.mockResolvedValue([]);
   mocked.matching.mockResolvedValue({
+    circle_limit: 2,
     partner_limit: 1,
     partner_cap: 3,
     available: true,

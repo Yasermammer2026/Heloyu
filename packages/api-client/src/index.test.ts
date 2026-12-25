@@ -383,7 +383,14 @@ test('introductions: read and change matching, answer, fetch a photo and end a p
     },
     room: null,
   };
-  const matching = { partner_limit: 1, partner_cap: 3, available: true, ready: true, formats: [idle] };
+  const matching = {
+    circle_limit: 2,
+    partner_limit: 1,
+    partner_cap: 3,
+    available: true,
+    ready: true,
+    formats: [idle],
+  };
   const introduction = {
     id: 'i-1',
     format: 'partner',
@@ -916,6 +923,7 @@ test('a partner break: set it, end one named partnership, and read the break fie
   const none = () => new Response(null, { status: 204 });
   const summary = { id: 'r 1', kind: 'partner', joined_at: 't', on_break: true, partner_on_break: false };
   const matching = {
+    circle_limit: 2,
     partner_limit: 1,
     partner_cap: 3,
     available: true,

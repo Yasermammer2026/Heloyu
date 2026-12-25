@@ -345,6 +345,7 @@ describe('a partner break (CIR-10)', () => {
 test.each([2, 5, 8])('all %i partners get equal cards and a server limit', async (count) => {
   mocked.matching.mockResolvedValue(
     matching([{ chosen: true, state: 'matched', room_for_another: false }], {
+      circle_limit: 2,
       partner_limit: count,
       partner_cap: count + 2,
     }),

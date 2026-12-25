@@ -65,12 +65,6 @@ class RoomMember(Base):
             name="left_reason_known",
         ),
         CheckConstraint("kind IN ('partner', 'circle')", name="kind_known"),
-        Index(
-            "uq_room_members_one_circle",
-            "user_id",
-            unique=True,
-            postgresql_where=text("left_at IS NULL AND kind='circle'"),
-        ),
         Index("ix_room_members_user_id", "user_id"),
     )
 

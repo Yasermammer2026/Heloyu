@@ -24,7 +24,6 @@ import pytest
 from httpx import AsyncClient
 from redis.asyncio import Redis
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from heloyu.core.config import Settings
@@ -238,17 +237,17 @@ async def test_without_a_break_a_second_partner_is_refused(
         await db.commit()
     async with sessions() as db:
         assert await service.offer(db, redis, test_settings, uid(sara), uid(maya)) is None
-    async with AsyncSession(engine) as db:  # the unique index now protects circles only
+    # The former index is gone. Check the same single-seat rule under the person lock.
+    monkey_limit = test_settings.model_copy(update={"circle_limit": 1})
+    async with sessions() as db:
         other = Room(kind="circle", language_id=language_id, capacity=3)
-        first = Room(kind="circle", language_id=language_id, capacity=3)
-        db.add(first)
         db.add(other)
         await db.flush()
-        db.add(RoomMember(room_id=first.id, user_id=uid(sara), kind="circle"))
-        await db.flush()
         db.add(RoomMember(room_id=other.id, user_id=uid(sara), kind="circle"))
-        with pytest.raises(IntegrityError):
-            await db.flush()
+        await db.flush()
+        with pytest.raises(AppError) as full:
+            await service.start(db, redis, uid(sara), "circle", monkey_limit)
+        assert full.value.code == "circles_full"
     assert await open_rooms(engine, sara) == {room_id}
 
 

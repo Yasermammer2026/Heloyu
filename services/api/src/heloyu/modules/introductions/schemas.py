@@ -64,6 +64,7 @@ class FormatStateOut(BaseModel):
 
 
 class MatchingOut(BaseModel):
+    circle_limit: int
     partner_limit: int
     partner_cap: int
     available: bool = Field(description="Matching is switched on for this server and not paused by staff.")

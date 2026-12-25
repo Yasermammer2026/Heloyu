@@ -213,6 +213,13 @@ async def load_people(
         )
     ):
         partners[owner].add(peer)
+    seated: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for user, room in await session.execute(
+        select(RoomMember.user_id, RoomMember.room_id).where(
+            RoomMember.kind == "circle", RoomMember.user_id.in_(ids), RoomMember.left_at.is_(None)
+        )
+    ):
+        seated[user].add(room)
     people: dict[uuid.UUID, Person] = {}
     for user_id in ids:
         if user_id not in targets or user_id not in preferences:
@@ -230,6 +237,7 @@ async def load_people(
             spoken=frozenset(spoken[user_id]),
             modes=frozenset(prefs.modes),
             formats=frozenset(prefs.formats),
+            circles=frozenset(seated[user_id]),
             partners=frozenset(partners[user_id]),
             free_formats=frozenset(prefs.formats) - full[user_id],
             comfortable_with=prefs.comfortable_with,

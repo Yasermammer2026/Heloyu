@@ -110,6 +110,7 @@ beforeEach(async () => {
   });
   // A tiny stand-in for the API: it remembers what was saved, like the real server.
   mocked.matching.mockResolvedValue({
+    circle_limit: 2,
     partner_limit: 3,
     partner_cap: 4,
     available: true,

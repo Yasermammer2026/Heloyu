@@ -21,11 +21,12 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.sql.elements import ColumnElement
 
 from heloyu.core.config import Settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.audit.service import record
-from heloyu.modules.introductions import service
+from heloyu.modules.introductions import partners, service
 from heloyu.modules.introductions.models import Introduction, MatchRequest
 from heloyu.modules.introductions.models import IntroductionParticipant as Participant
 from heloyu.modules.languages.models import Language
@@ -52,6 +53,22 @@ async def backup_candidates(
         )
         .exists()
     )
+    already = (
+        select(RoomMember.user_id)
+        .join(Room, Room.id == RoomMember.room_id)
+        .where(RoomMember.left_at.is_(None), Room.circle_kind == "same_language")
+    )
+    cooling = (
+        select(Participant.user_id)
+        .join(Introduction, Introduction.id == Participant.introduction_id)
+        .where(
+            Introduction.format == "circle",
+            Introduction.state.in_(("declined", "expired")),
+            Introduction.closed_at > now - timedelta(hours=settings.circle_backup_cooldown_hours),
+            Participant.response.in_(("declined", "pending")),
+            (Introduction.state == "expired") | (Participant.response == "declined"),
+        )
+    )
     return set(
         await session.scalars(
             select(MatchRequest.user_id)
@@ -61,6 +78,8 @@ async def backup_candidates(
                 MatchRequest.format == "circle",
                 MatchRequest.state.in_(("waiting", "paused")),
                 ~Preferences.exchange_only,
+                MatchRequest.user_id.not_in(cooling),
+                (~possible | MatchRequest.user_id.not_in(already)),
                 (MatchRequest.waiting_since <= now - timedelta(days=settings.circle_backup_days)) | ~possible,
             )
         )
@@ -147,6 +166,26 @@ async def _insert(
     return introduction
 
 
+async def recent_groups(
+    session: AsyncSession, ids: Sequence[uuid.UUID], settings: Settings, now: datetime
+) -> frozenset[frozenset[uuid.UUID]]:
+    related = select(Participant.introduction_id).where(
+        Participant.user_id.in_(ids), Participant.format == "circle"
+    )
+    groups = await session.scalars(
+        select(func.array_agg(Participant.user_id))
+        .join(Introduction, Introduction.id == Participant.introduction_id)
+        .where(
+            Introduction.id.in_(related),
+            Introduction.room_id.is_(None),
+            Introduction.state.in_(("declined", "expired")),
+            Introduction.closed_at > now - timedelta(days=settings.introduction_cooldown_days),
+        )
+        .group_by(Participant.introduction_id)
+    )
+    return frozenset(frozenset(g) for g in groups)
+
+
 async def offer_new(
     session: AsyncSession,
     redis: Redis,
@@ -160,7 +199,10 @@ async def offer_new(
     requests = await _waiting_requests(session, ids)
     if not CIRCLE_OPENS_AT <= len(ids) <= CIRCLE_CAPACITY or len(requests) != len(ids):
         return None
-    people = await matching.load_people(session, ids, now)
+    await partners.lock_people(session, ids)
+    if frozenset(ids) in await recent_groups(session, ids, settings, now):
+        return None
+    people = await matching.load_people(session, ids, now, settings=settings)
     if len(people) != len(ids) or why_not_together([people[user_id] for user_id in ids]) is not None:
         return None
     targets = sorted({p.target.id for p in people.values()})
@@ -203,11 +245,16 @@ async def invite(
     """Offer one free seat in an open circle to one waiting person who fits every member."""
     now = now or utcnow()
     requests = await _waiting_requests(session, [user_id])
+    await partners.lock_people(session, [user_id])
     room = await session.get(Room, room_id, with_for_update=True)
     if not requests or room is None or room.kind != "circle" or room.closed_at is not None:
         return None
     members = await _members(session, room_id)
-    if not members or len(members) >= room.capacity or user_id in members:
+    if (
+        not members
+        or len(members) >= room.capacity
+        or await session.get(RoomMember, (room_id, user_id)) is not None
+    ):
         return None
     if requests[0].language_id not in languages(room):
         return None
@@ -215,8 +262,8 @@ async def invite(
         return None
     if user_id in await _recently_declined(session, room_id, settings, now):
         return None
-    people = await matching.load_people(session, members, now, wait_for_tags=False)
-    people.update(await matching.load_people(session, [user_id], now))
+    people = await matching.load_people(session, members, now, wait_for_tags=False, settings=settings)
+    people.update(await matching.load_people(session, [user_id], now, settings=settings))
     if user_id not in people or len(people) != len(members) + 1:
         return None
     if {p.target.id for p in people.values()} != languages(room):
@@ -253,18 +300,23 @@ async def complete(
             .with_for_update()
         )
     )
+    await partners.lock_people(session, ids)
     for participant in participants:  # closed either way; and so not counted as "no room" by the recheck
         participant.open = False
     await session.flush()
+    full = await service.full_formats(session, ids, settings)
+    if any("circle" in full.get(uid, set()) for uid in ids):
+        await service._close(session, introduction, "cancelled", now)
+        return
     if not introduction.second_language_id and await backup_candidates(session, ids, settings, now) != set(
         ids
     ):
         await service._close(session, introduction, "cancelled", now)
         return
     if introduction.room_id is None:
-        room = await _open_room(session, introduction, ids, now)
+        room = await _open_room(session, introduction, ids, now, settings)
     else:
-        room = await _take_seat(session, introduction, ids[0], now)
+        room = await _take_seat(session, introduction, ids[0], now, settings)
     if room is None:
         return
     service._move(introduction, "accepted", now)
@@ -284,9 +336,9 @@ async def complete(
 
 
 async def _open_room(
-    session: AsyncSession, introduction: Introduction, ids: list[uuid.UUID], now: datetime
+    session: AsyncSession, introduction: Introduction, ids: list[uuid.UUID], now: datetime, settings: Settings
 ) -> Room | None:
-    people = await matching.load_people(session, ids, now, wait_for_tags=False)
+    people = await matching.load_people(session, ids, now, wait_for_tags=False, settings=settings)
     reason = "not_ready" if len(people) != len(ids) else why_not_together([people[i] for i in ids])
     if {p.target.id for p in people.values()} != languages(introduction):
         reason = "language"
@@ -308,7 +360,7 @@ async def _open_room(
 
 
 async def _take_seat(
-    session: AsyncSession, introduction: Introduction, newcomer: uuid.UUID, now: datetime
+    session: AsyncSession, introduction: Introduction, newcomer: uuid.UUID, now: datetime, settings: Settings
 ) -> Room | None:
     """The last-seat race ends here: the room row is locked, so two newcomers are counted one after the
     other and only one can take the last place."""
@@ -317,7 +369,9 @@ async def _take_seat(
     if room is None or room.closed_at is not None or len(members) >= room.capacity:
         await service._close(session, introduction, "cancelled", now)
         return None
-    people = await matching.load_people(session, [newcomer, *members], now, wait_for_tags=False)
+    people = await matching.load_people(
+        session, [newcomer, *members], now, wait_for_tags=False, settings=settings
+    )
     fits = newcomer in people and len(people) == len(members) + 1
     if (
         not fits
@@ -341,10 +395,51 @@ async def run(
     now = now or utcnow()
     if not settings.matching_on:
         return 0
+    async with sessions() as session:
+        offset = await _offset(redis, "requests")
+        query = (
+            select(MatchRequest.user_id)
+            .where(MatchRequest.format == "circle", MatchRequest.state == "waiting")
+            .order_by(_has_circle(), MatchRequest.waiting_since, MatchRequest.user_id)
+            .limit(limit + 1)
+        )
+        batch = list(await session.scalars(query.offset(offset)))
+        if not batch and offset:
+            offset = 0
+            batch = list(await session.scalars(query))
+        await _advance(redis, "requests", offset, limit, len(batch))
+    queue = batch[:limit]
     made = 0
     for exchange in (True, False):
-        made += await _pass(sessions, redis, settings, now, limit, exchange)
+        made += await _fill_seats(sessions, redis, settings, now, limit, exchange, queue)
+        made += await _pass(sessions, redis, settings, now, queue, exchange)
     return made
+
+
+def _has_circle() -> ColumnElement[bool]:
+    return MatchRequest.user_id.in_(
+        select(RoomMember.user_id).where(RoomMember.kind == "circle", RoomMember.left_at.is_(None))
+    )
+
+
+async def _offset(redis: Redis, name: str) -> int:
+    from redis.exceptions import RedisError
+
+    try:
+        return int(await redis.get(f"match:{RULES_VERSION}:circle:{name}") or 0)
+    except (ValueError, RedisError):
+        return 0
+
+
+async def _advance(redis: Redis, name: str, offset: int, limit: int, count: int) -> None:
+    from redis.exceptions import RedisError
+
+    try:
+        await redis.set(
+            f"match:{RULES_VERSION}:circle:{name}", offset + limit if count > limit else 0, ex=3600
+        )
+    except RedisError:
+        logger.warning("Circle sweep cursor unavailable")
 
 
 async def _pass(
@@ -352,37 +447,41 @@ async def _pass(
     redis: Redis,
     settings: Settings,
     now: datetime,
-    limit: int,
+    queue: list[uuid.UUID],
     exchange: bool,
 ) -> int:
-    made = await _fill_seats(sessions, redis, settings, now, limit, exchange)
+    made = 0
     async with sessions() as session:
-        queue = list(
-            await session.scalars(
-                select(MatchRequest.user_id)
-                .where(MatchRequest.format == "circle", MatchRequest.state == "waiting")
-                .order_by(MatchRequest.waiting_since, MatchRequest.user_id)
-                .limit(limit)
-            )
-        )
-        if not exchange:
-            eligible = await backup_candidates(session, queue, settings, now)
-            queue = [u for u in queue if u in eligible]
+        eligible = set(queue) if exchange else await backup_candidates(session, queue, settings, now)
+        avoided = await recent_groups(session, queue, settings, now)
     for user_id in queue:
+        if user_id not in eligible:
+            continue
         async with sessions() as session:
             if await _busy(session, user_id):
                 continue
             ranked = await search.ranked_for(
                 session, redis, user_id, "circle", now, pool="waiting", fresh=True
             )
-            free = [item.id for item in ranked if not await _busy(session, item.id)]
+            busy = set(
+                await session.scalars(
+                    select(Participant.user_id).where(
+                        Participant.open,
+                        Participant.format == "circle",
+                        Participant.user_id.in_([r.id for r in ranked]),
+                    )
+                )
+            )
+            free = [r.id for r in ranked if r.id not in busy and (exchange or r.id in eligible)]
             people = await matching.load_people(session, [user_id, *free], now)
             if user_id not in people:
                 continue
             if not exchange:
                 allowed = await backup_candidates(session, free, settings, now)
                 free = [u for u in free if u in allowed]
-            group = form(people[user_id], [people[i] for i in free if i in people], exchange=exchange)
+            group = form(
+                people[user_id], [people[i] for i in free if i in people], exchange=exchange, avoided=avoided
+            )
             if group and await offer_new(session, redis, settings, [person.id for person in group], now):
                 await session.commit()
                 made += 1
@@ -408,12 +507,15 @@ async def _fill_seats(
     now: datetime,
     limit: int,
     exchange: bool,
+    queue: list[uuid.UUID],
 ) -> int:
     members = func.count(RoomMember.user_id).filter(RoomMember.left_at.is_(None))
     pending = select(Introduction.room_id).where(
         Introduction.state == "offered", Introduction.room_id.is_not(None)
     )
     async with sessions() as session:
+        name = "exchange" if exchange else "backup"
+        offset = await _offset(redis, name)
         rooms = list(
             await session.execute(
                 select(Room.id, Room.language_id, Room.second_language_id)
@@ -423,9 +525,12 @@ async def _fill_seats(
                 .group_by(Room.id)
                 .having(members > 0, members < Room.capacity)
                 .order_by(Room.created_at, Room.id)
-                .limit(limit)
+                .limit(limit + 1)
+                .offset(offset)
             )
         )
+        await _advance(redis, name, offset, limit, len(rooms))
+        rooms = rooms[:limit]
     made = 0
     for room_id, language_id, second in rooms:
         async with sessions() as session:
@@ -444,8 +549,10 @@ async def _fill_seats(
                         MatchRequest.format == "circle",
                         MatchRequest.state == "waiting",
                         MatchRequest.language_id.in_([language_id, second]),
+                        MatchRequest.user_id.in_(queue),
                     )
                     .order_by(
+                        _has_circle(),
                         (MatchRequest.language_id != preferred),
                         MatchRequest.waiting_since,
                         MatchRequest.user_id,
@@ -471,36 +578,38 @@ async def leave_for_block(
     """Brief 4.5 (proposed): when two people in the same circle block each other, the person who blocks
     leaves this circle and is first in line for another. The others see only that someone left. True if
     the blocker left a circle."""
-    shared = await session.scalar(
-        select(RoomMember.room_id)
-        .join(Room, Room.id == RoomMember.room_id)
-        .where(
-            RoomMember.user_id == blocker,
-            RoomMember.kind == "circle",
-            RoomMember.left_at.is_(None),
-            Room.closed_at.is_(None),
-            RoomMember.room_id.in_(
-                select(RoomMember.room_id).where(RoomMember.user_id == blocked, RoomMember.left_at.is_(None))
-            ),
+    shared = list(
+        await session.scalars(
+            select(RoomMember.room_id)
+            .join(Room, Room.id == RoomMember.room_id)
+            .where(
+                RoomMember.user_id == blocker,
+                RoomMember.kind == "circle",
+                RoomMember.left_at.is_(None),
+                Room.closed_at.is_(None),
+                RoomMember.room_id.in_(
+                    select(RoomMember.room_id).where(
+                        RoomMember.user_id == blocked, RoomMember.left_at.is_(None)
+                    )
+                ),
+            )
         )
     )
-    if shared is None:
+    if not shared:
         return False
-    membership = await session.get(RoomMember, (shared, blocker), with_for_update=True)
-    if membership is None:  # pragma: no cover - selected just above in this transaction
-        return False
-    membership.left_at, membership.left_reason = now, "left"
-    language_id = await session.scalar(
-        select(UserLanguage.language_id).where(UserLanguage.user_id == blocker, UserLanguage.is_active)
-    )
-    session.add(
-        MatchRequest(
-            user_id=blocker,
-            format="circle",
-            language_id=language_id,
-            waiting_since=now - timedelta(days=WAIT_BONUS_DAYS),  # first in line, as promised
+    for room_id in sorted(shared):
+        membership = await session.get(RoomMember, (room_id, blocker), with_for_update=True)
+        if membership:
+            membership.left_at, membership.left_reason = now, "left"
+    request = await service.open_request(session, blocker, "circle")
+    if request is None:
+        language_id = await session.scalar(
+            select(UserLanguage.language_id).where(UserLanguage.user_id == blocker, UserLanguage.is_active)
         )
-    )
+        request = MatchRequest(user_id=blocker, format="circle", language_id=language_id)
+        session.add(request)
+    request.state, request.paused_reason = "waiting", None
+    request.waiting_since = now - timedelta(days=WAIT_BONUS_DAYS)
     await session.flush()
     await cache.forget(redis, blocker)
     return True

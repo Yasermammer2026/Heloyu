@@ -1,6 +1,7 @@
 """Pure exchange and same-language circle rules (CIR-11)."""
 
 import dataclasses
+import uuid
 from collections.abc import Sequence
 from itertools import combinations
 
@@ -22,6 +23,8 @@ def why_not_together(people: Sequence[Person]) -> str | None:
             return reason
     if not _owners_present(people, people):
         return "fictional"
+    if people and all(p.circles for p in people) and frozenset.intersection(*(p.circles for p in people)):
+        return "together"
     return _language_check(people)
 
 
@@ -60,7 +63,12 @@ def why_not_joining(newcomer: Person, members: Sequence[Person]) -> str | None:
 
 
 def form(
-    anchor: Person, ranked: Sequence[Person], size: int = CIRCLE_OPENS_AT, *, exchange: bool | None = None
+    anchor: Person,
+    ranked: Sequence[Person],
+    size: int = CIRCLE_OPENS_AT,
+    *,
+    exchange: bool | None = None,
+    avoided: frozenset[frozenset[uuid.UUID]] = frozenset(),
 ) -> list[Person] | None:
     """Search both sides in rank order, preferring balanced exchanges, then strong backups."""
     same = [p for p in ranked if p.id != anchor.id and p.target.id == anchor.target.id][:SEARCH_WIDTH]
@@ -75,7 +83,7 @@ def form(
             if delta >= imbalance:
                 continue
             group = [anchor, *others]
-            if why_not_together(group) is None:
+            if frozenset(p.id for p in group) not in avoided and why_not_together(group) is None:
                 best, imbalance = group, delta
                 if delta == size % 2:
                     break
@@ -86,7 +94,7 @@ def form(
     fallback = None
     for others in combinations(same, size - 1):
         group = [anchor, *others]
-        if why_not_together(group) is None:
+        if frozenset(p.id for p in group) not in avoided and why_not_together(group) is None:
             if any(strong(p) for p in group):
                 return group
             fallback = fallback or group

@@ -13962,6 +13962,10 @@
       },
       "MatchingOut": {
         "properties": {
+          "circle_limit": {
+            "type": "integer",
+            "title": "Circle Limit"
+          },
           "partner_limit": {
             "type": "integer",
             "title": "Partner Limit"
@@ -13989,7 +13993,7 @@
           }
         },
         "type": "object",
-        "required": ["partner_limit", "partner_cap", "available", "ready", "formats"],
+        "required": ["circle_limit", "partner_limit", "partner_cap", "available", "ready", "formats"],
         "title": "MatchingOut"
       },
       "MatchingOverviewOut": {

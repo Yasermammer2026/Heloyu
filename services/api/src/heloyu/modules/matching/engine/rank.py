@@ -41,8 +41,6 @@ def rank(
         total = score(person, candidate, format, on, weights).total + wait_bonus(candidate.waiting_since, now)
         waited = int((now - candidate.waiting_since).total_seconds()) if candidate.waiting_since else 0
         ranked.append(Ranked(candidate.id, round(total, 4), max(waited, 0)))
-    partnered = (
-        {candidate.id for candidate in candidates if candidate.partners} if format == "partner" else set()
-    )
+    partnered = {c.id for c in candidates if (c.partners if format == "partner" else c.circles)}
     ranked.sort(key=lambda item: (item.id in partnered, -item.score, -item.waited_seconds, str(item.id)))
     return ranked[:limit]

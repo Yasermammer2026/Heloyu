@@ -103,9 +103,10 @@ async def full_formats(
     settings when given (the offer and the final yes, under the people locks), else the process's."""
     full: dict[uuid.UUID, set[str]] = {}
     for (user_id,) in await session.execute(
-        select(RoomMember.user_id).where(
-            RoomMember.user_id.in_(ids), RoomMember.kind == "circle", RoomMember.left_at.is_(None)
-        )
+        select(RoomMember.user_id)
+        .where(RoomMember.user_id.in_(ids), RoomMember.kind == "circle", RoomMember.left_at.is_(None))
+        .group_by(RoomMember.user_id)
+        .having(func.count() >= (settings or get_settings()).circle_limit)
     ):
         full.setdefault(user_id, set()).add("circle")
     for user_id in await partners.without_place(session, ids, settings or get_settings()):
@@ -159,6 +160,14 @@ async def start(
         # moment either sees this request and closes it, or is seen here and refuses it.
         await partners.lock_people(session, [user_id])
         await _needs_place(session, user_id, settings or get_settings())
+    else:
+        await partners.lock_people(session, [user_id])
+        if request is None:
+            request = await open_request(session, user_id, format)
+        if request is None and "circle" in (await full_formats(session, [user_id], settings)).get(
+            user_id, set()
+        ):
+            raise conflict("circles_full", "Leave a circle before joining another.")
     if request is not None:
         if request.state == "paused":
             request.state, request.paused_reason, request.expiries_in_a_row = "waiting", None, 0
@@ -743,6 +752,7 @@ async def after_block(
             await _close(session, introduction, "cancelled", now)
     from heloyu.modules.introductions import circles
 
+    await open_request(session, blocker, "circle", lock=True)
     await circles.cancel_seats_between(session, blocker, blocked, now)  # introductions: before people
     await partners.lock_people(session, (blocker, blocked))
     shared = await session.scalars(
@@ -893,7 +903,7 @@ async def matching_out(
         nobody_fits, suggestions = False, []
         mine = rooms.get(format, [])
         room = mine[0] if mine else None
-        if request is not None and (format == "partner" or not mine):  # looking again during a break
+        if request is not None:
             current = "paused" if request.state == "paused" else "waiting"
         elif mine:
             current = "matched"
@@ -912,6 +922,7 @@ async def matching_out(
         ):
             nobody_fits = True
             suggestions = _suggestions(format, chosen, preferences.scope if preferences else "world")
+        circles_full = len(mine) + int(format in offers) >= settings.circle_limit
         backup = False
         if format == "circle" and request is not None:
             from heloyu.modules.introductions.circles import backup_candidates
@@ -931,11 +942,12 @@ async def matching_out(
                 introduction=summary,
                 room=room,
                 rooms=mine,
-                room_for_another=place_reason is None if format == "partner" else not mine,
-                at_cap=format == "partner" and place_reason == "partners_full",
+                room_for_another=place_reason is None if format == "partner" else not circles_full,
+                at_cap=place_reason == "partners_full" if format == "partner" else circles_full,
             )
         )
     return MatchingOut(
+        circle_limit=settings.circle_limit,
         partner_limit=settings.partner_limit,
         partner_cap=settings.partner_cap,
         available=available,

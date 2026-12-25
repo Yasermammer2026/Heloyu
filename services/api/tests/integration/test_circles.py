@@ -706,7 +706,8 @@ async def test_backup_wait_and_preference_preserve_queue_position(
     assert after["waiting_since"] == before["waiting_since"]
     assert await circles.run(sessions, redis, test_settings, now + timedelta(days=10)) == 0
     assert (await api.post("/v1/me/matching/circle/allow-backup", headers=bearer(me))).status_code == 200
-    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=10)) == 1
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=10)) == 0
+    assert await circles.run(sessions, redis, test_settings, now + timedelta(days=100)) == 1
 
 
 async def test_immediate_backup_for_waitlisted_spoken_language(
@@ -727,3 +728,35 @@ async def test_immediate_backup_for_waitlisted_spoken_language(
     assert offer["immediate_backup"]
     assert offer["circle_kind"] == "same_language"
     assert offer["people"] == []
+
+
+async def test_second_circle_exchange_and_third_refused(
+    api: AsyncClient,
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    test_settings: Settings,
+) -> None:
+    people, first = await opened(api, engine, sessions, redis, test_settings)
+    me = people[0]
+    start = await api.post("/v1/me/matching/circle/start", headers=bearer(me))
+    assert start.json()["circle_limit"] == 2
+    assert (await state(api, me, "circle"))["state"] == "waiting"
+    others = await learners(api, 2)
+    async with sessions() as db:
+        assert await circles.offer_new(db, redis, test_settings, [uid(p) for p in (me, *others)]) is None
+    other = await matchable(api, learns="en", speaks=("ar",))
+    await api.post("/v1/me/matching/circle/start", headers=bearer(other))
+    selected = [me, others[0], other]
+    async with sessions() as db:
+        offered = await circles.offer_new(db, redis, test_settings, [uid(p) for p in selected])
+        assert offered
+        await db.commit()
+    assert (await state(api, me, "circle"))["at_cap"]
+    for who in selected:
+        assert (await say(api, who, offered.id)).status_code == 200
+    assert len((await state(api, me, "circle"))["rooms"]) == 2
+    assert uid(me) in await members(engine, first)
+    refused = await api.post("/v1/me/matching/circle/start", headers=bearer(me))
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "circles_full"
