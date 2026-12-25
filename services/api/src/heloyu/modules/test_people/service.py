@@ -68,7 +68,7 @@ SPECS: tuple[Spec, ...] = (
     Spec("كريم", "partner", "man", 4, "Africa/Cairo", "yes", hello="أحب كرة القدم والقهوة الصباحية."),
     Spec("Leila", "partner", "woman", 5, "Asia/Dubai", "yes", "women", "Books, tea and slow mornings."),
     Spec("سامي", "partner", "man", 2, "Asia/Amman", "not_now", hello="أتعلّم ببطء لكن كل يوم."),
-    Spec("Nour", "partner", "another", 4, "America/New_York", "silent"),
+    Spec("Nour", "partner", "prefer_not", 4, "America/New_York", "silent"),
     Spec("هدى", "partner", "woman", 6, "Europe/London", "yes", hello="أحب الطبخ وتجربة وصفات جديدة."),
     Spec("Yusuf", "partner", "man", 3, "Asia/Riyadh", "yes", hello="Night owl. Happy to help with grammar."),
     Spec("Inès", "circle", "woman", 0, "Europe/Paris", "yes", hello="Cinema and cooking, in any order."),
@@ -164,7 +164,6 @@ async def add(session: AsyncSession, redis: Redis, owner: User) -> list[str]:
             auth_subject=uuid.uuid4(),  # no auth account exists for it: it can never sign in
             status=AccountStatus.ACTIVE,
             date_of_birth=date(1990 + index, 1 + index % 12, 1 + index),
-            adult_attested_at=utcnow(),
             onboarded_at=utcnow(),
             is_fictional=True,
         )
@@ -213,7 +212,19 @@ async def add(session: AsyncSession, redis: Redis, owner: User) -> list[str]:
         grant(session, person.id, ConsentKind.AI_PROFILE, "test", NOTICE)
         for question in QUESTIONS:  # every question "Not sure yet": ready, and nothing invented about them
             if question.code != "frequency":
-                session.add(ProfileAnswer(user_id=person.id, question=question.code, state="not_sure"))
+                if question.code == "motivation":
+                    session.add(
+                        ProfileAnswer(
+                            user_id=person.id,
+                            question="motivation",
+                            state="answered",
+                            choices=["love"],
+                            body="Music",
+                            language="en",
+                        )
+                    )
+                else:
+                    session.add(ProfileAnswer(user_id=person.id, question=question.code, state="not_sure"))
         session.add(ProfileAnswer(user_id=person.id, question="frequency", state="answered"))
         session.add(TestPerson(user_id=person.id, owner_id=owner.id, behaviour=spec.behaviour))
         await session.flush()

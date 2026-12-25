@@ -24,9 +24,18 @@ class Tier(enum.StrEnum):
     CLOSE = "close"
 
 
-Field = Literal["home_region", "days", "reason", "three_words", "age", "university"]
-FIELDS: tuple[Field, ...] = ("home_region", "days", "reason", "age", "three_words", "university")
+Field = Literal["home_country", "home_region", "days", "reason", "three_words", "age", "university"]
+FIELDS: tuple[Field, ...] = (
+    "home_country",
+    "home_region",
+    "days",
+    "reason",
+    "age",
+    "three_words",
+    "university",
+)
 DEFAULTS: dict[str, Tier] = {
+    "home_country": Tier.HIDDEN,
     "home_region": Tier.MATCHES,
     "days": Tier.CLOSE,
     "reason": Tier.MATCHES,

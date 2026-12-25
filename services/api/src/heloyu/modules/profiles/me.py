@@ -63,6 +63,9 @@ async def _tiers(session: AsyncSession, user: User) -> dict[str, str]:
 
 async def _values(session: AsyncSession, user: User) -> dict[str, str | None]:
     profile = await session.get(Profile, user.id)
+    from heloyu.modules.questions.models import ProfileAnswer
+
+    reason = await session.get(ProfileAnswer, (user.id, "motivation"))
     state = await campus.campus(session, user)
     membership = state.membership
     university = membership.university.short_name if membership and membership.status == "active" else None
@@ -70,7 +73,8 @@ async def _values(session: AsyncSession, user: User) -> dict[str, str | None]:
     return {
         "home_region": profile.home_region if profile else None,
         "days": profile.days if profile else None,
-        "reason": profile.reason if profile else None,
+        "home_country": profile.home_country if profile else None,
+        "reason": reason.body if reason and reason.state == "answered" else None,
         "three_words": profile.three_words if profile else None,
         "age": age,
         "university": university,
@@ -241,6 +245,9 @@ async def seen_by(
     profile = await session.get(Profile, owner.id)
     tiers = await _tiers(session, owner)
     shown = visible_lines(await _values(session, owner), tiers, relationship, blocked=blocked)
+    # Hidden lines belong in the owner's editor only, including for their own room card.
+    if relationship == "self":
+        shown = {key: value for key, value in shown.items() if tier_of(tiers, key).value != "hidden"}
     photo = photo_visible(tiers, relationship, blocked=blocked) and (
         await media.current_photo(session, owner.id) is not None
     )

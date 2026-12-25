@@ -11,7 +11,7 @@ Mode = Literal["text", "voice", "video"]
 FormatName = Literal["partner", "circle"]
 Time = Literal["mornings", "afternoons", "evenings", "weekends"]
 Comfort = Literal["anyone", "women", "men"]
-Gender = Literal["woman", "man", "another"]
+Gender = Literal["woman", "man", "prefer_not"]
 ScopeName = Literal["campus", "students", "country", "world"]
 Frequency = Literal["weekly", "few_times_a_week", "daily"]
 Step = Literal["languages", "you", "rhythm", "promise", "questions"]
@@ -51,7 +51,7 @@ class ProfileIn(BaseModel):
     display_name: str = Field(max_length=400)
     home_region: str | None = _TEXT
     days: str | None = _TEXT
-    reason: str | None = _TEXT
+    home_country: str = Field(min_length=2, max_length=2)
     three_words: str | None = _TEXT
 
 
@@ -60,22 +60,18 @@ class ProfileOut(BaseModel):
     home_region: str | None
     home_country: str | None
     days: str | None
-    reason: str | None
     three_words: str | None
     gender: Gender | None
 
 
 class PreferencesIn(BaseModel):
-    interests: list[str] = Field(default_factory=list, max_length=12)
+    interests: list[str] = Field(min_length=1)
     modes: list[Mode] = Field(min_length=1, max_length=3)
     formats: list[FormatName] = Field(min_length=1, max_length=2)
     usually_free: list[Time] = Field(default_factory=list, max_length=4)
     comfortable_with: Comfort = "anyone"
-    gender: Gender | None = Field(
-        default=None, description="Optional; Hidden by default; only for 'Comfortable with' matching."
-    )
+    gender: Gender
     scope: ScopeName = "world"
-    home_country: str | None = Field(default=None, min_length=2, max_length=2)
     timezone: str = Field(min_length=1, max_length=64, description="IANA time zone from the device.")
     frequency: Frequency | None = None
 
@@ -102,7 +98,6 @@ class OnboardingOut(BaseModel):
 class AgreementIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     notice_version: Literal["introductions-2"]
-    adult_attestation: Literal[True]
     community_rules_version: str = Field(min_length=1, max_length=32)
 
 
@@ -117,7 +112,7 @@ class CountryOut(BaseModel):
 
 
 VisibilityTier = Literal["hidden", "matches", "close"]
-LineField = Literal["home_region", "days", "reason", "age", "three_words", "university"]
+LineField = Literal["home_country", "home_region", "days", "reason", "age", "three_words", "university"]
 
 
 class ProfileLineOut(BaseModel):

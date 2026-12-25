@@ -50,7 +50,6 @@ async def fictional_people(
             auth_subject=uuid.uuid4(),  # no auth account exists for it: it can never sign in
             status=AccountStatus.ACTIVE,
             date_of_birth=date(1995, 1, 1),
-            adult_attested_at=utcnow(),
             onboarded_at=utcnow(),
             is_fictional=True,
         )

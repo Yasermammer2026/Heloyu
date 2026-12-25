@@ -84,6 +84,8 @@ async def set_languages(session: AsyncSession, user: User, data: LanguagesIn) ->
     spoken = await _resolve(session, data.spoken, "spoken")
     if {language.id for language in targets} & {language.id for language in spoken}:
         raise invalid({"spoken": ["also_a_target"]})
+    if any(data.spoken_levels.get(lang.code) in (None, "unknown") for lang in spoken):
+        raise invalid({"spoken_levels": ["required"]})
     if data.spoken_levels.keys() - {language.code for language in spoken}:
         raise invalid({"spoken_levels": ["unknown_language"]})
     active = await catalogue.find(session, data.active)
@@ -132,8 +134,12 @@ def _text(fields: dict[str, str | None], required: set[str]) -> dict[str, str | 
 
 
 async def set_profile(session: AsyncSession, user: User, data: ProfileIn) -> Profile:
-    tidy = _text(data.model_dump(), required={"display_name"})
+    country = data.home_country.upper()
+    if not is_country(country):
+        raise invalid({"home_country": ["unknown_country"]})
+    tidy = _text(data.model_dump(exclude={"home_country"}), required={"display_name"})
     profile = await profile_of(session, user)
+    profile.home_country = country
     for name, value in tidy.items():
         setattr(profile, name, value)
     await session.flush()
@@ -144,10 +150,7 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
     errors: dict[str, list[str]] = {}
     if data.timezone not in _time_zones():
         errors["timezone"] = ["unknown_time_zone"]
-    country = data.home_country.upper() if data.home_country else None
-    if country and not is_country(country):
-        errors["home_country"] = ["unknown_country"]
-    if data.scope == "country" and not country:
+    if data.scope == "country" and not (await profile_of(session, user)).home_country:
         errors["home_country"] = ["required_for_country_scope"]
     codes = list(dict.fromkeys(code.strip().lower() for code in data.interests))
     interests = list(await session.scalars(select(Interest).where(Interest.code.in_(codes), Interest.listed)))
@@ -162,7 +165,6 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
 
     profile = await profile_of(session, user)
     profile.gender = data.gender
-    profile.home_country = country
     await session.execute(delete(UserInterest).where(UserInterest.user_id == user.id))
     for interest in interests:
         session.add(UserInterest(user_id=user.id, interest_id=interest.id))
@@ -235,13 +237,17 @@ async def onboarding(session: AsyncSession, user: User, locale: str) -> Onboardi
     languages = await languages_out(session, user.id, locale)
     profile = await session.get(Profile, user.id)
     preferences = await session.get(Preferences, user.id)
-    if not any(target.active for target in languages.targets) or not languages.spoken:
+    if (
+        not any(target.active for target in languages.targets)
+        or not languages.spoken
+        or any(languages.spoken_levels.get(lang.code) in (None, "unknown") for lang in languages.spoken)
+    ):
         step = "languages"
-    elif profile is None or not profile.display_name:
+    elif profile is None or not profile.display_name or not profile.home_country:
         step = "you"
-    elif preferences is None:
+    elif preferences is None or not profile.gender or not await _interest_codes(session, user.id):
         step = "rhythm"
-    elif user.adult_attested_at and await _agreed(session, user):
+    elif await _agreed(session, user):
         step = "questions"
     else:
         step = "promise"
@@ -304,7 +310,7 @@ async def _pending(session: AsyncSession, user: User) -> OnboardingOut:
 
 
 async def agree(session: AsyncSession, user: User, data: AgreementIn) -> None:
-    """Save the three required records together. Retrying never creates a second grant."""
+    """Save the two required records together. Retrying never creates a second grant."""
     state = await _pending(session, user)
     if state.step not in ("promise", "questions"):
         raise AppError(
@@ -320,9 +326,6 @@ async def agree(session: AsyncSession, user: User, data: AgreementIn) -> None:
         )
     if state.step == "questions":
         return
-    if not user.adult_attested_at:
-        user.adult_attested_at = utcnow()
-        accounts.grant(session, user.id, ConsentKind.ADULT_ATTESTATION, "onboarding")
     if not await _current_rules_accepted(session, user):
         accounts.grant(session, user.id, ConsentKind.COMMUNITY_RULES, "onboarding", rules.version)
     from heloyu.modules.questions.service import accepted

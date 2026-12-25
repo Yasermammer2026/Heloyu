@@ -125,7 +125,6 @@ async def collect(session: AsyncSession, user: User, email: str | None) -> dict[
             "status": user.status,
             "language": user.language,
             "date_of_birth": _plain(user.date_of_birth),
-            "adult_attested_at": _plain(user.adult_attested_at),
             "onboarded_at": _plain(user.onboarded_at),
             "created_at": _plain(user.created_at),
         },
@@ -402,7 +401,6 @@ async def complete_deletion(
     await session.execute(update(Restriction).where(Restriction.user_id == user.id).values(message=None))
     user.status = AccountStatus.DELETED
     user.date_of_birth = None
-    user.adult_attested_at = None
     deletion.status = DeletionStatus.COMPLETED
     deletion.completed_at = utcnow()
     record(

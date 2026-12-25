@@ -250,7 +250,7 @@ async def load_people(
             frequency=prefs.frequency,
             talk_style=next(iter(own.get("talk_style", [])), None),
             interests=frozenset(interests[user_id]),
-            motivations=frozenset(own.get("motivation", [])) | frozenset(ai.get("motivations", [])),
+            motivations=frozenset(own.get("motivation", [])),
             topics=frozenset(ai.get("topics", [])),
             communication=frozenset(ai.get("communication", [])),
             partner_preferences=frozenset(ai.get("partner_preferences", [])),

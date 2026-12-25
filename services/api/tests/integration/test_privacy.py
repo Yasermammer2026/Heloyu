@@ -51,7 +51,7 @@ async def test_consent_history_and_withdrawing_optional_ones(api: AsyncClient) -
     ).status_code == 200
     history = (await api.get("/v1/me/consents", headers=bearer(session))).json()
     kinds = {(c["kind"], c["optional"]) for c in history}
-    assert {("terms", False), ("privacy", False), ("adult_attestation", False), ("ai_assist", True)} <= kinds
+    assert {("terms", False), ("privacy", False), ("community_rules", False), ("ai_assist", True)} <= kinds
 
     revoked = await api.post("/v1/me/consents/ai_assist/revoke", headers=bearer(session))
     assert revoked.status_code == 200
@@ -60,7 +60,7 @@ async def test_consent_history_and_withdrawing_optional_ones(api: AsyncClient) -
     again = await api.post("/v1/me/consents/ai_assist/revoke", headers=bearer(session))
     assert again.status_code == 200  # nothing left to withdraw: no change
 
-    for core in ("terms", "privacy", "community_rules", "adult_attestation"):
+    for core in ("terms", "privacy", "community_rules"):
         refused = await api.post(f"/v1/me/consents/{core}/revoke", headers=bearer(session))
         assert (refused.status_code, refused.json()["error"]["code"]) == (409, "core_consent")
     assert (await api.post("/v1/me/consents/marketing/revoke", headers=bearer(session))).status_code == 422

@@ -11726,11 +11726,6 @@
             "const": "introductions-2",
             "title": "Notice Version"
           },
-          "adult_attestation": {
-            "type": "boolean",
-            "const": true,
-            "title": "Adult Attestation"
-          },
           "community_rules_version": {
             "type": "string",
             "maxLength": 32,
@@ -11740,7 +11735,7 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["notice_version", "adult_attestation", "community_rules_version"],
+        "required": ["notice_version", "community_rules_version"],
         "title": "AgreementIn"
       },
       "AiProfileOut": {
@@ -12740,15 +12735,7 @@
       },
       "ConsentKind": {
         "type": "string",
-        "enum": [
-          "terms",
-          "privacy",
-          "community_rules",
-          "adult_attestation",
-          "waitlist_contact",
-          "ai_assist",
-          "ai_profile"
-        ],
+        "enum": ["terms", "privacy", "community_rules", "waitlist_contact", "ai_assist", "ai_profile"],
         "title": "ConsentKind"
       },
       "ConsentOut": {
@@ -14534,7 +14521,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 12,
+            "minItems": 1,
             "title": "Interests"
           },
           "modes": {
@@ -14573,36 +14560,15 @@
             "default": "anyone"
           },
           "gender": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": ["woman", "man", "another"]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gender",
-            "description": "Optional; Hidden by default; only for 'Comfortable with' matching."
+            "type": "string",
+            "enum": ["woman", "man", "prefer_not"],
+            "title": "Gender"
           },
           "scope": {
             "type": "string",
             "enum": ["campus", "students", "country", "world"],
             "title": "Scope",
             "default": "world"
-          },
-          "home_country": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2,
-                "minLength": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Home Country"
           },
           "timezone": {
             "type": "string",
@@ -14625,7 +14591,7 @@
           }
         },
         "type": "object",
-        "required": ["modes", "formats", "timezone"],
+        "required": ["interests", "modes", "formats", "gender", "timezone"],
         "title": "PreferencesIn"
       },
       "PreferencesOut": {
@@ -14768,17 +14734,11 @@
             ],
             "title": "Days"
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 400
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
+          "home_country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Home Country"
           },
           "three_words": {
             "anyOf": [
@@ -14794,14 +14754,14 @@
           }
         },
         "type": "object",
-        "required": ["display_name"],
+        "required": ["display_name", "home_country"],
         "title": "ProfileIn"
       },
       "ProfileLineOut": {
         "properties": {
           "field": {
             "type": "string",
-            "enum": ["home_region", "days", "reason", "age", "three_words", "university"],
+            "enum": ["home_country", "home_region", "days", "reason", "age", "three_words", "university"],
             "title": "Field"
           },
           "value": {
@@ -14871,17 +14831,6 @@
             ],
             "title": "Days"
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
           "three_words": {
             "anyOf": [
               {
@@ -14897,7 +14846,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["woman", "man", "another"]
+                "enum": ["woman", "man", "prefer_not"]
               },
               {
                 "type": "null"
@@ -14907,15 +14856,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "display_name",
-          "home_region",
-          "home_country",
-          "days",
-          "reason",
-          "three_words",
-          "gender"
-        ],
+        "required": ["display_name", "home_region", "home_country", "days", "three_words", "gender"],
         "title": "ProfileOut"
       },
       "QuestionOut": {

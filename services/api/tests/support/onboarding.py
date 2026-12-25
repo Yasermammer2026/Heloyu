@@ -16,11 +16,12 @@ PROFILE = {
     "display_name": "Lina",
     "home_region": "Galway, Ireland",
     "days": "Nurse, night shifts",
-    "reason": "My grandmother's songs",
+    "home_country": "IE",
     "three_words": "curious · warm · stubborn",
 }
 PREFERENCES = {
     "interests": ["food"],
+    "gender": "prefer_not",
     "modes": ["text"],
     "formats": ["partner"],
     "usually_free": [],
@@ -30,7 +31,7 @@ PREFERENCES = {
 }
 
 
-async def onboarded(api: AsyncClient, **overrides: Any) -> dict[str, Any]:
+async def onboarded(api: AsyncClient, *, retain_answers: bool = False, **overrides: Any) -> dict[str, Any]:
     session = await register_and_verify(api, **overrides)
     for path, body in (
         ("/v1/me/languages", LANGUAGES),
@@ -39,6 +40,8 @@ async def onboarded(api: AsyncClient, **overrides: Any) -> dict[str, Any]:
     ):
         assert (await api.put(path, json=body, headers=bearer(session))).status_code == 200
     await activate(api, session)
+    if retain_answers:
+        return session
     # Post-onboarding tests begin with an owner who stopped and erased the answers.
     stopped = await api.put(
         "/v1/me/ai-profile/notice",
@@ -49,7 +52,7 @@ async def onboarded(api: AsyncClient, **overrides: Any) -> dict[str, Any]:
     return session
 
 
-AGREEMENT = {"adult_attestation": True, "community_rules_version": LEGAL, "notice_version": "introductions-2"}
+AGREEMENT = {"community_rules_version": LEGAL, "notice_version": "introductions-2"}
 
 
 async def activate(api: AsyncClient, session: dict[str, Any]) -> None:
@@ -59,7 +62,13 @@ async def activate(api: AsyncClient, session: dict[str, Any]) -> None:
     assert agreed.json()["step"] == "questions"
     for q in (await api.get("/v1/me/questions", headers=headers)).json()["questions"]:
         saved = await api.put(
-            "/v1/me/questions/" + q["code"], json={"state": "not_sure", "revision": 0}, headers=headers
+            "/v1/me/questions/" + q["code"],
+            json=(
+                {"state": "answered", "choices": ["love"], "text": "My grandmother's songs", "revision": 0}
+                if q["code"] == "motivation"
+                else {"state": "not_sure", "revision": 0}
+            ),
+            headers=headers,
         )
         assert saved.status_code == 200
     done = await api.post("/v1/me/onboarding/complete", headers=headers)

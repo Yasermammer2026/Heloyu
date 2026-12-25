@@ -54,7 +54,9 @@ async def matchable(
 ) -> dict[str, Any]:
     """A person through onboarding and, unless `answers=False`, every question ("Not sure yet")."""
     session = await register_and_verify(api)
+    country = preferences.pop("home_country", "GB")
     body = {
+        "gender": "prefer_not",
         "interests": ["food"],
         "modes": ["text"],
         "formats": ["partner", "circle"],
@@ -72,7 +74,7 @@ async def matchable(
     }
     for path, payload in (
         ("/v1/me/languages", languages),
-        ("/v1/me/profile", PROFILE),
+        ("/v1/me/profile", PROFILE | {"home_country": country}),
         ("/v1/me/preferences", body),
     ):
         response = await api.put(path, json=payload, headers=bearer(session))
@@ -81,9 +83,13 @@ async def matchable(
 
     await activate(api, session)
     if not answers:
-        for code in QUESTIONS:
-            removed = await api.delete(f"/v1/me/questions/{code}?revision=1", headers=bearer(session))
-            assert removed.status_code == 204
+        for enabled in (False, True):
+            result = await api.put(
+                "/v1/me/ai-profile/notice",
+                headers=bearer(session),
+                json={"version": "introductions-2", "enabled": enabled, "delete_answers": not enabled},
+            )
+            assert result.status_code == 200
     return session
 
 
@@ -359,6 +365,7 @@ async def test_the_cache_holds_ids_and_scores_only_and_is_used_until_inputs_chan
     changed = await api.put(
         "/v1/me/preferences",
         json={
+            "gender": "prefer_not",
             "interests": ["music"],
             "modes": ["text"],
             "formats": ["partner", "circle"],
@@ -453,7 +460,7 @@ async def test_real_answers_and_only_the_active_target_are_loaded(
         ("talk_style", {"state": "answered", "choices": ["listener"]}),
         ("enjoy_talking", {"state": "not_sure"}),
         ("partner_qualities", {"state": "not_sure"}),
-        ("motivation", {"state": "answered", "choices": ["family", "travel"]}),
+        ("motivation", {"state": "answered", "text": "العائلة", "choices": ["family", "travel"]}),
         ("frequency", {"state": "answered", "choices": ["daily"]}),
     ):
         saved = await api.put(f"/v1/me/questions/{code}", json={**body, "revision": 0}, headers=bearer(lina))
@@ -462,6 +469,7 @@ async def test_real_answers_and_only_the_active_target_are_loaded(
         "targets": [{"code": "ar", "level": "b1"}, {"code": "fr", "level": "a1"}],
         "active": "ar",
         "spoken": ["en"],
+        "spoken_levels": {"en": "native"},
     }
     assert (await api.put("/v1/me/languages", json=two_targets, headers=bearer(lina))).status_code == 200
     async with AsyncSession(engine) as db:
@@ -480,7 +488,12 @@ async def test_people_without_preferences_or_unknown_ids_are_nobodys_candidates(
 ) -> None:
     lina = await matchable(api)
     halfway = await register_and_verify(api)
-    languages = {"targets": [{"code": "en", "level": "a2"}], "active": "en", "spoken": ["ar"]}
+    languages = {
+        "targets": [{"code": "en", "level": "a2"}],
+        "active": "en",
+        "spoken": ["ar"],
+        "spoken_levels": {"ar": "native"},
+    }
     assert (await api.put("/v1/me/languages", json=languages, headers=bearer(halfway))).status_code == 200
     async with AsyncSession(engine) as db:
         assert await service.load_people(db, []) == {}

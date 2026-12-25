@@ -1363,6 +1363,7 @@ async def test_quiet_hours_apply_by_default_to_someone_who_never_opened_settings
 def preferences(interests: list[str], **more: Any) -> dict[str, Any]:
     """The full preferences body `matchable` uses, with these interests."""
     return {
+        "gender": "prefer_not",
         "interests": interests,
         "modes": ["text"],
         "formats": ["partner", "circle"],
@@ -1771,3 +1772,31 @@ async def test_students_partner_membership_expires_between_acceptances(
     assert last.json()["state"] == "cancelled"
     assert last.json()["room_id"] is None
     assert (await api.get("/v1/me/settings", headers=bearer(a))).json()["scope"] == "students"
+
+
+async def test_world_and_country_introduction_keeps_declared_country_private(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    world = await matchable(api, scope="world", home_country="IE")
+    local = await matchable(api, learns="en", speaks=("ar",), scope="country", home_country="IE")
+    different = await matchable(api, scope="world", home_country="EG")
+    assert (await api.get("/v1/me/settings", headers=bearer(different))).json()["home_country"] == "EG"
+    for person in (local, different, world):
+        await wait(api, person)
+    async with sessions() as db:
+        assert await service.offer(db, redis, test_settings, uid(different), uid(local)) is None
+    iid = await offer(sessions, redis, test_settings, world, local)
+    for person in (world, local):
+        view = await api.get(f"/v1/introductions/{iid}", headers=bearer(person))
+        assert view.status_code == 200
+        assert "home_country" not in view.text
+        assert '"IE"' not in view.text
+        last = await answer(api, person, iid, "accept")
+    assert last.json()["state"] == "accepted"
+    for person in (world, local):
+        room = await api.get(
+            "/v1/rooms/" + last.json()["room_id"], params={"locale": "en"}, headers=bearer(person)
+        )
+        assert room.status_code == 200
+        assert "home_country" not in room.text
+        assert '"IE"' not in room.text

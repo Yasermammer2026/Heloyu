@@ -14,7 +14,7 @@ MODES = ("text", "voice", "video")
 FORMATS = ("partner", "circle")
 TIMES = ("mornings", "afternoons", "evenings", "weekends")
 COMFORT = ("anyone", "women", "men")
-GENDERS = ("woman", "man", "another")
+GENDERS = ("woman", "man", "prefer_not")
 SCOPES = ("campus", "students", "country", "world")
 FREQUENCIES = ("weekly", "few_times_a_week", "daily")
 
@@ -43,7 +43,6 @@ class Profile(Base):
     home_region: Mapped[str | None] = mapped_column(String(60))  # broad, in their words ("Dublin")
     home_country: Mapped[str | None] = mapped_column(String(2))  # self-declared ISO 3166-1
     days: Mapped[str | None] = mapped_column(String(60))  # "What fills your days?"
-    reason: Mapped[str | None] = mapped_column(String(140))  # "Why <language>?"
     three_words: Mapped[str | None] = mapped_column(String(60))
     gender: Mapped[str | None] = mapped_column(String(16))
     # "Your hello" (Phase 4.4): optional, shown only to people they're introduced to or share a room with.

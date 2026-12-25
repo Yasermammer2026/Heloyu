@@ -84,7 +84,8 @@ async def join(api: AsyncClient, session: dict[str, Any], address: str) -> dict[
 
 def campus_prefs(scope: str = "campus") -> dict[str, Any]:
     return {
-        "interests": [],
+        "interests": ["food"],
+        "gender": "prefer_not",
         "modes": ["text"],
         "formats": ["partner"],
         "usually_free": [],

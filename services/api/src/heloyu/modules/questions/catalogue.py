@@ -34,7 +34,8 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         "motivation",
         "multi",
-        ("travel", "family", "work", "study", "culture", "friends", "heritage", "fun"),
+        ("travel", "family", "work", "study", "culture", "friends", "heritage", "fun", "love"),
+        max_chars=140,
         max_choices=3,
     ),
     Question("partner_qualities", "text"),  # what you'd like in a language partner

@@ -151,6 +151,9 @@ async def test_the_context_is_a_strict_allowlist_and_nothing_private_reaches_it(
     lina, omar, room_id = await partner_room(
         api, sessions, redis, test_settings, ["food", "music", "books"], ["music", "food"]
     )
+    # The mixed motivation answer now feeds a configurable profile line. Make it private too.
+    hidden = await api.put("/v1/me/visibility/reason", json={"visibility": "hidden"}, headers=bearer(lina))
+    assert hidden.status_code == 200
     async with AsyncSession(engine) as db:  # a private answer and AI tags, each carrying marker text
         await db.execute(
             update(ProfileAnswer)

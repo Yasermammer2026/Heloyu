@@ -44,6 +44,9 @@ def question_of(code: str) -> Question:
 
 def _validated(question: Question, data: AnswerIn) -> tuple[str | None, list[str]]:
     """The tidy text and choices to store, or a 422 naming what is wrong."""
+    motivation = question.code == "motivation"
+    if motivation and data.state == "not_sure":
+        raise invalid({"state": ["required"]})
     if data.state == "not_sure":
         return None, []  # one tap: whatever else was sent is dropped
     if question.kind == "text":
@@ -58,13 +61,19 @@ def _validated(question: Question, data: AnswerIn) -> tuple[str | None, list[str
         return body or None, []
     if data.state == "draft":
         raise invalid({"state": ["drafts_are_for_text"]})
-    if data.text:
+    if data.text and not motivation:
         raise invalid({"text": ["not_for_this_question"]})
     choices = list(dict.fromkeys(data.choices))
     if not choices or len(choices) > question.max_choices or len(choices) != len(data.choices):
         raise invalid({"choices": ["wrong_number"]})
     if any(choice not in question.choices for choice in choices):
         raise invalid({"choices": ["unknown_choice"]})
+    if motivation:
+        words = clean(data.text or "")
+        issue = problem(words) or ("too_long" if len(words) > question.max_chars else None)
+        if issue or not words:
+            raise invalid({"text": [issue or "required"]})
+        return words, choices
     return None, choices
 
 
@@ -136,6 +145,8 @@ async def remove(session: AsyncSession, user: User, code: str, revision: int) ->
     """Forget an answer ("remove" in How we match you), with the same revision check. Revision 0 removes
     a frequency set only in settings."""
     question_of(code)
+    if code == "motivation":
+        raise invalid({"motivation": ["required"]})
     stored = await session.scalar(
         select(ProfileAnswer.revision)
         .where(ProfileAnswer.user_id == user.id, ProfileAnswer.question == code)
@@ -188,7 +199,12 @@ async def _answers(session: AsyncSession, user_id: uuid.UUID) -> list[AnswerOut]
 
 
 def _complete(answers: list[AnswerOut]) -> bool:
-    done = {answer.question for answer in answers if answer.state in ("answered", "not_sure")}
+    done = {
+        answer.question
+        for answer in answers
+        if answer.state in ("answered", "not_sure")
+        and (answer.question != "motivation" or (answer.text and answer.choices))
+    }
     return all(question.code in done for question in QUESTIONS)
 
 
@@ -220,7 +236,10 @@ async def ready_many(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uu
     done: dict[uuid.UUID, set[str]] = {user_id: set() for user_id in active}
     rows = await session.execute(
         select(ProfileAnswer.user_id, ProfileAnswer.question, ProfileAnswer.state).where(
-            ProfileAnswer.user_id.in_(active), ProfileAnswer.state.in_(("answered", "not_sure"))
+            ProfileAnswer.user_id.in_(active),
+            ProfileAnswer.state.in_(("answered", "not_sure")),
+            (ProfileAnswer.question != "motivation")
+            | ((ProfileAnswer.body.is_not(None)) & (ProfileAnswer.choices != [])),
         )
     )
     for user_id, question, state in rows.all():
@@ -250,7 +269,14 @@ async def questions_out(session: AsyncSession, user: User) -> QuestionsOut:
         )
     }
 
+    from heloyu.modules.profiles.service import languages_out
+
+    languages = await languages_out(session, user.id, user.language)
+    target = next((target.language.name for target in languages.targets if target.active), None)
+
     def wording(code: str) -> dict[str, Any]:
+        if code == "motivation" and target:
+            return {"prompt": f"لماذا {target}؟" if user.language == "ar" else f"Why {target}?"}
         if code in stored:
             return {
                 "prompt": stored[code].prompt,

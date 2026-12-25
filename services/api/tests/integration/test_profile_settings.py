@@ -31,7 +31,7 @@ def lines(body: dict[str, Any]) -> dict[str, tuple[str | None, str]]:
 
 # --- profile and visibility -----------------------------------------------------------------------
 async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClient) -> None:
-    session = await onboarded(api, date_of_birth="1997-03-05")
+    session = await onboarded(api, retain_answers=True, date_of_birth="1997-03-05")
     response = await api.get("/v1/me/profile", headers=bearer(session))
     assert response.status_code == 200, response.text
     body = response.json()
@@ -40,6 +40,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
     today = date.today()
     age = today.year - 1997 - ((today.month, today.day) < (3, 5))
     assert lines(body) == {
+        "home_country": ("IE", "hidden"),
         "home_region": ("Galway, Ireland", "matches"),
         "days": ("Nurse, night shifts", "close"),
         "reason": ("My grandmother's songs", "matches"),
@@ -48,6 +49,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
         "university": (None, "matches"),
     }
     assert [line["field"] for line in body["lines"]] == [
+        "home_country",
         "home_region",
         "days",
         "reason",
@@ -59,7 +61,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
 
 
 async def test_previews_show_exactly_what_each_relationship_may_read(api: AsyncClient) -> None:
-    session = await onboarded(api)
+    session = await onboarded(api, retain_answers=True)
     as_match = (
         await api.get("/v1/me/profile/preview", params={"as": "match"}, headers=bearer(session))
     ).json()
@@ -95,7 +97,9 @@ async def test_previews_show_exactly_what_each_relationship_may_read(api: AsyncC
 
 async def test_empty_lines_never_appear_in_previews(api: AsyncClient) -> None:
     session = await onboarded(api)
-    await api.put("/v1/me/profile", json={"display_name": "Lina"}, headers=bearer(session))  # clears the rest
+    await api.put(
+        "/v1/me/profile", json={"display_name": "Lina", "home_country": "IE"}, headers=bearer(session)
+    )  # clears the rest
     preview = (
         await api.get("/v1/me/profile/preview", params={"as": "close"}, headers=bearer(session))
     ).json()
@@ -146,7 +150,7 @@ async def test_settings_start_from_v3_defaults_and_save_partially(api: AsyncClie
         },
         "frequency": None,
         "scope": "world",
-        "home_country": None,
+        "home_country": "IE",
     }
     changed = await api.patch(
         "/v1/me/settings",
@@ -242,7 +246,7 @@ async def test_scope_frequency_and_home_country_follow_the_rules(api: AsyncClien
     campus = await api.patch("/v1/me/settings", json={"scope": "campus"}, headers=bearer(session))
     assert (campus.status_code, campus.json()["error"]["code"]) == (409, "campus_needs_membership")
     country = await api.patch("/v1/me/settings", json={"scope": "country"}, headers=bearer(session))
-    assert country.json()["error"]["fields"] == {"home_country": ["required_for_country_scope"]}
+    assert country.json()["home_country"] == "IE"
     both = await api.patch(
         "/v1/me/settings",
         json={"scope": "country", "home_country": "ie", "frequency": "weekly"},

@@ -110,7 +110,7 @@ export const timeSchema = z.enum(['mornings', 'afternoons', 'evenings', 'weekend
 export type FreeTime = z.infer<typeof timeSchema>;
 export const comfortSchema = z.enum(['anyone', 'women', 'men']);
 export type Comfort = z.infer<typeof comfortSchema>;
-export const genderSchema = z.enum(['woman', 'man', 'another']);
+export const genderSchema = z.enum(['woman', 'man', 'prefer_not']);
 export type Gender = z.infer<typeof genderSchema>;
 export const frequencySchema = z.enum(['weekly', 'few_times_a_week', 'daily']);
 export type Frequency = z.infer<typeof frequencySchema>;
@@ -122,7 +122,6 @@ export const profileSchema = z.object({
   home_region: z.string().nullable(),
   home_country: z.string().nullable(),
   days: z.string().nullable(),
-  reason: z.string().nullable(),
   three_words: z.string().nullable(),
   gender: genderSchema.nullable(),
 });
@@ -187,7 +186,15 @@ export type Campus = z.infer<typeof campusSchema>;
 // --- Profile, visibility and settings (3.6) ---
 export const visibilityTierSchema = z.enum(['hidden', 'matches', 'close']);
 export type VisibilityTier = z.infer<typeof visibilityTierSchema>;
-export const lineFieldSchema = z.enum(['home_region', 'days', 'reason', 'age', 'three_words', 'university']);
+export const lineFieldSchema = z.enum([
+  'home_country',
+  'home_region',
+  'days',
+  'reason',
+  'age',
+  'three_words',
+  'university',
+]);
 export type LineField = z.infer<typeof lineFieldSchema>;
 export const profileLineSchema = z.object({
   field: lineFieldSchema,
@@ -636,7 +643,6 @@ export const consentKindSchema = z.enum([
   'terms',
   'privacy',
   'community_rules',
-  'adult_attestation',
   'waitlist_contact',
   'ai_assist',
   'ai_profile',
@@ -883,32 +889,30 @@ export interface LanguagesBody {
   targets: { code: string; level: Level }[];
   active: string;
   spoken: string[];
-  spoken_levels?: Record<string, Level | 'native' | 'not_advanced'>;
+  spoken_levels: Record<string, Level | 'native' | 'not_advanced'>;
 }
 
 export interface ProfileBody {
   display_name: string;
   home_region?: string | null;
   days?: string | null;
-  reason?: string | null;
+  home_country: string;
   three_words?: string | null;
 }
 
 export interface PreferencesBody {
-  interests?: string[];
+  interests: string[];
   modes: Mode[];
   formats: WaitlistFormat[];
   usually_free?: FreeTime[];
   comfortable_with?: Comfort;
-  gender?: Gender | null;
+  gender: Gender;
   scope?: Scope;
-  home_country?: string | null;
   timezone: string;
   frequency?: Frequency | null;
 }
 
 export interface AgreementBody {
-  adult_attestation: true;
   community_rules_version: string;
   notice_version: 'introductions-2';
 }

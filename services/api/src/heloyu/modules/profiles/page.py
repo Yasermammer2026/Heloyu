@@ -18,7 +18,7 @@ from heloyu.modules.accounts.models import AccountStatus, ConsentRecord, User
 from heloyu.modules.audit.service import record
 from heloyu.modules.enrichment.scrub import scrub
 from heloyu.modules.enrichment.service import _within_caps
-from heloyu.modules.profiles.models import Profile, ProfilePage
+from heloyu.modules.profiles.models import ProfilePage
 from heloyu.modules.profiles.visibility import Relationship, Tier
 from heloyu.modules.questions.models import ProfileAnswer
 from heloyu.modules.questions.service import accepted, current_notices, ready_for_matching
@@ -283,13 +283,16 @@ async def inputs(session: AsyncSession, user: User) -> tuple[dict[str, int], lis
             .order_by(ProfileAnswer.question)
         )
     )
+    # Learning motivation alone cannot ground the rest of a page.
+    if not any(
+        a.body and a.question != "motivation" and a.language in SUPPORTED and owner_problem(a.body) is None
+        for a in answers
+    ):
+        return {a.question: a.revision for a in answers}, []
     facts = [
         scrub(a.body) for a in answers if a.body and a.language in SUPPORTED and owner_problem(a.body) is None
     ]
     if facts:
-        profile = await session.get(Profile, user.id)
-        if profile and profile.reason and owner_problem(profile.reason) is None:
-            facts.append(profile.reason)
         facts.extend(
             f"{answer.question}: {', '.join(answer.choices)}" for answer in answers if answer.choices
         )

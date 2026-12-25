@@ -886,3 +886,7 @@ make check passed with 1043 API and 588 mobile tests. Admin passed 22 with one o
 The saved Campus regression reproduced World being selected before membership loaded. Onboarding now keeps either university choice, requires current membership or an explicit different choice, and explains how to verify. Matching checks both scopes at every offer and acceptance. Rollback of 0022 with students rows in preferences and language_waitlist narrowed each to campus. Upgrading again succeeded.
 
 make test-changed and make check passed, including 1053 API and 599 mobile tests. Admin passed. Campus, journey and profile passed. Onboarding initially stopped above Country after the chips wrapped. Scrolling to the choice itself preserved every assertion and the focused onboarding rerun passed. GitHub CI passed for the preceding two-circle commit e3399bd.
+
+## 4.5e acceptance
+
+On bd7484a the optional country work was superseded before commit. Verify mandatory self-declared country, gender, interests and spoken levels at save and completion. Validate the Why taps and words once, with owner-controlled visibility and no AI country input. Keep all date-of-birth barriers and accept just rules and AI notice. Use onboarding, privacy, questions, matching and contract tests plus EN/AR mobile and device checks. Then test three safe sentence starters and fallback, followed by concurrent bilateral break returns and private capacity errors. Validate the final commit with a fresh release gate and bilingual evidence.

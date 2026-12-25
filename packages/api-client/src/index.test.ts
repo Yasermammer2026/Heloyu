@@ -763,7 +763,6 @@ const onboardingState = {
     home_region: null,
     home_country: null,
     days: null,
-    reason: null,
     three_words: null,
     gender: null,
   },
@@ -784,16 +783,22 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
   );
   const client = createApiClient({ baseUrl: 'http://api.test', fetch: fetchSpy, tokens: tokens('at', null) });
   assert.equal((await client.onboarding()).step, 'you');
-  await client.putLanguages({ targets: [{ code: 'es', level: 'b1' }], active: 'es', spoken: ['ar'] });
-  assert.equal((await client.putProfile({ display_name: 'Lina' })).step, 'rhythm');
+  await client.putLanguages({
+    targets: [{ code: 'es', level: 'b1' }],
+    active: 'es',
+    spoken: ['ar'],
+    spoken_levels: { ar: 'native' },
+  });
+  assert.equal((await client.putProfile({ display_name: 'Lina', home_country: 'IE' })).step, 'rhythm');
   const rhythm = await client.putPreferences({
+    gender: 'prefer_not',
+    interests: ['food'],
     modes: ['text'],
     formats: ['partner'],
     timezone: 'Europe/Dublin',
   });
   assert.equal(rhythm.step, 'promise');
   const agreed = await client.agreeOnboarding({
-    adult_attestation: true,
     community_rules_version: 'v1',
     notice_version: 'introductions-2',
   });

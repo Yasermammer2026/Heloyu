@@ -39,7 +39,7 @@ ANSWERS: dict[str, dict[str, Any]] = {
     "talk_style": {"state": "answered", "choices": ["listener"]},
     "enjoy_talking": {"state": "answered", "text": "Food, old films and my grandmother's village"},
     "partner_qualities": {"state": "not_sure"},
-    "motivation": {"state": "answered", "choices": ["family", "travel"]},
+    "motivation": {"state": "answered", "text": "Songs", "choices": ["family", "travel"]},
     "frequency": {"state": "answered", "choices": ["weekly"]},
 }
 
@@ -178,6 +178,10 @@ async def test_someone_still_onboarding_can_answer_but_is_not_ready(api: AsyncCl
             "choices",
             "wrong_number",
         ),
+        ("motivation", {"state": "not_sure"}, "state", "required"),
+        ("motivation", {"state": "answered", "text": "Music"}, "choices", "wrong_number"),
+        ("motivation", {"state": "answered", "choices": ["love"]}, "text", "required"),
+        ("motivation", {"state": "answered", "choices": ["love"], "text": "y" * 141}, "text", "too_long"),
         ("motivation", {"state": "answered", "choices": ["work", "work"]}, "choices", "wrong_number"),
     ],
 )
