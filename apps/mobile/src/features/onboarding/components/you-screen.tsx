@@ -3,22 +3,22 @@ import { color, space, tone as tones } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
-import { errorMessage, fieldErrors } from '@/features/auth/public';
+import { errorMessage, fieldErrors, useAppLanguage } from '@/features/auth/public';
 import { api } from '@/lib/api';
 import { BidiText, Button, ChatPrompt, IconButton, Text, TextField } from '@/ui';
 import { Eye, Send } from '@/ui/icons';
 
+import { CountrySheet, useCountries } from './country-sheet';
 import { stepHref, useOnboarding, useSaveStep } from '../data';
 import { OnboardingFrame, StepLoader } from './onboarding-frame';
 
-type Field = 'display_name' | 'home_region' | 'days' | 'reason' | 'three_words';
+type Field = 'display_name' | 'home_region' | 'days' | 'three_words';
 const QUESTIONS: readonly { field: Field; key: string; max: number; optional: boolean }[] = [
   { field: 'display_name', key: 'name', max: 40, optional: false },
   { field: 'home_region', key: 'home', max: 60, optional: true },
   { field: 'days', key: 'days', max: 60, optional: true },
-  { field: 'reason', key: 'reason', max: 140, optional: true },
   { field: 'three_words', key: 'words', max: 60, optional: true },
 ];
 
@@ -36,6 +36,11 @@ function YouChat({ saved }: { saved: Onboarding }) {
   const { t } = useTranslation();
   const router = useRouter();
   const save = useSaveStep(api.putProfile);
+  const locale = useAppLanguage();
+  const countries = useCountries(locale);
+  const [country, setCountry] = useState(saved.profile.home_country);
+  const [picking, setPicking] = useState(false);
+  const countryName = countries.data?.find((c) => c.code === country)?.name ?? country;
   const [answers, setAnswers] = useState<Partial<Record<Field, string>>>(
     () =>
       Object.fromEntries(
@@ -43,7 +48,9 @@ function YouChat({ saved }: { saved: Onboarding }) {
       ) as Partial<Record<Field, string>>,
   );
   // Back from a later step: everything was answered, so start at the end with "That's me".
-  const [current, setCurrent] = useState(saved.profile.display_name ? QUESTIONS.length : 0);
+  const [current, setCurrent] = useState(
+    saved.profile.display_name ? (saved.profile.home_country ? QUESTIONS.length : 1) : 0,
+  );
   // The furthest question reached; editing an earlier answer returns here afterwards.
   const [reached, setReached] = useState(current);
   const [draft, setDraft] = useState('');
@@ -65,6 +72,10 @@ function YouChat({ saved }: { saved: Onboarding }) {
   function answer(value: string | null) {
     if (!question) return;
     const tidy = value?.trim() ?? '';
+    if (question.field === 'home_region' && !country) {
+      setProblem(t('onboarding.you.chooseCountry'));
+      return;
+    }
     if (!tidy && !question.optional) {
       setProblem(t('onboarding.you.nameRequired'));
       return;
@@ -73,6 +84,7 @@ function YouChat({ saved }: { saved: Onboarding }) {
     setAnswers((previous) => ({ ...previous, [question.field]: tidy }));
     setDraft('');
     const next = Math.max(current + 1, reached);
+    if (QUESTIONS[next]?.field === 'home_region') Keyboard.dismiss();
     setCurrent(next);
     setReached(next);
   }
@@ -86,11 +98,15 @@ function YouChat({ saved }: { saved: Onboarding }) {
 
   async function done() {
     setError(null);
+    if (!country) {
+      edit(1);
+      return;
+    }
     const body: ProfileBody = {
+      home_country: country,
       display_name: answers.display_name ?? '',
       home_region: answers.home_region || null,
       days: answers.days || null,
-      reason: answers.reason || null,
       three_words: answers.three_words || null,
     };
     try {
@@ -98,7 +114,7 @@ function YouChat({ saved }: { saved: Onboarding }) {
       router.push(stepHref('rhythm'));
     } catch (caught) {
       const fields = fieldErrors(caught, t);
-      const first = QUESTIONS.findIndex(({ field }) => field in fields);
+      const first = fields.home_country ? 1 : QUESTIONS.findIndex(({ field }) => field in fields);
       if (first >= 0) {
         edit(first);
         setProblem(fields[QUESTIONS[first]?.field ?? ''] ?? null);
@@ -112,7 +128,9 @@ function YouChat({ saved }: { saved: Onboarding }) {
         <TextField
           label={label(question.key)}
           hideLabel
-          placeholder={t('onboarding.you.answer')}
+          placeholder={t(
+            question.field === 'home_region' ? 'onboarding.you.region' : 'onboarding.you.answer',
+          )}
           value={draft}
           onChangeText={setDraft}
           maxLength={question.max}
@@ -120,12 +138,12 @@ function YouChat({ saved }: { saved: Onboarding }) {
           error={problem ?? undefined}
           returnKeyType="send"
           onSubmitEditing={() => answer(draft)}
-          autoFocus
+          autoFocus={question.field !== 'home_region'}
           testID="you-input"
         />
       </View>
       <View style={styles.actions}>
-        {question.optional ? (
+        {question.optional && question.field !== 'home_region' ? (
           <Button
             label={t('onboarding.you.skip')}
             variant="ghost"
@@ -186,12 +204,17 @@ function YouChat({ saved }: { saved: Onboarding }) {
         </View>
       ) : null}
       {QUESTIONS.slice(0, Math.min(current + 1, QUESTIONS.length)).map(({ field, key, optional }, index) => {
-        const value = index === current ? undefined : answers[field] || undefined;
+        const value =
+          index === current
+            ? undefined
+            : field === 'home_region'
+              ? [countryName, answers[field]].filter(Boolean).join(' · ')
+              : answers[field] || undefined;
         return (
           <ChatPrompt
             key={field}
             question={label(key)}
-            optional={optional}
+            optional={optional && field !== 'home_region'}
             answer={value}
             onAnswerPress={value ? () => edit(index) : undefined}
             answerAccessibilityLabel={value ? t('onboarding.you.edit', { answer: value }) : undefined}
@@ -199,6 +222,27 @@ function YouChat({ saved }: { saved: Onboarding }) {
           />
         );
       })}
+      {question?.field === 'home_region' ? (
+        <View style={{ gap: space.sm }}>
+          <Text tone="muted">{t('onboarding.you.privateCountry')}</Text>
+          <Button
+            variant="secondary"
+            label={countryName ?? t('onboarding.you.chooseCountry')}
+            testID="you-country"
+            onPress={() => setPicking(true)}
+          />
+        </View>
+      ) : null}
+      <CountrySheet
+        visible={picking}
+        locale={locale}
+        onClose={() => setPicking(false)}
+        onPick={(code) => {
+          setCountry(code);
+          setProblem(null);
+          setPicking(false);
+        }}
+      />
     </OnboardingFrame>
   );
 }

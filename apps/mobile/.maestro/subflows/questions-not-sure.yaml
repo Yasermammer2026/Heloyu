@@ -1,5 +1,3 @@
-# Answers all six questions about you with "Not sure yet" (including one easier follow-up), from the first question to the
-# end: the quickest way through that still makes the account ready for matching.
 appId: com.heloyu.app
 ---
 - extendedWaitUntil:
@@ -12,7 +10,30 @@ appId: com.heloyu.app
     visible: 'Do you usually listen first or start talking\?|هل تفضل الاستماع أولًا أم بدء الحديث؟'
     timeout: 10000
 - repeat:
-    times: 6
+    times: 3
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: question-not-sure
+          timeout: 20000
+      - tapOn:
+          id: question-not-sure
+
+- extendedWaitUntil:
+    visible:
+      id: why-words
+    timeout: 20000
+- assertNotVisible:
+    id: question-not-sure
+- tapOn:
+    id: why-words
+- inputText: Music
+- hideKeyboard
+- tapOn: 'Travel|السفر'
+- tapOn:
+    id: question-next
+- repeat:
+    times: 2
     commands:
       - extendedWaitUntil:
           visible:

@@ -223,6 +223,7 @@ function Step({
   const accountId = useSession((session) => session.account?.id ?? 'anonymous');
   const save = useSaveAnswer();
   const code = question.code;
+  const why = code === 'motivation';
   const [shown, setShown] = useState<string | null>(null);
   const title = shown ?? question.prompt ?? t(`questions.items.${code}.question`);
   async function changePrompt(action: 'swap' | 'easy') {
@@ -311,6 +312,10 @@ function Step({
   async function finish(state: 'answered' | 'not_sure') {
     if (timer.current) clearTimeout(timer.current);
     if (state === 'answered') {
+      if (why && !text.trim()) {
+        setProblem(t('questions.needText'));
+        return;
+      }
       const missing =
         question.kind === 'text' ? !text.trim() : choices.length < 1 || choices.length > question.max_choices;
       if (missing) {
@@ -347,7 +352,8 @@ function Step({
       (await changePrompt('easy'))
     )
       return;
-    const value = state === 'not_sure' ? {} : question.kind === 'text' ? { text } : { choices };
+    const value =
+      state === 'not_sure' ? {} : question.kind === 'text' ? { text } : why ? { text, choices } : { choices };
     const ok = await send(state, value);
     setBusy(false);
     if (ok) onDone();
@@ -368,20 +374,29 @@ function Step({
     <Screen
       testID="questions-screen"
       footer={
-        <ChoicePair
-          quiet={{
-            label: t('questions.notSure'),
-            onPress: () => void finish('not_sure'),
-            disabled: busy,
-            testID: 'question-not-sure',
-          }}
-          main={{
-            label: last ? t('questions.done') : t('questions.next'),
-            onPress: () => void finish('answered'),
-            loading: busy,
-            testID: 'question-next',
-          }}
-        />
+        why ? (
+          <Button
+            label={last ? t('questions.done') : t('questions.next')}
+            onPress={() => void finish('answered')}
+            loading={busy}
+            testID="question-next"
+          />
+        ) : (
+          <ChoicePair
+            quiet={{
+              label: t('questions.notSure'),
+              onPress: () => void finish('not_sure'),
+              disabled: busy,
+              testID: 'question-not-sure',
+            }}
+            main={{
+              label: last ? t('questions.done') : t('questions.next'),
+              onPress: () => void finish('answered'),
+              loading: busy,
+              testID: 'question-next',
+            }}
+          />
+        )
       }>
       <ProgressLine
         total={total}
@@ -470,6 +485,23 @@ function Step({
             </>
           ) : (
             <>
+              {why ? (
+                <>
+                  <Text>{t('questions.whyVisibility')}</Text>
+                  <TextField
+                    label={t('questions.whyWords')}
+                    placeholder={t('questions.whyExample')}
+                    value={text}
+                    onChangeText={(value) => {
+                      setText(value);
+                      setProblem(null);
+                    }}
+                    maxLength={140}
+                    multiline
+                    testID="why-words"
+                  />
+                </>
+              ) : null}
               {question.kind === 'multi' ? (
                 <ChipGroup
                   multiple
@@ -526,7 +558,10 @@ function Step({
 export function answerText(question: Question, answer: Answer, t: TFunction): string {
   if (answer.state === 'not_sure') return t('questions.notSureAnswer');
   if (question.kind === 'text') return answer.text ?? '';
-  return answer.choices.map((choice) => t(`questions.items.${question.code}.choices.${choice}`)).join(', ');
+  const names = answer.choices
+    .map((choice) => t(`questions.items.${question.code}.choices.${choice}`))
+    .join(', ');
+  return answer.text ? [names, answer.text].join(' · ') : names;
 }
 
 /** The next question fades in; with "reduce motion" it is simply there. */

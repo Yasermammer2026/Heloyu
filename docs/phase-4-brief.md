@@ -82,10 +82,10 @@ Slice 4.0, faster tests, is in section 6.1. Section 4.8, local test people, is p
 ### 4.1 Questions about you (ACC-13, ACC-14)
 
 - Add the required profile: self-description and communication style, topics you enjoy, what you'd like in a partner, learning motivation, and practice frequency. Reuse existing answers for languages, interests, modes and "Why this language?"; don't ask twice.
-- Every question accepts "Not sure yet" in one tap. Never force sensitive disclosure.
+- The Why question requires one to three reasons and up to 140 characters of nonempty text. Other questions accept "Not sure yet" in one tap. Never force sensitive disclosure.
 - Save drafts on the server per answer, with a revision number, so leaving the app loses nothing and two devices can't silently overwrite each other.
 - New accounts answer in onboarding. Existing accounts are asked before their first matching request and keep everything else.
-- Raw answers are private: never shown to matches or staff, and never logged.
+- Answers are private except the written Why line shared at the owner’s chosen visibility. Never log answers.
 - Add "How we match you" in settings: see, edit, correct or remove everything used.
 - Handle old clients safely: an added onboarding step must not crash the installed preview app.
 

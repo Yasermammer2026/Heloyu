@@ -81,9 +81,8 @@ call(
   { targets: [{ code: target, level: 'b1' }], active: target, spoken: [spoken], spoken_levels: levels },
   token,
 );
-var profile = { display_name: name };
-if (pageExample)
-  profile.reason = language === 'ar' ? 'أريد أن أتحدث مع عائلتي' : 'I want to speak with my family';
+var profile = { display_name: name, home_country: typeof TEST_COUNTRY === 'string' ? TEST_COUNTRY : 'GB' };
+var why = language === 'ar' ? 'أريد أن أتحدث مع عائلتي' : 'I want to speak with my family';
 call('PUT', '/v1/me/profile', profile, token);
 call(
   'PUT',
@@ -93,14 +92,15 @@ call(
     formats: [start || 'partner'],
     timezone: 'Europe/Dublin',
     scope: typeof TEST_COUNTRY === 'string' ? 'country' : 'world',
-    home_country: typeof TEST_COUNTRY === 'string' ? TEST_COUNTRY : null,
+    gender: 'prefer_not',
+    interests: ['family'],
   },
   token,
 );
 call(
   'POST',
   '/v1/me/onboarding/agree',
-  { adult_attestation: true, community_rules_version: rules, notice_version: 'introductions-2' },
+  { community_rules_version: rules, notice_version: 'introductions-2' },
   token,
 );
 var catalogue = call('GET', '/v1/me/questions', undefined, token).questions;
@@ -121,7 +121,11 @@ for (var i = 0; i < catalogue.length; i++) {
   call(
     'PUT',
     '/v1/me/questions/' + catalogue[i].code,
-    sample ? { state: 'answered', text: sample, revision: 0 } : { state: 'not_sure', revision: 0 },
+    catalogue[i].code === 'motivation'
+      ? { state: 'answered', text: why, choices: ['family'], revision: 0 }
+      : sample
+        ? { state: 'answered', text: sample, revision: 0 }
+        : { state: 'not_sure', revision: 0 },
     token,
   );
 }

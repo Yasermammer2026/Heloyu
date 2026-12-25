@@ -74,8 +74,14 @@ tags: [questions, smoke]
     id: question-next
 # Question 4: up to three reasons.
 - extendedWaitUntil:
-    visible: 'Why are you learning\?'
+    visible: 'Why Arabic\?'
     timeout: 15000
+- assertNotVisible:
+    id: question-not-sure
+- tapOn:
+    id: why-words
+- inputText: Songs
+- hideKeyboard
 - tapOn: 'Family'
 - tapOn: 'Travel'
 - tapOn:

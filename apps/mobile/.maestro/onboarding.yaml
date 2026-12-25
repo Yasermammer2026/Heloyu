@@ -61,6 +61,13 @@ tags: [onboarding, smoke]
 - tapOn:
     id: you-send
 - tapOn:
+    id: you-country
+- tapOn:
+    id: country-search
+- inputText: Irel
+- tapOn:
+    id: country-IE
+- tapOn:
     id: you-input
 - inputText: Dublin
 - tapOn:
@@ -74,7 +81,7 @@ tags: [onboarding, smoke]
 - tapOn:
     id: you-send
 - repeat:
-    times: 3
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -82,12 +89,23 @@ tags: [onboarding, smoke]
 - assertVisible: '.*Dublin.*'
 - tapOn:
     id: you-done
-# p. 6: topics, then Country, which asks where home is.
+# p. 6: topics, then Country using the saved home.
 - extendedWaitUntil:
     visible: 'Your rhythm'
     timeout: 20000
 - tapOn: 'Food'
 - tapOn: 'Books'
+- scrollUntilVisible:
+    element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: rhythm-scope
@@ -100,18 +118,8 @@ tags: [onboarding, smoke]
     timeout: 20000
 - assertVisible: 'University students'
 - tapOn: 'Country'
-- extendedWaitUntil:
-    visible:
-      id: country-sheet
-    timeout: 20000
-- tapOn:
-    id: country-search
-- inputText: Irel
-- tapOn:
-    id: country-IE
-- extendedWaitUntil:
-    visible: '.*Ireland.*'
-    timeout: 10000
+- assertNotVisible:
+    id: country-sheet
 - scrollUntilVisible:
     element:
       id: rhythm-next
@@ -143,17 +151,7 @@ tags: [onboarding, smoke]
     direction: DOWN
 - tapOn:
     id: promise-details-sheet-close
-- scrollUntilVisible:
-    element:
-      id: promise-adult
-    direction: DOWN
-- tapOn:
-    id: promise-enter
-- scrollUntilVisible:
-    element:
-      text: 'Heloyu is for adults.*'
-    direction: DOWN
-- tapOn:
+- assertNotVisible:
     id: promise-adult
 - tapOn:
     id: promise-enter

@@ -9,7 +9,7 @@ import { errorMessage, LegalSheet, useAppLanguage } from '@/features/auth/public
 import { AiDetails } from '@/features/ai-profile';
 
 import { api } from '@/lib/api';
-import { Button, Card, Checkbox, IconButton, Text, Sheet } from '@/ui';
+import { Button, Card, IconButton, Text, Sheet } from '@/ui';
 import { Eye, Flag, MessagesSquare, Shield } from '@/ui/icons';
 
 import { ONBOARDING_KEY } from '../data';
@@ -28,24 +28,16 @@ export function PromiseScreen() {
     queryFn: () => api.legal('community_rules', language),
   });
   const [details, setDetails] = useState(false);
-  const [adult, setAdult] = useState(false);
-  const [adultError, setAdultError] = useState<string | undefined>();
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function enter() {
-    if (!adult) {
-      setAdultError(t('onboarding.promise.adultRequired'));
-      return;
-    }
     if (!rules.data) return;
-    setAdultError(undefined);
     setError(null);
     setBusy(true);
     try {
       const state = await api.agreeOnboarding({
-        adult_attestation: true,
         community_rules_version: rules.data.version,
         notice_version: 'introductions-2',
       });
@@ -123,16 +115,6 @@ export function PromiseScreen() {
         testID="promise-details-sheet">
         <AiDetails />
       </Sheet>
-      <Checkbox
-        checked={adult}
-        onChange={(value) => {
-          setAdult(value);
-          if (value) setAdultError(undefined);
-        }}
-        label={t('onboarding.promise.adult')}
-        error={adultError}
-        testID="promise-adult"
-      />
       <LegalSheet kind={reading ? 'community_rules' : null} onClose={() => setReading(false)} />
     </OnboardingFrame>
   );

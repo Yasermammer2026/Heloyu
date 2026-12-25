@@ -62,3 +62,7 @@ nothing the model writes may reach anyone else or be trusted blindly.
   versions they were made with.
 - The capped evaluation against the real provider ran only if a key was present. In Phase 4 none was, so
   it is reported as not run.
+
+## 4.5e learning motivation
+
+Only the owner's selected reasons count for matching. The written reason lives once in the motivation answer. It can supply the owner-reviewed page and the Why line under that line's visibility choice. Home country and gender stay outside the AI input.

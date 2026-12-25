@@ -128,7 +128,6 @@ describe('finding your people', () => {
       comfortable_with: 'women',
       gender: 'woman',
       scope: 'country',
-      home_country: 'IE',
       timezone: 'Europe/Dublin',
     });
   });

@@ -1,5 +1,5 @@
 # Completes onboarding with only the required answers: TARGET (a language card id suffix), NAME, then
-# the defaults of the rhythm step, "Not sure yet" for the questions about you, and the 18+ confirmation.
+# required interests, gender and Why, then the optional answers.
 # Ends on the home screen (HOME, a regex).
 appId: com.heloyu.app
 ---
@@ -32,8 +32,22 @@ appId: com.heloyu.app
 - inputText: ${NAME}
 - tapOn:
     id: you-send
+- extendedWaitUntil:
+    visible:
+      id: you-country
+    timeout: 20000
+- tapOn:
+    id: you-country
+- extendedWaitUntil:
+    visible:
+      id: country-AF
+    timeout: 20000
+- tapOn:
+    id: country-AF
+- tapOn:
+    id: you-send
 - repeat:
-    times: 4
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -42,6 +56,18 @@ appId: com.heloyu.app
 - extendedWaitUntil:
     visible:
       id: onboarding-rhythm
+    timeout: 20000
+- tapOn: 'Food|الطعام'
+- scrollUntilVisible:
+    element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
     timeout: 20000
 - scrollUntilVisible:
     element:
@@ -54,12 +80,7 @@ appId: com.heloyu.app
     visible:
       id: onboarding-promise
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: promise-adult
-    direction: DOWN
-    timeout: 20000
-- tapOn:
+- assertNotVisible:
     id: promise-adult
 - scrollUntilVisible:
     element:

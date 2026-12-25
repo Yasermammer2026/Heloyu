@@ -120,7 +120,7 @@ export function HowWeMatchScreen() {
               onPress={() => router.push({ pathname: '/questions', params: { only: question.code } })}
               testID={`how-edit-${question.code}`}
             />
-            {final ? (
+            {final && question.code !== 'motivation' ? (
               <IconButton
                 icon={Trash}
                 accessibilityLabel={t('questions.how.remove', { line: lead })}

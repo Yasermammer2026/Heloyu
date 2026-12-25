@@ -23,7 +23,6 @@ import {
 } from '@/ui/icons';
 
 import { deviceTimeZone, useOnboarding, useSaveStep } from '../data';
-import { CountrySheet, useCountries } from './country-sheet';
 import { OnboardingFrame, StepLoader } from './onboarding-frame';
 
 const INTEREST_TONES: readonly ToneName[] = ['you', 'sun', 'ai', 'sky'];
@@ -59,36 +58,24 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
     queryFn: () => api.interests(language),
     staleTime: 60 * 60_000,
   });
-  const countries = useCountries(language);
 
   const [chosen, setChosen] = useState<string[]>(prefs?.interests ?? []);
   const [ways, setWays] = useState<Way[]>(prefs ? [...prefs.modes, ...prefs.formats] : ['text', 'partner']);
   const [comfort, setComfort] = useState<Comfort>(prefs?.comfortable_with ?? 'anyone');
-  const [gender, setGender] = useState<Gender | 'none'>(state.profile.gender ?? 'none');
+  const [gender, setGender] = useState<Gender | null>(state.profile.gender);
   const [free, setFree] = useState<FreeTime[]>(prefs?.usually_free ?? []);
   const campus = useCampus();
   const member = campusActive(campus.data);
   // Campus is kept only with a current university membership; otherwise the person chooses again.
   const [scope, setScope] = useState<Scope>(prefs?.scope ?? 'world');
-  const [country, setCountry] = useState<string | null>(state.profile.home_country);
   const [showAll, setShowAll] = useState(false);
   const [explainCampus, setExplainCampus] = useState<'students' | 'campus' | null>(null);
   const blocked =
     (scope === 'campus' || scope === 'students') && (!member || campus.isFetching || campus.isError);
-  const [pickCountry, setPickCountry] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
-  const scopeY = useRef(0);
 
-  // Android can scroll the step back to the top when a sheet with the keyboard closes: bring the chosen
-  // country back into view once the sheet has gone.
-  function revealScope() {
-    setTimeout(
-      () => scroller.current?.scrollTo({ y: Math.max(0, scopeY.current - space.lg), animated: true }),
-      450,
-    );
-  }
   const options = (interests.data ?? []).map((item, index) => ({
     value: item.code,
     label: item.name,
@@ -97,15 +84,10 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
   const visible = showAll
     ? options
     : options.filter((o, i) => i < FIRST_INTERESTS || chosen.includes(o.value));
-  const countryName = countries.data?.find((c) => c.code === country)?.name;
 
   function chooseScope(value: Scope) {
     if ((value === 'campus' || value === 'students') && !member) {
       setExplainCampus(value);
-      return;
-    }
-    if (value === 'country' && !country) {
-      setPickCountry(true);
       return;
     }
     setScope(value);
@@ -119,6 +101,10 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
       setProblem(!modes.length ? t('onboarding.rhythm.needMode') : t('onboarding.rhythm.needFormat'));
       return;
     }
+    if (!chosen.length || !gender) {
+      setProblem(t(!chosen.length ? 'onboarding.rhythm.needInterest' : 'onboarding.rhythm.needGender'));
+      return;
+    }
     setProblem(null);
     setError(null);
     try {
@@ -128,10 +114,8 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         formats,
         usually_free: free,
         comfortable_with: comfort,
-        // Offered to everyone (brief §2.1): only used for others' "Comfortable with", never shown.
-        gender: gender !== 'none' ? gender : null,
+        gender,
         scope,
-        home_country: country,
         timezone: deviceTimeZone(),
       });
       router.push('/onboarding/promise');
@@ -217,7 +201,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
           label={t('onboarding.rhythm.youAre')}
           value={gender}
           onChange={setGender}
-          options={(['woman', 'man', 'another', 'none'] as const).map((value) => ({
+          options={(['woman', 'man', 'prefer_not'] as const).map((value) => ({
             value,
             label: t(`onboarding.rhythm.gender.${value}`),
             tone: 'ink' as const,
@@ -227,7 +211,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         <Text variant="note" tone="muted">
           {t('onboarding.rhythm.genderWhy')}
         </Text>
-        {gender === 'none' ? (
+        {gender === 'prefer_not' ? (
           <Text variant="note" tone="muted" testID="rhythm-gender-none">
             {t('onboarding.rhythm.genderNone')}
           </Text>
@@ -247,11 +231,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         testID="rhythm-free"
       />
 
-      <View
-        style={styles.section}
-        onLayout={(event) => {
-          scopeY.current = event.nativeEvent.layout.y;
-        }}>
+      <View style={styles.section}>
         <ChipGroup
           label={t('onboarding.rhythm.lookFirst')}
           shape="bubble"
@@ -272,16 +252,6 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         />
         {blocked && !campus.isFetching ? (
           <Text accessibilityRole="alert">{t('onboarding.rhythm.chooseAgain')}</Text>
-        ) : null}
-        {scope === 'country' && countryName ? (
-          <View style={styles.row}>
-            <Button
-              label={t('onboarding.rhythm.countryChange', { country: countryName })}
-              variant="ghost"
-              onPress={() => setPickCountry(true)}
-              testID="rhythm-country"
-            />
-          </View>
         ) : null}
       </View>
 
@@ -313,17 +283,6 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
           testID="campus-ok"
         />
       </Sheet>
-      <CountrySheet
-        visible={pickCountry}
-        locale={language}
-        onClose={() => setPickCountry(false)}
-        onPick={(code) => {
-          setCountry(code);
-          setScope('country');
-          setPickCountry(false);
-          revealScope();
-        }}
-      />
     </OnboardingFrame>
   );
 }

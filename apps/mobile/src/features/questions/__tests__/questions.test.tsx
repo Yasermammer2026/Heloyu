@@ -42,6 +42,7 @@ const CATALOGUE: Questions['questions'] = [
   { code: 'partner_qualities', ...TEXT },
   {
     code: 'motivation',
+    prompt: 'Why Arabic?',
     kind: 'multi',
     choices: ['travel', 'family', 'work', 'study', 'culture', 'friends', 'heritage', 'fun'],
     max_choices: 3,
@@ -298,15 +299,20 @@ describe('the questions flow', () => {
     mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
     serve(ALL.slice(0, 4));
     await show(<QuestionsScreen mode="onboarding" />);
-    expect(await screen.findByRole('header', { name: 'Why are you learning?' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Why Arabic?' })).toBeOnTheScreen();
     for (const name of ['Travel', 'Family', 'Work', 'Study'])
       await fireEvent.press(screen.getByRole('checkbox', { name }));
     expect(screen.getByRole('checkbox', { name: 'Study' })).not.toBeChecked();
+    expect(screen.queryByTestId('question-not-sure')).toBeNull();
+    await fireEvent.press(screen.getByTestId('question-next'));
+    expect(mocked.saveAnswer).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('why-words'), 'Songs');
     await fireEvent.press(screen.getByTestId('question-next'));
     await waitFor(() =>
       expect(mocked.saveAnswer).toHaveBeenCalledWith('motivation', {
         state: 'answered',
         choices: ['travel', 'family', 'work'],
+        text: 'Songs',
         revision: 0,
       }),
     );

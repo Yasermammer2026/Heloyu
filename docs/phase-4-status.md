@@ -890,3 +890,9 @@ make test-changed and make check passed, including 1053 API and 599 mobile tests
 ## 4.5e acceptance
 
 On bd7484a the optional country work was superseded before commit. Verify mandatory self-declared country, gender, interests and spoken levels at save and completion. Validate the Why taps and words once, with owner-controlled visibility and no AI country input. Keep all date-of-birth barriers and accept just rules and AI notice. Use onboarding, privacy, questions, matching and contract tests plus EN/AR mobile and device checks. Then test three safe sentence starters and fallback, followed by concurrent bilateral break returns and private capacity errors. Validate the final commit with a fresh release gate and bilingual evidence.
+
+## 4.5e A required answers
+
+The missing-country API regression first returned 200. Required answers are checked on saves and completion. A single motivation answer supplies the visibility-controlled Why line and the page. Home country starts Hidden. Migration 0023 passed downgrade and upgrade with isolated fixtures, including conversion of old gender data to unanswered and removal of the attestation. Date of birth eligibility checks remain in place.
+
+Onboarding, questions, profile and the EN/AR evidence flow passed. A keyboard covered the country control. Its regression failed first and passed after dismissal on entry. The recapture passed after ADB recovery and shows both buttons. A check failed only on formatting the untracked prompt. After moving the prompt outside the project, formatting, make check (1060 API and 599 mobile tests) and admin passed. Larger text review remains for final evidence.

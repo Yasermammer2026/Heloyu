@@ -250,3 +250,8 @@ The two failed scenarios passed targeted verification after fixing test isolatio
 The combined gate on 1d2955f passed 22 of 22 Android flows, 1,043 backend and 579 mobile tests, 22 admin tests and live contract. GitHub CI passed. Subsequent visual review prompted text and layout corrections, requiring fresh verification.
 
 Bilingual review confirmed the onboarding answer field now uses the full width and the approved profile header and spoken-level choices are visible. The Android virtual device needed a restart after a driver timeout. Screenshot evidence is maintained separately on phase-4-screenshots.
+
+## Additional legal questions for review
+
+- Is the server-checked date of birth sufficient age assurance without a separate attestation in each intended jurisdiction?
+- May gender be a required matching question with a “Rather not say” answer, restricted to comfort filtering and never shown?

@@ -67,6 +67,20 @@ tags: [screenshots]
 - inputText: Lina
 - tapOn:
     id: you-send
+- extendedWaitUntil:
+    visible:
+      id: you-country
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: place-en
+- tapOn:
+    id: you-country
+- extendedWaitUntil:
+    visible:
+      id: country-AF
+    timeout: 20000
+- tapOn:
+    id: country-AF
 - tapOn:
     id: you-input
 - inputText: Dublin
@@ -75,7 +89,7 @@ tags: [screenshots]
 - hideKeyboard
 - takeScreenshot: onboarding-you-en
 - repeat:
-    times: 3
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -89,10 +103,35 @@ tags: [screenshots]
 - takeScreenshot: onboarding-rhythm-en
 - scrollUntilVisible:
     element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: gender-en
+- scrollUntilVisible:
+    element:
       id: rhythm-next
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'World|العالم'
+    direction: DOWN
+    visibilityPercentage: 100
 - takeScreenshot: onboarding-rhythm-en-bottom
+- tapOn: 'University students|طلاب الجامعات'
+- extendedWaitUntil:
+    visible:
+      id: campus-verify
+    timeout: 15000
+- takeScreenshot: scope-unverified-en
+- tapOn:
+    id: campus-ok
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
@@ -109,11 +148,7 @@ tags: [screenshots]
 - takeScreenshot: promise-details-en
 - tapOn:
     id: promise-details-sheet-close
-- scrollUntilVisible:
-    element:
-      id: promise-adult
-    direction: DOWN
-- tapOn:
+- assertNotVisible:
     id: promise-adult
 - tapOn:
     id: promise-enter
@@ -184,10 +219,29 @@ tags: [screenshots]
 - inputText: Layla
 - tapOn:
     id: you-send
-- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: you-country
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: place-ar
+- tapOn:
+    id: you-country
+- extendedWaitUntil:
+    visible:
+      id: country-IS
+    timeout: 20000
+- tapOn:
+    id: country-IS
+- tapOn:
+    id: you-send
+- extendedWaitUntil:
+    visible:
+      id: you-skip
+    timeout: 20000
 - takeScreenshot: onboarding-you-ar
 - repeat:
-    times: 4
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -198,12 +252,38 @@ tags: [screenshots]
       id: onboarding-rhythm
     timeout: 20000
 - takeScreenshot: onboarding-rhythm-ar
+- tapOn: 'الطعام'
+- scrollUntilVisible:
+    element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: gender-ar
 - scrollUntilVisible:
     element:
       id: rhythm-next
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'World|العالم'
+    direction: DOWN
+    visibilityPercentage: 100
 - takeScreenshot: onboarding-rhythm-ar-bottom
+- tapOn: 'University students|طلاب الجامعات'
+- extendedWaitUntil:
+    visible:
+      id: campus-verify
+    timeout: 15000
+- takeScreenshot: scope-unverified-ar
+- tapOn:
+    id: campus-ok
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
@@ -226,11 +306,7 @@ tags: [screenshots]
 - takeScreenshot: promise-details-bottom-ar
 - tapOn:
     id: promise-details-sheet-close
-- scrollUntilVisible:
-    element:
-      id: promise-adult
-    direction: DOWN
-- tapOn:
+- assertNotVisible:
     id: promise-adult
 - tapOn:
     id: promise-enter

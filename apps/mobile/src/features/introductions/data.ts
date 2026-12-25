@@ -58,7 +58,7 @@ export function useChooseFormat() {
   return useMutation({
     mutationFn: async ({ format, onboarding }: { format: MatchFormat; onboarding: Onboarding }) => {
       const prefs = onboarding.preferences;
-      if (!prefs) throw new Error('no preferences yet');
+      if (!prefs || !onboarding.profile.gender) throw new Error('no preferences yet');
       const next = await api.putPreferences({
         interests: prefs.interests,
         modes: prefs.modes,
@@ -67,7 +67,6 @@ export function useChooseFormat() {
         comfortable_with: prefs.comfortable_with,
         gender: onboarding.profile.gender,
         scope: prefs.scope,
-        home_country: onboarding.profile.home_country,
         timezone: prefs.timezone,
       });
       client.setQueryData(ONBOARDING_KEY, next);

@@ -79,7 +79,11 @@ function LanguagesForm({ saved, editing }: { saved: Onboarding; editing: boolean
   async function next() {
     const found = {
       ...(target ? {} : { target: t('onboarding.languages.needTarget') }),
-      ...(spoken.length ? {} : { spoken: t('onboarding.languages.needSpoken') }),
+      ...(!spoken.length
+        ? { spoken: t('onboarding.languages.needSpoken') }
+        : spoken.some((code) => !levels[code] || levels[code] === 'unknown')
+          ? { spoken: t('onboarding.languages.needLevel') }
+          : {}),
     };
     setProblems(found);
     if (!target || Object.keys(found).length) return;

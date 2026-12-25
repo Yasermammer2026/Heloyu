@@ -2,8 +2,13 @@ import type { Shape } from './shape.ts';
 
 /** Phase 4.1: questions about you (ACC-13/14) and "How we match you". */
 export const questionsEn = {
+  whyWords: 'In your own words',
+  whyExample: 'My grandmother’s songs',
+  whyVisibility:
+    'People you match with can see these words by default. Change who sees them on your profile.',
   title: 'A few questions about you',
-  intro: 'Only you see them. OpenAI reads your answers to help with matching.',
+  intro:
+    'Only you see them, except the Why line you can share. OpenAI reads your answers to help with matching.',
   aiSeparate: 'AI reading is required for new introductions. Spark stays optional.',
   noContact: 'Please leave out contact details, and anything about health or religion.',
   start: 'Start',
@@ -57,6 +62,7 @@ export const questionsEn = {
         friends: 'Friends',
         heritage: 'My roots',
         fun: 'For fun',
+        love: 'I just love it',
       },
     },
     frequency: {
@@ -94,7 +100,11 @@ export const questionsEn = {
 
 export const questionsAr: Shape<typeof questionsEn> = {
   title: 'بعض الأسئلة عنك',
-  intro: 'لا يرى إجاباتك أحد غيرك. تقرؤها OpenAI للمساعدة في المطابقة.',
+  whyWords: 'بكلماتك',
+  whyExample: 'أغاني جدتي',
+  whyVisibility: 'يرى من تتعرّف إليهم هذه الكلمات مبدئيًا. يمكنك تغيير من يراها في ملفك.',
+  intro:
+    'لا يرى إجاباتك أحد غيرك، باستثناء ما تكتبه عن سبب التعلّم حسب إعداداتك. تقرؤها OpenAI للمساعدة في المطابقة.',
   aiSeparate: 'قراءة الذكاء الاصطناعي مطلوبة للتعارف الجديد. يبقى Spark اختياريًا.',
   noContact: 'من فضلك لا تكتب بيانات تواصل أو شيئًا عن الصحة أو الدين.',
   start: 'ابدأ',
@@ -148,6 +158,7 @@ export const questionsAr: Shape<typeof questionsEn> = {
         friends: 'الأصدقاء',
         heritage: 'جذوري',
         fun: 'للمتعة',
+        love: 'فقط أحبها',
       },
     },
     frequency: {

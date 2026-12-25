@@ -11,7 +11,8 @@ export const profileEn = {
   languages: 'Speaks {{spoken}} · Learning {{target}} · {{level}}',
   tapEye: 'Tap the eye to choose who sees each line.',
   lines: {
-    home_region: 'Home',
+    home_country: 'Home country',
+    home_region: 'City or region',
     days: 'Work',
     reason: 'Why {{language}}',
     reasonGeneric: 'Why this language',
@@ -106,7 +107,8 @@ export const profileAr: Shape<typeof profileEn> = {
   languages: 'لغات التحدث: {{spoken}} · لغة التعلّم: {{target}} · {{level}}',
   tapEye: 'اضغط على العين لتختار من يرى كل سطر.',
   lines: {
-    home_region: 'الموطن',
+    home_country: 'بلدك',
+    home_region: 'المدينة أو المنطقة',
     days: 'العمل',
     reason: 'لماذا {{language}}',
     reasonGeneric: 'لماذا هذه اللغة',

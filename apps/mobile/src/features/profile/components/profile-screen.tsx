@@ -84,7 +84,14 @@ import { QuietHoursSheet } from './quiet-hours-sheet';
 import { RadioSheet } from './radio-sheet';
 
 /** The lines shown as cards, in V3 p. 27 order. The university line is the badge in the header. */
-const CARD_LINES: readonly LineField[] = ['home_region', 'days', 'reason', 'age', 'three_words'];
+const CARD_LINES: readonly LineField[] = [
+  'home_country',
+  'home_region',
+  'days',
+  'reason',
+  'age',
+  'three_words',
+];
 const NOTIFICATIONS: readonly (keyof Notifications)[] = [
   'partner_messages',
   'circle_replies',
@@ -141,7 +148,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const initial = useLocalSearchParams<{ sheet?: string }>();
   const [sheet, setSheet] = useState<
-    'students' | 'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null
+    'home' | 'students' | 'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null
   >(initial.sheet === 'scope' ? 'scope' : null);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [privacy, setPrivacy] = useState<'blocked' | 'consents' | 'export' | 'support' | 'delete' | null>(
@@ -443,6 +450,13 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           testID="row-scope"
         />
         <ListRow
+          icon={Globe}
+          title={t('profile.lines.home_country')}
+          value={homeCountry}
+          onPress={() => setSheet('home')}
+          testID="row-home-country"
+        />
+        <ListRow
           icon={Bell}
           title={t('profile.settings.quiet.change')}
           value={t('profile.settings.quiet.range', {
@@ -616,12 +630,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       />
 
       <CountrySheet
-        visible={sheet === 'country'}
+        visible={sheet === 'country' || sheet === 'home'}
         locale={language}
         onClose={() => setSheet(null)}
         onPick={(code) => {
           setSheet(null);
-          save({ scope: 'country', home_country: code });
+          save(sheet === 'home' ? { home_country: code } : { scope: 'country', home_country: code });
         }}
       />
 

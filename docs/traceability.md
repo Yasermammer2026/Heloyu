@@ -77,3 +77,7 @@ Migration 0021, introductions/circles and matching/engine/circles implement lock
 ## ACC-06 and MAT-04/09, slice 4.5d
 
 Migration 0022 and matching engine filters enforce University students. See test_campus, test_engine, test_circles, test_introductions, mobile screens and profile tests, plus campus.yaml for the verified choice.
+
+## 4.5e onboarding
+
+ACC-02–05, ACC-09 and ACC-13 use the date of birth eligibility checks, migration 0023, profile and question validation, and the promise screen. Cover missing answers, edits and disclosure in test_onboarding, test_questions, test_profile_settings and test_introductions. Check the mobile onboarding, questions and profile flows in both directions.

@@ -64,6 +64,7 @@ const PROFILE: MyProfile = {
   photo_visibility: 'hidden',
   photo: null,
   lines: [
+    { field: 'home_country', value: 'IE', visibility: 'hidden' },
     { field: 'home_region', value: 'Galway, Ireland', visibility: 'matches' },
     { field: 'days', value: 'Nurse, night shifts', visibility: 'close' },
     { field: 'reason', value: 'My grandmother’s songs', visibility: 'matches' },
@@ -128,7 +129,6 @@ beforeEach(async () => {
       home_region: null,
       home_country: null,
       days: null,
-      reason: null,
       three_words: null,
       gender: null,
     },
@@ -184,12 +184,12 @@ describe('profile lines (V3 p. 27)', () => {
   test('a failed visibility save puts the pill back', async () => {
     mocked.setVisibility.mockRejectedValue(new ApiError(0, 'network_error', 'x'));
     await show(<ProfileScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Who sees Home: Matches' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Who sees City or region: Matches' }));
     await fireEvent.press(
       within(screen.getByTestId('visibility-sheet-body')).getByRole('radio', { name: /^Hidden/ }),
     );
     await waitFor(() => expect(mocked.setVisibility).toHaveBeenCalled());
-    expect(await screen.findByRole('button', { name: 'Who sees Home: Matches' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Who sees City or region: Matches' })).toBeOnTheScreen();
   });
 
   test('the preview shows exactly what a match or someone close sees', async () => {
