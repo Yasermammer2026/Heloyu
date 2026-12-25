@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { languageLabel, levelLabel } from '@/lib/language-label';
-import { PublishedProfile } from '@/features/profile';
+import { PublishedProfile, PersonLines } from '@/features/profile';
 import type { Room, RoomMember } from '@heloyu/api-client';
 import { ApiError } from '@heloyu/api-client';
 import { color, radius, space, type PersonTone } from '@heloyu/design-tokens';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { useAppLanguage } from '@/features/auth/use-language';
 import {
   Button,
   CircleSeats,
-  HelloBubble,
+  Card,
+  Sheet,
   IconButton,
   PairHero,
   PersonBubble,
@@ -262,6 +263,7 @@ function BreakLine({ room, name }: { room: Room; name: string }) {
 
 function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; tone: PersonTone }) {
   const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
   const setClose = useSetClose(room.id);
   const name = nameOf(member.person, t('people.home.greetingNoName'));
   const photo = useRoomPhoto(room.id, member.person.user_id, member.person.photo_shown);
@@ -278,63 +280,83 @@ function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; to
   const time = member.time_zone ? localTime(member.time_zone, i18n.language) : null;
   const closeOn = t('people.room.closeOn', { name: isolated(name) });
   const closeOff = t('people.room.closeOff', { name: isolated(name) });
+  const learning =
+    member.learning && learningName
+      ? t('people.room.learning', { language: learningName, level: levelLabel(member.learning.level, t) })
+      : null;
+  const label = [
+    t('people.room.view', { name: isolated(name) }),
+    learning,
+    member.person.hello,
+    member.person.test ? t('ui.testPersonLabel', { name }) : null,
+    time ? t('people.room.localTime', { time }) : null,
+  ]
+    .filter(Boolean)
+    .join('. ');
   return (
-    <View style={styles.member} testID={`room-member-${member.person.user_id}`}>
-      <View style={styles.memberRow}>
-        <PersonBubble name={name} tone={tone} size={56} imageUri={photo.data} test={member.person.test} />
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">{isolated(name)}</Text>
-          {member.learning && learningName ? (
-            <Text variant="note" tone="muted">
-              {t('people.room.learning', {
-                language: learningName,
-                level: levelLabel(member.learning.level, t),
-              })}
-            </Text>
-          ) : null}
-          {time ? (
-            <Text variant="note" tone="muted" testID="room-member-time">
-              {t('people.room.localTime', { time })}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <PublishedProfile sections={member.person.approved_page} name={name} />
-      {member.person.hello ? (
-        <HelloBubble text={member.person.hello} tone={tone} author={name} />
-      ) : (
-        <Text variant="note" tone="muted">
-          {t('people.room.noHello')}
-        </Text>
-      )}
-      {member.person.lines.map((line) => (
-        <View key={line.field} style={styles.line} testID={`room-line-${line.field}`}>
-          <Text variant="overline" tone="muted">
-            {line.field === 'reason'
-              ? learningName
-                ? t('profile.lines.reason', { language: learningName })
-                : t('profile.lines.reasonGeneric')
-              : t(`profile.lines.${line.field}`, { defaultValue: line.field })}
-          </Text>
-          <Text variant="bodyStrong">{line.value}</Text>
-        </View>
-      ))}
-      <View style={styles.closeRow}>
-        <View style={styles.flex}>
-          <Text variant="label">{member.close ? closeOn : closeOff}</Text>
-          <Text variant="note" tone="muted">
-            {t('people.room.closeHint')}
-          </Text>
-        </View>
-        <Toggle
-          accessibilityLabel={closeOff}
-          value={member.close}
-          disabled={setClose.isPending}
-          onValueChange={(close) => setClose.mutate({ userId: member.person.user_id, close })}
-          testID={`room-close-${member.person.user_id}`}
-        />
-      </View>
-    </View>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => setOpen(true)}
+        testID={`room-member-${member.person.user_id}`}>
+        <Card style={styles.member}>
+          <View style={styles.memberRow}>
+            <PersonBubble
+              decorative
+              name={name}
+              tone={tone}
+              size={56}
+              imageUri={photo.data}
+              test={member.person.test}
+            />
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">{isolated(name)}</Text>
+              {learning ? (
+                <Text variant="note" tone="muted">
+                  {learning}
+                </Text>
+              ) : null}
+              {time ? (
+                <Text variant="note" tone="muted" testID="room-member-time">
+                  {t('people.room.localTime', { time })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+          {member.person.hello ? <Text>{member.person.hello}</Text> : null}
+        </Card>
+      </Pressable>
+      {open ? (
+        <Sheet visible title={isolated(name)} testID="room-person" onClose={() => setOpen(false)}>
+          <View style={styles.member}>
+            {learning ? <Text variant="note">{learning}</Text> : null}
+            <PublishedProfile expanded sections={member.person.approved_page} name={name} />
+            <PersonLines lines={member.person.lines} place="room" language={learningName} />
+            <View style={styles.closeRow}>
+              <View style={styles.flex}>
+                <Text variant="label">{member.close ? closeOn : closeOff}</Text>
+                <Text variant="note" tone="muted">
+                  {t('people.room.closeHint')}
+                </Text>
+              </View>
+              <Toggle
+                accessibilityLabel={closeOff}
+                value={member.close}
+                disabled={setClose.isPending}
+                onValueChange={(close) => setClose.mutate({ userId: member.person.user_id, close })}
+                testID={`room-close-${member.person.user_id}`}
+              />
+            </View>
+            {setClose.isError ? (
+              <Text tone="danger" accessibilityRole="alert">
+                {t('people.failed')}
+              </Text>
+            ) : null}
+          </View>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 
@@ -362,9 +384,9 @@ const styles = StyleSheet.create({
   },
   restRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   restActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  members: { gap: space.xl },
+  members: { gap: space.sm },
   member: { gap: space.sm },
-  line: { gap: space.xxs },
+
   closeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   question: {

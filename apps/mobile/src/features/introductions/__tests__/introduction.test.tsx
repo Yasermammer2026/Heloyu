@@ -358,3 +358,38 @@ describe('an introduction', () => {
     });
   });
 });
+
+test.each([true, false])(
+  'introductions use an approved summary or only authorized lines, approved %s',
+  async (approved) => {
+    mockParams.current = { id: 'intro-1' };
+    mocked.introduction.mockResolvedValue(
+      introduction({
+        people: [
+          person({
+            lines: [{ field: 'reason', value: 'To travel' }],
+            approved_page: approved
+              ? { headline: 'Long walks', about: 'I explore on foot', reason: 'Visit friends' }
+              : {},
+          }),
+        ],
+      }),
+    );
+    await show(<IntroductionScreen />);
+    await screen.findByTestId('introduction-heading');
+    if (approved) {
+      expect(screen.getByText('Long walks')).toBeOnTheScreen();
+      expect(screen.getByText('I explore on foot')).toBeOnTheScreen();
+      expect(screen.queryByText('To travel')).toBeNull();
+      expect(screen.queryByText('Visit friends')).toBeNull();
+      await fireEvent.press(screen.getByTestId('page-full'));
+      expect(screen.getByText('Visit friends')).toBeOnTheScreen();
+    } else {
+      expect(screen.getByText('To travel')).toBeOnTheScreen();
+      expect(screen.queryByTestId('page-public')).toBeNull();
+    }
+    expect(screen.queryByTestId('introduction-line-home_region')).toBeNull();
+    expect(screen.getByTestId('introduction-say-hello')).toBeOnTheScreen();
+    expect(screen.getByTestId('introduction-not-now')).toBeOnTheScreen();
+  },
+);

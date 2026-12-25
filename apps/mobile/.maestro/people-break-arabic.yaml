@@ -95,13 +95,27 @@ tags: [people]
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: room-ar
+- assertNotVisible:
+    id: room-close-.*
+- tapOn:
+    id: room-member-.*
+- extendedWaitUntil:
+    visible:
+      id: page-credit
+    timeout: 20000
+- assertVisible:
+    id: page-public
+- waitForAnimationToEnd
+- takeScreenshot: person-sheet-ar
+- takeScreenshot: room-approved-page-ar
 - scrollUntilVisible:
     element:
-      id: page-public
-    visibilityPercentage: 60
+      id: room-close-.*
     direction: DOWN
-    timeout: 30000
-- takeScreenshot: room-approved-page-ar
+    timeout: 60000
+- takeScreenshot: person-sheet-close-ar
+- tapOn:
+    id: room-person-close
 - scrollUntilVisible:
     element:
       id: room-opening-question

@@ -1,4 +1,4 @@
-import { ApiError, type OwnerPage, type PageChange } from '@heloyu/api-client';
+import { ApiError, type Person, type OwnerPage, type PageChange } from '@heloyu/api-client';
 import { space, tone } from '@heloyu/design-tokens';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -14,10 +14,36 @@ const fields = ['headline', 'about', 'topics', 'style', 'partner', 'reason', 'as
 type Field = (typeof fields)[number];
 type Sections = Record<string, string>;
 
-function Section({ field, text, owner = false }: { field: Field; text: string; owner?: boolean }) {
+const topicTones = ['peach', 'sky', 'sun', 'aiSoft'] as const;
+function Section({ field, text }: { field: Field; text: string }) {
   const { t } = useTranslation();
-  const role = owner ? 'you' : 'partner';
-  const surface = field === 'headline' ? role : field === 'ask' ? 'muted' : 'surface';
+  if (field === 'topics' || field === 'ask') {
+    return (
+      <View style={styles.stack}>
+        <Text variant="label">{t(`aiProfile.page.sections.${field}`)}</Text>
+        {text.split('\n').map((line, index) => {
+          const question = field === 'ask';
+          const surface = question ? 'ink' : (topicTones[index % topicTones.length] ?? 'peach');
+          const [title, ...detail] = line.split(' · ');
+          return (
+            <Card
+              key={index}
+              testID={question ? 'page-question' : 'page-topic'}
+              tone={surface}
+              tail={question ? 'bottomStart' : 'none'}>
+              <Text variant={question ? 'body' : 'bodyStrong'} color={tone[surface].foreground}>
+                {question ? line : title}
+              </Text>
+              {!question && detail.length ? (
+                <Text color={tone[surface].foreground}>{detail.join(' · ')}</Text>
+              ) : null}
+            </Card>
+          );
+        })}
+      </View>
+    );
+  }
+  const surface = field === 'headline' ? 'partner' : field === 'reason' ? 'sun' : 'surface';
   return (
     <Card tone={surface} style={styles.stack}>
       {field !== 'headline' ? <Text variant="label">{t(`aiProfile.page.sections.${field}`)}</Text> : null}
@@ -28,9 +54,45 @@ function Section({ field, text, owner = false }: { field: Field; text: string; o
   );
 }
 
-export function PublishedProfile({ sections, name }: { sections: Sections | undefined; name: string }) {
+/** Render only lines supplied by the relationship-filtered person response. */
+export function PersonLines({
+  lines,
+  language,
+  place,
+}: {
+  lines: Person['lines'];
+  language?: string | null;
+  place: 'room' | 'introduction';
+}) {
   const { t } = useTranslation();
-  const [full, setFull] = useState(false);
+  return (
+    <>
+      {lines.map((line) => (
+        <Card key={line.field} testID={`${place}-line-${line.field}`}>
+          <Text variant="overline" tone="muted">
+            {line.field === 'reason'
+              ? language
+                ? t('profile.lines.reason', { language })
+                : t('profile.lines.reasonGeneric')
+              : t(`profile.lines.${line.field}`, { defaultValue: line.field })}
+          </Text>
+          <Text variant="bodyStrong">{line.value}</Text>
+        </Card>
+      ))}
+    </>
+  );
+}
+export function PublishedProfile({
+  sections,
+  name,
+  expanded = false,
+}: {
+  sections: Sections | undefined;
+  name: string;
+  expanded?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [full, setFull] = useState(expanded);
   if (!sections || !Object.keys(sections).length) return null;
   return (
     <View style={styles.stack} testID="page-public">
@@ -152,8 +214,8 @@ export function OwnerProfilePage({
           : null;
   return (
     <View style={styles.stack} testID={`page-${page.state}`}>
-      <Card tone="ai">
-        <Text accessibilityRole="header" variant="title">
+      <Card tone="ai" style={styles.credit}>
+        <Text accessibilityRole="header" variant="label">
           {t(`aiProfile.page.${page.state}`)}
         </Text>
       </Card>
@@ -171,7 +233,7 @@ export function OwnerProfilePage({
             if (!text) return null;
             return (
               <View key={field} style={styles.stack}>
-                <Section field={field} text={text} owner />
+                {field !== 'headline' ? <Section field={field} text={text} /> : null}
                 <View style={styles.row}>
                   <VisibilityPill
                     tier={page.tiers[field] ?? 'hidden'}
@@ -217,9 +279,7 @@ export function OwnerProfilePage({
             ? Object.entries(page.translations).map(([locale, sections]) => (
                 <View key={locale} style={styles.stack}>
                   {fields.map((field) =>
-                    sections[field] ? (
-                      <Section key={field} field={field} text={sections[field]} owner />
-                    ) : null,
+                    sections[field] ? <Section key={field} field={field} text={sections[field]} /> : null,
                   )}
                 </View>
               ))
@@ -298,6 +358,7 @@ export function OwnerProfilePage({
 }
 
 const styles = StyleSheet.create({
+  credit: { alignSelf: 'flex-start', paddingVertical: space.xs },
   stack: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

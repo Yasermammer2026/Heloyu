@@ -170,6 +170,8 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const member = campusActive(campus.data);
   const university = lines.university;
   const owner = useOwnerPage();
+  const headline = owner.preview ? undefined : owner.state.data?.draft.headline;
+  const headerTone = headline ? tones.partner : tones.you;
   const draft = owner.state.data?.state === 'draft';
   const languages = useOnboarding().data?.languages;
   const target = languages?.targets.find((entry) => entry.active);
@@ -227,11 +229,11 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               />
             ) : null}
             <View style={styles.nameBlock}>
-              <Text variant="display" color={tones.you.foreground} testID="profile-name">
+              <Text variant="display" color={headerTone.foreground} testID="profile-name">
                 {profile.display_name ?? ''}
               </Text>
               {target && languages?.spoken.length ? (
-                <Text variant="note" testID="profile-languages" color={tones.you.foreground}>
+                <Text variant="note" testID="profile-languages" color={headerTone.foreground}>
                   {t('profile.languages', {
                     spoken: languages.spoken
                       .map((l) => languageLabel(l, t))
@@ -259,7 +261,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               ) : null}
             </View>
           </View>
-          <Text variant="note" weight={500} color={tones.you.foreground}>
+          {headline ? (
+            <Text variant="title" color={headerTone.foreground} testID="profile-headline">
+              {headline}
+            </Text>
+          ) : null}
+          <Text variant="note" weight={500} color={headerTone.foreground}>
             {t('profile.tapEye')}
           </Text>
         </View>
@@ -279,7 +286,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           </View>
         ) : undefined
       }
-      headerColor={tones.you.background}
+      headerColor={headerTone.background}
       scrollHeader
       testID="profile-screen">
       <OwnerProfilePage controller={owner} name={profile.display_name ?? ''} />

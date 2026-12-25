@@ -82,8 +82,11 @@ describe('a room', () => {
     expect(maya.getByText(/Learning Arabic · B1/)).toBeOnTheScreen();
     expect(screen.getByTestId('room-pair-them-outline')).toBeOnTheScreen();
     expect(maya.getByTestId('room-member-time')).toHaveTextContent(/Their time:/);
-    expect(maya.getByTestId('room-line-home_region')).toHaveTextContent(/Amman/);
-    expect(maya.getByTestId('room-line-reason')).toHaveTextContent(/Why Arabic/i);
+    expect(screen.queryByTestId('room-line-home_region')).toBeNull();
+    await fireEvent.press(screen.getByTestId('room-member-maya'));
+    const details = within(await screen.findByTestId('room-person'));
+    expect(details.getByTestId('room-line-home_region')).toHaveTextContent(/Amman/);
+    expect(details.getByTestId('room-line-reason')).toHaveTextContent(/Why Arabic/i);
     expect(screen.getByTestId('room-opening-question')).toHaveTextContent(/love the sound of/);
     expect(screen.getByTestId('room-next')).toHaveTextContent('Messages come next. Your room will be here.');
     // Nothing that isn't built: no composer, no unread count, no "talk now".
@@ -97,7 +100,10 @@ describe('a room', () => {
     expect(await screen.findByTestId('room-title')).toHaveTextContent('Your circle');
     expect(screen.getByText('3 people')).toBeOnTheScreen();
     expect(screen.getByTestId('room-member-k')).toHaveTextContent(/مرحبًا بالجميع/);
-    expect(within(screen.getByTestId('room-member-i')).getByText('No hello yet.')).toBeOnTheScreen();
+    expect(screen.queryByText('No hello yet.')).toBeNull();
+    await fireEvent.press(screen.getByTestId('room-member-i'));
+    expect(await screen.findByTestId('room-close-i')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('room-person-close'));
     expect(screen.getByLabelText(/Inès.*a test person/)).toBeOnTheScreen();
     expect(screen.queryByTestId('room-member-time')).toBeNull();
   });
@@ -105,6 +111,9 @@ describe('a room', () => {
   test('Close: one switch per person, saying what it lets them see', async () => {
     mocked.setClose.mockResolvedValue(undefined);
     await show(<RoomScreen />);
+    await screen.findByTestId('room-member-maya');
+    expect(screen.queryByRole('switch')).toBeNull();
+    await fireEvent.press(screen.getByTestId('room-member-maya'));
     const toggle = await screen.findByRole('switch', { name: 'Let \u2068Maya\u2069 see your Close lines' });
     await fireEvent(toggle, 'valueChange', true);
     await waitFor(() => expect(mocked.setClose).toHaveBeenCalledWith('room-1', 'maya', true));
@@ -337,4 +346,34 @@ describe('your hello', () => {
     await fireEvent.changeText(await screen.findByTestId('hello-input'), 'م'.repeat(135));
     expect(screen.getByTestId('hello-counter')).toHaveTextContent('بقي 5');
   });
+});
+
+test('room cards open only the approved sections in a person sheet', async () => {
+  mocked.room.mockResolvedValue(
+    room({
+      members: [
+        member({ me: true, person: person({ user_id: 'me' }) }),
+        member({
+          person: person({
+            approved_page: {
+              headline: 'Mountain walks',
+              about: 'I explore on foot',
+              topics: 'Nature\nHiking\nTravel',
+              ask: 'Where?\nWhen?\nHow?',
+            },
+          }),
+        }),
+      ],
+    }),
+  );
+  await show(<RoomScreen />);
+  const card = await screen.findByTestId('room-member-maya');
+  expect(card.props.accessibilityRole).toBe('button');
+  expect(card.props.accessibilityLabel).toMatch(/Maya/);
+  expect(screen.queryByText('Mountain walks')).toBeNull();
+  await fireEvent.press(card);
+  expect(await screen.findByText('Mountain walks')).toBeOnTheScreen();
+  expect(screen.getAllByTestId('page-topic')).toHaveLength(3);
+  expect(screen.getAllByTestId('page-question')).toHaveLength(3);
+  expect(screen.getByTestId('room-close-maya')).toBeOnTheScreen();
 });

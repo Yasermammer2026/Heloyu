@@ -53,7 +53,7 @@ export function PersonBubble({
       accessibilityElementsHidden={decorative}
       importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
       accessibilityRole="image"
-      accessibilityLabel={test ? t('ui.testPersonLabel', { name }) : name}
+      accessibilityLabel={decorative ? undefined : test ? t('ui.testPersonLabel', { name }) : name}
       testID={testID}
       style={[{ width: size, height: size }, style]}>
       <View
