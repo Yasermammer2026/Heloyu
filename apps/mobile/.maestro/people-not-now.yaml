@@ -10,6 +10,8 @@ tags: [people]
       TARGET: en
       NAME: Sami
       START: partner
+- evalScript: ${output.samiEmail = output.email}
+- evalScript: ${output.samiPassword = output.password}
 - runScript:
     file: scripts/ready-account.js
     env:
@@ -63,3 +65,14 @@ tags: [people]
 - extendedWaitUntil:
     visible: 'Your hello'
     timeout: 20000
+# A decline keeps both people waiting. Retire only these two test requests before the next flow.
+- runScript:
+    file: scripts/retire-request.js
+    env:
+      EMAIL: ${output.samiEmail}
+      PASSWORD: ${output.samiPassword}
+- runScript:
+    file: scripts/retire-request.js
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}

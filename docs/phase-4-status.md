@@ -856,3 +856,11 @@ Applied the v1.5 delta on top of the promise changes. The owner confirmed one pa
 ## Partner verification and release preparation
 
 The polling regression passed. The English second-partner flow passed after the Home refresh and selector fixes. Home showed the single partner and then equal cards with full language names. Fresh make check passed (1,042 backend, 579 mobile). Playwright ran 22 tests successfully and excluded its opt-in screenshot case. The test-stack registration regression reproduced HTTP 429 at request 21. Only ENVIRONMENT=test gets a larger shared-device registration allowance. The per-address email limit stays in force.
+
+## Release verification on cd30e79
+
+GitHub CI passed. The fresh local release run passed 1,043 backend and 579 mobile tests, live contract, build and 22 Playwright tests. It ran all 22 regular Maestro flows. Twenty passed. The showcase stopped above the visibility control. The Arabic break flow matched the previous test's waiting Sami instead of the approved Omar. Added a scroll beside the navigation example and explicit cancellation for both test accounts after checking the decline. The opt-in evidence flows run separately.
+
+The decline and Arabic break passed together after retiring both requests. The showcase passed the English visibility assertions then timed out above the Arabic chat prompts. Individual emulator swipes took over a minute. Extended the Arabic scroll allowance while retaining the same target and assertions.
+
+The isolated bilingual showcase rerun passed in 30 minutes 21 seconds. All previously failing flows have now passed focused reruns. The next fresh release gate on this tree is authoritative.
