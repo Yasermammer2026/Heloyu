@@ -852,3 +852,7 @@ Exchange and day-six regressions reproduced first. Added exchange-first grouping
 CIR-11 passed fresh make check (1,034 backend and 573 mobile), both circle flows, and 22 Playwright tests. The opt-in admin screenshot test did not run. The Arabic room and English backup captures were reviewed.
 
 Applied the v1.5 delta on top of the promise changes. The owner confirmed one partner introduction at a time, explicit requests and mutual agreement. Tests first reproduced starvation past 200, candidate priority missing and configuration rejecting eight. Migration 0020 passed down and up on the isolated stack. Initial partner check passed with 1,042 backend and 578 mobile tests. Partner and both break flows passed. The second partner flow exposed an incorrect navigation selector and stale Home rooms when the second yes arrived by polling. The corresponding cache test failed before the fix.
+
+## Partner verification and release preparation
+
+The polling regression passed. The English second-partner flow passed after the Home refresh and selector fixes. Home showed the single partner and then equal cards with full language names. Fresh make check passed (1,042 backend, 579 mobile). Playwright ran 22 tests successfully and excluded its opt-in screenshot case. The test-stack registration regression reproduced HTTP 429 at request 21. Only ENVIRONMENT=test gets a larger shared-device registration allowance. The per-address email limit stays in force.

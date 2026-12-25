@@ -554,3 +554,21 @@ async def test_legal_documents_are_served_as_marked_drafts(api: AsyncClient, kin
 
 async def test_unknown_legal_kind_is_a_validation_error(api: AsyncClient) -> None:
     assert (await api.get("/v1/legal/cookies")).status_code == 422
+
+
+async def test_shared_test_device_can_register_a_full_suite_but_email_is_still_limited(
+    api: AsyncClient,
+) -> None:
+    from heloyu.modules.auth.service import REGISTER_EMAIL, REGISTER_IP
+
+    assert get_settings().environment == "test"
+    assert REGISTER_IP.limit == 20
+    for _ in range(REGISTER_IP.limit + 1):
+        response = await api.post("/v1/auth/register", json=registration(new_email(), binding()))
+        assert response.status_code == 202
+    email = new_email()
+    for _ in range(REGISTER_EMAIL.limit):
+        response = await api.post("/v1/auth/register", json=registration(email, binding()))
+        assert response.status_code == 202
+    refused = await api.post("/v1/auth/register", json=registration(email, binding()))
+    assert refused.status_code == 429

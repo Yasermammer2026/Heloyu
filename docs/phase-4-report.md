@@ -240,3 +240,5 @@ Consider testing three days before adopting the seven-day wait permanently. The 
 ## Partner capacity
 
 Change PARTNER_LIMIT and PARTNER_CAP in the server and worker environment together and restart both. The defaults are five active and seven total. A lower cap than the active limit fails startup. A decrease retains existing rooms. Breaks count for total capacity and first-partner priority. A pending introduction survives a break ending, subject to the total cap at acceptance (ADR 0010). The uneven supply trial is in matching-simulation.md.
+
+The partner flow with a second explicit request and both bilingual break flows passed on the emulator. No real OpenAI evaluation has been run. The seven-day circle fallback and total partner cap remain proposals for review. Production matching remains subject to the legal review already recorded.

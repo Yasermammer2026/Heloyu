@@ -67,3 +67,5 @@ questions and bilingual ai-notice restart flows. The approved bank is checked wo
 test_smart and against the isolated API in test_questions.
 
 - MAT-10 and CIR-10 — server settings, partner locks, ranking before cutoff, two-pass queue regression, migration 0020, Home, Talk and Finding. See test_partner_places, test_partner_break, test_introductions and people-second-partner.
+
+- Shared emulator registration — test_auth_flows checks the isolated device can exceed twenty distinct registrations while the repeated email limit still returns 429.
