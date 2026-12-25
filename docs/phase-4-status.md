@@ -826,3 +826,19 @@ passed. Maestro passed onboarding, bilingual stop and restart, questions and the
 onboarding screenshots. Reviewed promise, Details, restart and first-question captures.
 During testing, fixed two time-sensitive fixtures by tracking live requests by ID and
 allowing zero-delay test accounts to respond immediately. No real OpenAI evaluation.
+
+### Profile and member screens, 25 December 2026
+
+The owner headline and language summary share the header. Topics use coloured cards and
+questions use dark speech bubbles. Partner introductions fall back to API-authorized lines.
+Compact member cards open the full approved profile and Close control in a sheet.
+
+Fresh make check passed (1,028 backend and 571 mobile tests). The six affected Maestro flows
+passed, including bilingual profiles and partner breaks, English partner safety and Arabic circle.
+Playwright passed 21 of 22 initially. The university pause assertion timed out and passed when
+rerun alone. The final release run still needs to confirm the entire suite together.
+
+For MAT-10 after CIR-11, test configurable active and total limits, no-partner priority,
+a bounded sweep past the first 200, no occupancy leaks, race protection and preservation of
+existing partnerships. Cover bilingual compact cards, plural labels and new requests in Jest
+and Maestro and compare uneven supply at limits one and five in the simulator.
