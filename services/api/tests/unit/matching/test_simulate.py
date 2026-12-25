@@ -85,3 +85,12 @@ def test_uneven_supply_prefers_a_first_partner() -> None:
 
     assert uneven_partners(1) == (20, 10, 0, 190)
     assert uneven_partners(5) == (60, 50, 100 / 60, 150)
+
+
+def test_second_seat_and_immediate_circle_supply() -> None:
+    from heloyu.modules.matching.simulate import circle_supply
+
+    assert circle_supply(200, 10, 1, 7) == (210, 30, 6.26, 10)
+    assert circle_supply(200, 10, 2, 0) == (210, 50, 0, 20)
+    assert circle_supply(100, 100, 2, 0) == (200, 200, 0, 115)
+    assert circle_supply(0, 0, 1, 0) == (0, 0, 0, 0)

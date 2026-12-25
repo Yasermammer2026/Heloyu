@@ -200,6 +200,17 @@ async def test_a_not_now_ends_the_offer_for_all_keeps_their_places_and_nobody_ap
             .where(PairExclusion.user_low.in_([uid(who) for who in people]))
         )
     assert kept_apart == 0
+    now = utcnow()
+    ids = [uid(person) for person in people]
+    async with sessions() as db:
+        assert await circles.backup_candidates(db, ids, test_settings, now) == {ids[0], ids[2]}
+        later = now + timedelta(hours=25)
+        assert await circles.backup_candidates(db, ids, test_settings, later) == set(ids)
+        assert await circles.offer_new(db, redis, test_settings, ids, later) is None
+    other = await matchable(api, learns="en", speaks=("ar",))
+    await api.post("/v1/me/matching/circle/start", headers=bearer(other))
+    async with sessions() as db:
+        assert await circles.offer_new(db, redis, test_settings, [*ids[:2], uid(other)]) is not None
 
 
 async def test_the_final_yes_rechecks_every_pair(
@@ -391,8 +402,21 @@ async def test_whoever_blocks_inside_a_circle_leaves_it_first_in_line_and_the_ci
 ) -> None:
     people, room_id = await opened(api, engine, sessions, redis, test_settings)
     blocker, blocked = people[0], people[1]
+    assert (await api.post("/v1/me/matching/circle/start", headers=bearer(blocker))).status_code == 200
+    async with sessions() as db:
+        original = await db.get(Room, room_id)
+        assert original
+        second = Room(
+            kind="circle", language_id=original.language_id, capacity=3, circle_kind="same_language"
+        )
+        db.add(second)
+        await db.flush()
+        for who in (blocker, blocked):
+            db.add(RoomMember(room_id=second.id, user_id=uid(who), kind="circle"))
+        await db.commit()
     response = await api.post("/v1/blocks", json={"user_id": str(uid(blocked))}, headers=bearer(blocker))
     assert response.status_code == 204
+    assert await members(engine, second.id) == {uid(blocked)}
     assert await members(engine, room_id) == {uid(people[1]), uid(people[2])}
     async with AsyncSession(engine) as db:
         room = await db.get(Room, room_id)
@@ -760,3 +784,37 @@ async def test_second_circle_exchange_and_third_refused(
     refused = await api.post("/v1/me/matching/circle/start", headers=bearer(me))
     assert refused.status_code == 409
     assert refused.json()["error"]["code"] == "circles_full"
+
+
+async def test_exchange_behind_two_hundred_waiters_precedes_immediate_backup(
+    api: AsyncClient, sessions: async_sessionmaker[AsyncSession], redis: Redis, test_settings: Settings
+) -> None:
+    from heloyu.modules.accounts.models import User
+    from heloyu.modules.introductions.models import MatchRequest
+
+    group = await learners(api, 3)
+    first = group[0]
+    other = await matchable(api, learns="en", speaks=("ar",))
+    await api.post("/v1/me/matching/circle/start", headers=bearer(other))
+    await only_these_wait(sessions, *group, other)
+    async with sessions() as db:
+        language = await db.scalar(select(MatchRequest.language_id).where(MatchRequest.user_id == uid(first)))
+        seekers = [User(auth_subject=uuid.uuid4(), status="pending_eligibility") for _ in range(200)]
+        db.add_all(seekers)
+        await db.flush()
+        db.add_all(
+            [
+                MatchRequest(
+                    user_id=u.id,
+                    format="circle",
+                    language_id=language,
+                    waiting_since=utcnow() - timedelta(days=1),
+                )
+                for u in seekers
+            ]
+        )
+        await db.commit()
+
+    assert await circles.run(sessions, redis, test_settings) == 0
+    assert await circles.run(sessions, redis, test_settings) == 1
+    assert (await state(api, other, "circle"))["introduction"] is not None

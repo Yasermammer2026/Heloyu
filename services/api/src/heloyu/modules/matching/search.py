@@ -33,6 +33,16 @@ async def ranked_for(
     if cached is not None:
         return cached
     others = await service.load_people(session, await service.candidate_ids(session, me, format, pool), now)
-    ranked = rank(me, list(others.values()), format, now, weights)
+    ranked = rank(
+        me,
+        list(others.values()),
+        format,
+        now,
+        weights,
+        limit=service.CANDIDATE_LIMIT if fresh and format == "circle" else 50,
+    )
+    # A rare reciprocal language can rank below the cached shortlist.
+    if fresh and format == "circle":
+        return ranked
     await cache.write(redis, me, format, ranked, pool)
     return ranked

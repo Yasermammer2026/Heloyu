@@ -67,7 +67,7 @@ If you find other problems, fix the ones that affect Phase 4 with a regression t
 Default product rules, all configurable and marked "proposed" under DEC-01 and DEC-03:
 
 - An introduction lasts 48 hours. V3 shows about a day, but without push that is too short.
-- Use the configured active partner limit and one active circle per person. Allow one open introduction per format, on request only.
+- Use the configured active partner limit and the configured circle limit (default two) per person. Allow one open introduction per format, on request only.
 - After "Not now" or expiry the pair isn't suggested again for 90 days. After a block or an ended partnership, never automatically.
 - Someone who lets two introductions in a row expire is paused gently, told why, and resumes with one tap.
 - A circle starts when 3 people accept, and fills to 5.

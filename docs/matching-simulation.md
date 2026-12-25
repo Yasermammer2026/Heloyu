@@ -80,3 +80,20 @@ The deterministic uneven_partners trial uses 200 and 10 mutually suitable people
 | 5            | 60                   | 50    | 0.476                          | 1.67                             | 150                      |
 
 The ten people on the scarce side each have one or five partners respectively. Everyone matched on the larger side has one. This is an upper bound under ideal acceptance.
+
+## Two circles and immediate fallback
+
+Run `circle_supply(left, right, limit, delay)` in matching.simulate. Two compatible cohorts arrive evenly across a week, ask again the next day and accept every offer. Over 21 days this model opens groups of three without refills or churn. Wait is the mean days to first circle among those seated.
+
+| Supply  | Limit | Delay | People seated | People in exchange | Wait | Exchange circles |
+| ------- | ----- | ----- | ------------- | ------------------ | ---- | ---------------- |
+| 100/100 | 1     | 7     | 198           | 192                | 0.47 | 64               |
+| 100/100 | 1     | 0     | 198           | 156                | 0.02 | 52               |
+| 100/100 | 2     | 7     | 200           | 200                | 0.03 | 130              |
+| 100/100 | 2     | 0     | 200           | 200                | 0    | 115              |
+| 200/10  | 1     | 7     | 210           | 30                 | 6.26 | 10               |
+| 200/10  | 1     | 0     | 210           | 30                 | 0.03 | 10               |
+| 200/10  | 2     | 7     | 210           | 50                 | 5.83 | 20               |
+| 200/10  | 2     | 0     | 210           | 50                 | 0    | 20               |
+
+Immediate fallback reduced exchange circles for balanced supply at both limits. With two seats, all 200 people still reached an exchange. Uneven supply kept the same exchange count at each limit.

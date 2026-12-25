@@ -334,3 +334,60 @@ def uneven_partners(limit: int, days: int = 21) -> tuple[int, int, float, int]:
         sum(waits) / max(1, len(waits)),
         len(held) - len(waits),
     )
+
+
+def circle_supply(left: int, right: int, limit: int, delay: int) -> tuple[int, int, float, int]:
+    """Two compatible cohorts arriving over a week. Everyone asks again the next day."""
+    arrivals = {i: (i if i < left else i - left) % 7 for i in range(left + right)}
+    seats: dict[int, set[int]] = defaultdict(set)
+    backup: set[int] = set()
+    exchanges: set[int] = set()
+    first_wait = []
+    groups = 0
+    requested = arrivals.copy()
+    for day in range(21):
+        waiting = sorted(
+            (i for i in arrivals if requested[i] <= day and len(seats[i]) < limit),
+            key=lambda i: (bool(seats[i]), requested[i], i),
+        )
+        for exchange in (True, False):
+            if not exchange:
+                waiting = [i for i in waiting if day - requested[i] >= delay and i not in backup]
+            for i in waiting.copy():
+                if i not in waiting:
+                    continue
+                other = [j for j in waiting if j != i and ((j < left) != (i < left)) == exchange]
+                if not other:
+                    continue
+                j = other[0]
+                k = next(
+                    (
+                        k
+                        for k in waiting
+                        if k not in (i, j)
+                        and (exchange or (k < left) == (i < left))
+                        and not seats[i] & seats[j] & seats[k]
+                    ),
+                    None,
+                )
+                if k is None:
+                    continue
+                groups += 1
+                for member in (i, j, k):
+                    if not seats[member]:
+                        first_wait.append(day - arrivals[member])
+                    seats[member].add(groups)
+                    (exchanges if exchange else backup).add(member)
+                    waiting.remove(member)
+                    requested[member] = day + 1
+    return (
+        len(first_wait),
+        len(exchanges),
+        round(statistics.mean(first_wait), 2) if first_wait else 0.0,
+        sum(
+            1
+            for g in range(1, groups + 1)
+            if any(g in seats[i] for i in range(left))
+            and any(g in seats[i] for i in range(left, left + right))
+        ),
+    )

@@ -57,3 +57,5 @@ over time, and two people can try to take the last one at the same moment.
   someone new started waiting.
 - Not yet measured with real people: the level spread, and whether one invitation at a time fills
   circles fast enough. Both are constants that can change.
+
+Under 4.5c a block leaves every shared circle and gives the blocker priority on a single reused or new request. Other members keep their seats. A new group cannot consist entirely of members of a single existing circle. Membership counts stay private.

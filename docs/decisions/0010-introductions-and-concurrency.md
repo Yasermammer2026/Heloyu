@@ -3,7 +3,7 @@
 - Status: accepted (Phase 4.4, 2026-12-23)
 - Requirements: MAT-01, MAT-02, MAT-07 to MAT-10, MAT-14; requirements §3.2 (introduction states)
 - Brief defaults applied, all **proposed** and all settings: introductions last 48 h; configurable active partners
-  and one circle per person; one open introduction per format; a 90-day cooldown after "Not now" or an
+  and the configured number of circles per person; one open introduction per format; a 90-day cooldown after "Not now" or an
   expiry; never again after a block or an ended partnership; a gentle pause after 2 expiries in a row
 - Open before production: whether the 48 h and 90 days suit real people (watch the aggregates); legal
   review of the e-mail's wording
@@ -30,8 +30,6 @@ two people who no longer fit.
    - one open request per person and format;
    - one open introduction per person and format (`introduction_participants.open`, denormalised with
      the format for exactly this);
-   - one active circle per person, and one partnership holding a person's partner place
-     (`room_members.holds_place`; see 15 for the partner break);
    - one room per introduction.
 
    A pair exclusion is stored once, lowest id first (check constraint). "Never" is `until IS NULL` and is
@@ -144,3 +142,5 @@ two people who no longer fit.
   `/v1/me/matching` is identical before and after it.
 - A circle (4.5) needs only new pairing logic and the "fills seat by seat" rule. The tables, locks,
   states and endings above already hold for three to five people.
+
+Migration 0021 retires the single-circle index. For a new group, free seat or final acceptance, lock requests, then people in identifier order, then the existing room if any. Count active memberships under those locks and reserve one place for an open invitation. The final acceptance excludes its own reservation. Rolling back retains the oldest seat and records departures from additional seats without deleting history.

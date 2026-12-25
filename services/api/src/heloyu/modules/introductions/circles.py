@@ -567,7 +567,6 @@ async def _fill_seats(
                     await session.commit()
                     made += 1
                     break
-            else:
                 await session.rollback()
     return made
 
