@@ -26,6 +26,7 @@ test('Arabic lines are taller than Latin lines at the same size', () => {
   expect(lineHeight('body', 'latin')).toBe(24);
   expect(lineHeight('body', 'arabic')).toBe(30);
   expect(lineHeight('display', 'arabic')).toBeGreaterThan(lineHeight('display', 'latin'));
+  expect(lineHeight('display', 'arabic')).toBeGreaterThan(50);
 });
 
 test('bubble corners: one tight tail corner, logical so it mirrors in Arabic', () => {

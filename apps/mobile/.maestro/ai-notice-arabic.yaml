@@ -37,6 +37,7 @@ tags: [profile]
     visible:
       id: home-hero-notReady
     timeout: 20000
+- takeScreenshot: home-not-now-ar
 - tapOn:
     id: home-hero-action
 - tapOn:

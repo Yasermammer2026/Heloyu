@@ -787,3 +787,22 @@ The initial check caught missing flow mappings. With those fixed, fresh make che
 backend tests, 97% overall backend coverage and 567 mobile tests. All 22 Playwright tests passed.
 Under low host memory both profile flows initially timed out at the last scroll. Added intermediate
 partner section assertions and both languages passed. Used the documented low-memory option.
+
+### Review screens checkpoint, 25 December 2026
+
+Fresh make check passed (1,015 backend and 567 mobile tests), plus 22 Playwright tests.
+Both profile, notice and partner-break languages and the resumed questions flow passed across
+targeted runs. A black emulator display required a cold start. Longer approved pages exposed
+a hidden waiting message, a missing language substitution and an off-screen break confirmation.
+Fixed these and verified both partner runs again. The standalone notice will be replaced by
+the promise agreement in the next revision.
+
+Next acceptance criteria and tests
+
+- The approved bilingual bank must cover every smart goal verbatim and return usable prompts
+  for slow, unavailable and rejected generation. Compare the packaged data with the approved
+  tables and test fallback through the provider boundary and the questions API.
+- Verify atomic agreement, resumption, no Spark grant and activation after answers through
+  integration, contract, Jest and bilingual device tests.
+- Verify private lines stay hidden, approved summaries, compact cards, accessible person sheets
+  and the Close switch through API, Jest and device tests. Check RTL and large text.

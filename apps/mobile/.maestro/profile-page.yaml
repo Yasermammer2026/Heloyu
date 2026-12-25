@@ -23,6 +23,8 @@ tags: [profile]
 - extendedWaitUntil:
     visible: 'Here’s how we’d introduce you'
     timeout: 20000
+- assertVisible:
+    id: page-approve
 - takeScreenshot: profile-page-draft-en
 - tapOn:
     id: page-edit-headline
@@ -31,6 +33,10 @@ tags: [profile]
 - takeScreenshot: profile-page-edit-en
 - tapOn:
     id: page-save
+- extendedWaitUntil:
+    notVisible:
+      id: page-input
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: page-edit-partner
@@ -38,9 +44,12 @@ tags: [profile]
     timeout: 20000
 - scrollUntilVisible:
     element:
-      id: page-approve
+      id: page-preview
     direction: DOWN
     timeout: 20000
+- assertVisible:
+    id: page-approve
+- takeScreenshot: profile-page-bottom-en
 - tapOn:
     id: page-approve
 - scrollUntilVisible:
@@ -54,3 +63,52 @@ tags: [profile]
     direction: UP
     timeout: 20000
 - takeScreenshot: profile-page-approved-en
+- scrollUntilVisible:
+    element:
+      id: page-edit-partner
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: page-preview
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: page-preview
+- scrollUntilVisible:
+    element:
+      id: page-credit
+    direction: UP
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: profile-preview-en
+- scrollUntilVisible:
+    element:
+      id: setting-pause-switch
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: setting-larger-switch
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: settings-en
+- scrollUntilVisible:
+    element:
+      id: row-how-we-match
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: row-how-we-match
+- scrollUntilVisible:
+    element:
+      id: ai-turn-off
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: ai-turn-off
+- extendedWaitUntil:
+    visible:
+      id: ai-turn-off-dialog-confirm
+    timeout: 20000
+- takeScreenshot: stop-delete-en

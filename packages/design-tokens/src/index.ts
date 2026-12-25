@@ -167,6 +167,7 @@ export const typography = {
   /** The type variants set in the display family when Latin and at 800. */
   displayVariants: ['display', 'title', 'headline'],
   /** Arabic glyphs need taller lines than Latin at the same size. */
+  arabicDisplayLineHeightScale: 1.45,
   arabicLineHeightScale: 1.25,
   /** Sizes and line heights in dp (V3 phone frames are 390 dp wide). */
   scale: {

@@ -8,6 +8,13 @@ import type { Shape } from './shape.ts';
  */
 export const peopleEn = {
   failed: 'That didn’t work. Try again.',
+  names: { ar: 'Arabic', en: 'English' },
+  levels: { unknown: 'Level unknown', beginner: 'Beginner' },
+  modes: {
+    text: 'You both like texting',
+    voice: 'You both like voice calls',
+    video: 'You both like video calls',
+  },
   home: {
     greeting: 'Hi {{name}}',
     greetingNoName: 'Hi there',
@@ -116,7 +123,7 @@ export const peopleEn = {
       related_dialect: 'You speak close dialects',
       same_language: 'You practise the same language',
       interest: 'You both like {{value}}',
-      mode: 'You both like {{value}}',
+      mode: '{{value}}',
       time: 'You’re both free: {{value}}',
     },
   },
@@ -225,6 +232,9 @@ export const peopleEn = {
 
 export const peopleAr: Shape<typeof peopleEn> = {
   failed: 'لم ينجح ذلك. حاول مرة أخرى.',
+  names: { ar: 'العربية', en: 'الإنجليزية' },
+  levels: { unknown: 'المستوى غير محدد', beginner: 'مبتدئ' },
+  modes: { text: 'كلاكما يحب الكتابة', voice: 'كلاكما يحب الصوت', video: 'كلاكما يحب الفيديو' },
   home: {
     greeting: 'أهلًا {{name}}',
     greetingNoName: 'أهلًا بك',
@@ -349,7 +359,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
       related_dialect: 'لهجتاكما متقاربتان',
       same_language: 'تتدرّبان على اللغة نفسها',
       interest: 'كلاكما يحب {{value}}',
-      mode: 'كلاكما يفضّل {{value}}',
+      mode: '{{value}}',
       time: 'كلاكما متاح: {{value}}',
     },
   },
@@ -379,7 +389,7 @@ export const peopleAr: Shape<typeof peopleEn> = {
     members_few: '{{count}} أشخاص',
     members_many: '{{count}} شخصًا',
     members_other: '{{count}} شخص',
-    learning: 'يتعلّم {{language}} · {{level}}',
+    learning: 'لغة التعلّم: {{language}} · {{level}}',
     localTime: 'الوقت عندهم: {{time}}',
     openingTitle: 'للبداية',
     nextLine: 'الرسائل قادمة. ستبقى غرفتكم هنا.',

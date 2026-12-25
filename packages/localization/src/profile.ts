@@ -7,6 +7,8 @@ import type { Shape } from './shape.ts';
 export const profileEn = {
   title: 'Profile',
   onlyMatches: 'Only matches see this',
+  onlyYou: 'Only you see this',
+  languages: 'Speaks {{spoken}} · Learning {{target}} · {{level}}',
   tapEye: 'Tap the eye to choose who sees each line.',
   lines: {
     home_region: 'Home',
@@ -100,6 +102,8 @@ export const profileEn = {
 export const profileAr: Shape<typeof profileEn> = {
   title: 'الملف الشخصي',
   onlyMatches: 'يراه من تطابقت معهم فقط',
+  onlyYou: 'لا يراه أحد غيرك',
+  languages: 'لغات التحدث: {{spoken}} · لغة التعلّم: {{target}} · {{level}}',
   tapEye: 'اضغط على العين لتختار من يرى كل سطر.',
   lines: {
     home_region: 'الموطن',

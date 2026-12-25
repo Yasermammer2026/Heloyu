@@ -63,10 +63,10 @@ export function AiChoiceScreen({
       testID="ai-choice"
       headerColor={color.aiSurface}
       footer={
-        <View style={styles.buttons}>
+        <View testID="ai-actions" style={styles.buttons}>
           <Button
             label={t('aiProfile.choice.yes')}
-            variant="secondary"
+            variant="primary"
             size="lg"
             fullWidth
             disabled={choose.isPending}
@@ -75,7 +75,7 @@ export function AiChoiceScreen({
           />
           <Button
             label={t('aiProfile.choice.no')}
-            variant="secondary"
+            variant="ghost"
             size="lg"
             fullWidth
             disabled={choose.isPending}
@@ -88,11 +88,14 @@ export function AiChoiceScreen({
         <View style={styles.badge}>
           <Sparkles color={color.textOnAi} size={18} />
           <Text variant="label" style={styles.onAi}>
-            {t('aiProfile.mark')}
+            {t('aiProfile.choice.about')}
           </Text>
         </View>
         <Text variant="display" accessibilityRole="header">
           {t('aiProfile.choice.title')}
+        </Text>
+        <Text variant="note" tone="muted">
+          {t('aiProfile.choice.later')}
         </Text>
         {lines.map(({ icon: Icon, title, body, testID }) => (
           <View key={testID} style={styles.line} testID={testID}>
@@ -103,9 +106,7 @@ export function AiChoiceScreen({
             </View>
           </View>
         ))}
-        <Text variant="note" tone="muted">
-          {t('aiProfile.choice.later')}
-        </Text>
+
         {choose.isError ? (
           <Text variant="note" tone="danger" accessibilityLiveRegion="polite" testID="ai-choice-failed">
             {t('aiProfile.choice.failed')}
@@ -136,5 +137,5 @@ const styles = StyleSheet.create({
   onAi: { color: color.text },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   words: { flex: 1, gap: space.xxs },
-  buttons: { gap: space.sm },
+  buttons: { flex: 1, gap: space.sm },
 });

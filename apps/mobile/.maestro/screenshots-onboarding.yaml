@@ -41,6 +41,7 @@ tags: [screenshots]
       id: spoken-level-.*-native
     direction: DOWN
     timeout: 20000
+- takeScreenshot: spoken-level-en
 - tapOn:
     id: spoken-level-.*-native
 - scrollUntilVisible:
@@ -131,6 +132,7 @@ tags: [screenshots]
       id: spoken-level-.*-native
     direction: DOWN
     timeout: 20000
+- takeScreenshot: spoken-level-ar
 - tapOn:
     id: spoken-level-.*-native
 - scrollUntilVisible:

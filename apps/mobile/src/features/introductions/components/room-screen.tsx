@@ -1,11 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { languageLabel, levelLabel } from '@/lib/language-label';
 import { PublishedProfile } from '@/features/profile';
 import type { Room, RoomMember } from '@heloyu/api-client';
 import { ApiError } from '@heloyu/api-client';
 import { color, radius, space, type PersonTone } from '@heloyu/design-tokens';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { useAppLanguage } from '@/features/auth/use-language';
 import {
@@ -89,6 +92,10 @@ export function RoomScreen() {
 function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (room.on_break || room.partner_on_break) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [room.on_break, room.partner_on_break]);
   const [yourCall, setYourCall] = useState(false);
   const partner = room.kind === 'partner';
   const me = room.members.find((member) => member.me);
@@ -104,6 +111,7 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
   return (
     <Screen
       testID="room-screen"
+      scrollRef={scrollRef}
       headerColor={partner ? color.partner : color.background}
       header={
         <View style={styles.header}>
@@ -126,6 +134,7 @@ function RoomBody({ room, onBack }: { room: Room; onBack: () => void }) {
           </View>
           {partner && first ? (
             <PairHero
+              testID="room-pair"
               me={{ name: myName, tone: 'you' }}
               them={{ name: nameOf(first.person, ' '), tone: 'partner', test: first.person.test }}
               size={88}
@@ -256,6 +265,16 @@ function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; to
   const setClose = useSetClose(room.id);
   const name = nameOf(member.person, t('people.home.greetingNoName'));
   const photo = useRoomPhoto(room.id, member.person.user_id, member.person.photo_shown);
+  const code = member.learning?.code ?? '';
+  const locale = useAppLanguage();
+  const detail = useQuery({
+    queryKey: ['language', code, locale],
+    queryFn: () => api.language(code, locale),
+    enabled: !!code && code !== room.language.code && !['ar', 'en'].includes(code),
+  });
+  const learningName = code
+    ? languageLabel(code === room.language.code ? room.language : { code, name: detail.data?.name ?? '' }, t)
+    : null;
   const time = member.time_zone ? localTime(member.time_zone, i18n.language) : null;
   const closeOn = t('people.room.closeOn', { name: isolated(name) });
   const closeOff = t('people.room.closeOff', { name: isolated(name) });
@@ -265,14 +284,11 @@ function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; to
         <PersonBubble name={name} tone={tone} size={56} imageUri={photo.data} test={member.person.test} />
         <View style={styles.flex}>
           <Text variant="bodyStrong">{isolated(name)}</Text>
-          {member.learning ? (
+          {member.learning && learningName ? (
             <Text variant="note" tone="muted">
               {t('people.room.learning', {
-                language:
-                  member.learning.code === room.language.code
-                    ? room.language.native_name
-                    : member.learning.code.toUpperCase(),
-                level: t(`onboarding.languages.level.${member.learning.level ?? 'unknown'}`),
+                language: learningName,
+                level: levelLabel(member.learning.level, t),
               })}
             </Text>
           ) : null}
@@ -294,7 +310,11 @@ function MemberCard({ room, member, tone }: { room: Room; member: RoomMember; to
       {member.person.lines.map((line) => (
         <View key={line.field} style={styles.line} testID={`room-line-${line.field}`}>
           <Text variant="overline" tone="muted">
-            {t(`profile.lines.${line.field}`, { defaultValue: line.field })}
+            {line.field === 'reason'
+              ? learningName
+                ? t('profile.lines.reason', { language: learningName })
+                : t('profile.lines.reasonGeneric')
+              : t(`profile.lines.${line.field}`, { defaultValue: line.field })}
           </Text>
           <Text variant="bodyStrong">{line.value}</Text>
         </View>

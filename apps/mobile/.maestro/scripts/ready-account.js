@@ -122,6 +122,12 @@ if (questions === 'not_sure') {
     );
   }
 }
+if (typeof APPROVE_PAGE === 'string' && APPROVE_PAGE === 'yes') {
+  var draft = call('POST', '/v1/me/profile/page', { action: 'prepare' }, token);
+  if (draft.state !== 'draft') throw new Error('Expected a draft');
+  var approved = call('POST', '/v1/me/profile/page', { action: 'approve', revision: draft.revision }, token);
+  if (approved.state !== 'approved') throw new Error('Expected an approved page');
+}
 if (start !== null) call('POST', '/v1/me/matching/' + start + '/start', {}, token); // Maestro's POST needs a body
 call('POST', '/v1/auth/sign-out', {}, token);
 

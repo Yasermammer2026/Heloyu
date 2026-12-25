@@ -211,7 +211,7 @@ describe('an introduction', () => {
     expect(screen.getByTestId('introduction-facts')).toHaveTextContent(/You both like Food and cooking/);
     // The languages come first even when something else is shared too.
     expect(screen.getByTestId('introduction-languages')).toHaveTextContent(
-      'You can help each other with \u2068عربي\u2069 and \u2068English\u2069.',
+      'You can help each other with \u2068Arabic\u2069 and \u2068English\u2069.',
     );
     expect(screen.getByTestId('introduction-hello')).toHaveTextContent(
       /I love questions that have no answer/,
@@ -236,7 +236,7 @@ describe('an introduction', () => {
     await show(<IntroductionScreen />);
     const facts = await screen.findByTestId('introduction-facts');
     expect(facts).toHaveTextContent(/You speak close dialects/);
-    expect(facts).toHaveTextContent(/You both like text/);
+    expect(facts).toHaveTextContent(/You both like texting/);
     expect(screen.queryByTestId('introduction-languages')).toBeNull();
   });
 
@@ -246,6 +246,7 @@ describe('an introduction', () => {
     await show(<IntroductionScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Say hello' }));
     expect(await screen.findByTestId('introduction-waiting')).toHaveTextContent(/We’ll let you know/);
+    expect(screen.getByTestId('introduction-response')).toHaveTextContent(/We’ll let you know.*Take it back/);
     mocked.withdrawIntroduction.mockResolvedValue(introduction());
     await fireEvent.press(screen.getByRole('button', { name: 'Take it back' }));
     await waitFor(() => expect(mocked.withdrawIntroduction).toHaveBeenCalledWith('intro-1'));
@@ -332,9 +333,24 @@ describe('an introduction', () => {
 
   test('Arabic: names isolated, the sentence translated, hours in Arabic plural', async () => {
     await switchToArabic();
-    mocked.introduction.mockResolvedValue(introduction());
+    mocked.introduction.mockResolvedValue(
+      introduction({
+        facts: [
+          { kind: 'mode', value: 'text' },
+          { kind: 'mode', value: 'voice' },
+          { kind: 'mode', value: 'video' },
+        ],
+      }),
+    );
     await show(<IntroductionScreen />);
     expect(await screen.findByTestId('introduction-heading')).toHaveTextContent(/\u2068Lina\u2069/);
+    expect(screen.getByTestId('introduction-facts')).toHaveTextContent('كلاكما يحب الكتابة', {
+      exact: false,
+    });
+    expect(screen.getByTestId('introduction-facts')).toHaveTextContent('كلاكما يحب الصوت', { exact: false });
+    expect(screen.getByTestId('introduction-facts')).toHaveTextContent('كلاكما يحب الفيديو', {
+      exact: false,
+    });
     expect(screen.getByRole('button', { name: 'ليس الآن' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'أقول مرحبًا' })).toBeOnTheScreen();
     expect(screen.getByTestId('introduction-choices')).toHaveTextContent('بقيت نحو 47 ساعة للرد', {

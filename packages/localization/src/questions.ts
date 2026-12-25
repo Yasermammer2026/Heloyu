@@ -3,10 +3,9 @@ import type { Shape } from './shape.ts';
 /** Phase 4.1: questions about you (ACC-13/14) and "How we match you". */
 export const questionsEn = {
   title: 'A few questions about you',
-  intro:
-    'Your answers help us find someone you’ll enjoy talking with. Only you see them: never your matches, never our staff.',
+  intro: 'Only you see them. OpenAI reads your answers to help with matching.',
   aiSeparate: 'AI reading is required for new introductions. Spark stays optional.',
-  noContact: 'Omit contact details, links, health and religion.',
+  noContact: 'Please leave out contact details, and anything about health or religion.',
   start: 'Start',
   welcomeBack: 'Welcome back',
   progress: 'Question {{current}} of {{total}}',
@@ -95,10 +94,9 @@ export const questionsEn = {
 
 export const questionsAr: Shape<typeof questionsEn> = {
   title: 'بعض الأسئلة عنك',
-  intro:
-    'تساعدنا إجاباتك على إيجاد شخص ستستمتع بالحديث معه. لا يراها أحد غيرك: لا من تتعرّف إليهم ولا فريقنا.',
+  intro: 'لا يرى إجاباتك أحد غيرك. تقرؤها OpenAI للمساعدة في المطابقة.',
   aiSeparate: 'قراءة الذكاء الاصطناعي مطلوبة للتعارف الجديد. يبقى Spark اختياريًا.',
-  noContact: 'تجنّب بيانات التواصل والروابط وذكر الصحة والدين.',
+  noContact: 'من فضلك لا تكتب بيانات تواصل أو شيئًا عن الصحة أو الدين.',
   start: 'ابدأ',
   welcomeBack: 'أهلًا بعودتك',
   progress: 'السؤال {{current}} من {{total}}',

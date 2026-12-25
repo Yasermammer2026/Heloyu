@@ -17,6 +17,7 @@ export type PersonBubbleProps = {
   /** A local test person (development only): labelled "Test" wherever they appear. */
   test?: boolean;
   /** Decorative copies (e.g. a second rendering in a pair) are hidden from screen readers. */
+  outlined?: boolean;
   decorative?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -38,6 +39,7 @@ export function PersonBubble({
   imageUri,
   tail = 'bottomStart',
   test = false,
+  outlined = false,
   decorative = false,
   style,
   testID,
@@ -55,8 +57,10 @@ export function PersonBubble({
       testID={testID}
       style={[{ width: size, height: size }, style]}>
       <View
+        testID={outlined && testID ? `${testID}-outline` : undefined}
         style={[
           styles.bubble,
+          outlined && { borderWidth: space.xs, borderColor: color.background },
           bubbleCorners(tail, round),
           { width: size, height: size, backgroundColor: imageUri ? color.surfaceMuted : palette.background },
         ]}>

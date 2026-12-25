@@ -18,7 +18,14 @@ export function fontFamily(weight: FontWeight, script: Script, variant?: TypeVar
 /** Line height for a type variant; Arabic gets taller lines so diacritics are not clipped. */
 export function lineHeight(variant: TypeVariant, script: Script): number {
   const base = typography.scale[variant].lineHeight;
-  return script === 'arabic' ? Math.round(base * typography.arabicLineHeightScale) : base;
+  return script === 'arabic'
+    ? Math.round(
+        base *
+          (displayVariants.includes(variant)
+            ? typography.arabicDisplayLineHeightScale
+            : typography.arabicLineHeightScale),
+      )
+    : base;
 }
 
 /**

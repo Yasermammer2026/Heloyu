@@ -8,7 +8,7 @@ import { View, StyleSheet } from 'react-native';
 
 import { useAppLanguage } from '@/features/auth/public';
 import { api } from '@/lib/api';
-import { Button, Card, Chip, Text, TextField } from '@/ui';
+import { Button, Card, Chip, Sheet, VisibilityPill, Text, TextField } from '@/ui';
 
 const fields = ['headline', 'about', 'topics', 'style', 'partner', 'reason', 'ask'] as const;
 type Field = (typeof fields)[number];
@@ -34,7 +34,7 @@ export function PublishedProfile({ sections, name }: { sections: Sections | unde
   if (!sections || !Object.keys(sections).length) return null;
   return (
     <View style={styles.stack} testID="page-public">
-      <Card tone="ai">
+      <Card tone="ai" testID="page-credit">
         <Text variant="note">{t('aiProfile.page.credit', { name })}</Text>
       </Card>
       {fields.map((field) =>
@@ -54,9 +54,8 @@ export function PublishedProfile({ sections, name }: { sections: Sections | unde
   );
 }
 
-export function OwnerProfilePage({ name }: { name: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
+export function useOwnerPage() {
+  const [visibility, setVisibility] = useState<Field | null>(null);
   const language = useAppLanguage();
   const client = useQueryClient();
   const key = ['owner-page', language];
@@ -75,10 +74,49 @@ export function OwnerProfilePage({ name }: { name: string }) {
       if (result.state !== 'unavailable') {
         client.setQueryData(key, result);
         setEditing(null);
+        setVisibility(null);
         if (change.action === 'edit') void state.refetch();
       }
     },
   });
+  return {
+    state,
+    editing,
+    setEditing,
+    value,
+    setValue,
+    preview,
+    setPreview,
+    translated,
+    setTranslated,
+    visibility,
+    setVisibility,
+    mutation,
+  };
+}
+export function OwnerProfilePage({
+  name,
+  controller,
+}: {
+  name: string;
+  controller: ReturnType<typeof useOwnerPage>;
+}) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const {
+    state,
+    editing,
+    setEditing,
+    value,
+    setValue,
+    preview,
+    setPreview,
+    translated,
+    setTranslated,
+    visibility,
+    setVisibility,
+    mutation,
+  } = controller;
   const issues = ['contact', 'topic', 'length', 'topics', 'ask', 'about', 'single_line', 'empty'] as const;
   const error = mutation.error;
   const rule = error instanceof ApiError ? issues.find((code) => code === error.fields.text?.[0]) : undefined;
@@ -98,6 +136,12 @@ export function OwnerProfilePage({ name }: { name: string }) {
     );
   if (page.state === 'empty') return null;
   const busy = mutation.isPending;
+  const failure =
+    mutation.isError || mutation.data?.state === 'unavailable' ? (
+      <Text tone="danger" accessibilityRole="alert">
+        {rule ? t(`aiProfile.page.errors.${rule}`) : t('aiProfile.page.failed')}
+      </Text>
+    ) : null;
   const missingGoal =
     !page.draft.about || !page.draft.style
       ? 'about_you'
@@ -127,66 +171,29 @@ export function OwnerProfilePage({ name }: { name: string }) {
             if (!text) return null;
             return (
               <View key={field} style={styles.stack}>
-                {editing === field ? (
-                  <>
-                    <TextField
-                      multiline
-                      label={t(`aiProfile.page.sections.${field}`)}
-                      value={value}
-                      onChangeText={setValue}
-                      testID="page-input"
-                    />
-                    <Button
-                      label={t('aiProfile.page.save')}
-                      disabled={busy}
-                      onPress={() => mutation.mutate({ action: 'edit', section: field, text: value })}
-                      testID="page-save"
-                    />
-                    <Button variant="ghost" label={t('ui.back')} onPress={() => setEditing(null)} />
-                  </>
-                ) : (
-                  <>
-                    <Section field={field} text={text} owner />
-                    <View style={styles.row}>
-                      <Button
-                        variant="ghost"
-                        label={t('aiProfile.page.edit')}
-                        onPress={() => {
-                          setValue(text);
-                          setEditing(field);
-                        }}
-                        testID={`page-edit-${field}`}
-                      />
-                      <Button
-                        variant="ghost"
-                        disabled={busy}
-                        label={t('aiProfile.page.rewrite')}
-                        onPress={() => mutation.mutate({ action: 'rewrite', section: field })}
-                      />
-                      <Button
-                        variant="ghost"
-                        disabled={busy}
-                        label={t('aiProfile.page.remove')}
-                        onPress={() => mutation.mutate({ action: 'remove', section: field })}
-                      />
-                    </View>
-                    <View
-                      accessibilityRole="radiogroup"
-                      accessibilityLabel={t(`aiProfile.page.sections.${field}`)}
-                      style={styles.row}>
-                      {(['hidden', 'matches', 'close'] as const).map((tier) => (
-                        <Chip
-                          key={tier}
-                          role="radio"
-                          disabled={busy}
-                          selected={page.tiers[field] === tier}
-                          label={t(`ui.visibility.${tier}`)}
-                          onPress={() => mutation.mutate({ action: 'visibility', section: field, tier })}
-                        />
-                      ))}
-                    </View>
-                  </>
-                )}
+                <Section field={field} text={text} owner />
+                <View style={styles.row}>
+                  <VisibilityPill
+                    tier={page.tiers[field] ?? 'hidden'}
+                    field={t(`aiProfile.page.sections.${field}`)}
+                    onPress={() => {
+                      mutation.reset();
+                      setVisibility(field);
+                    }}
+                    testID={`page-visibility-${field}`}
+                  />
+                  <Button
+                    variant="ghost"
+                    label={t('aiProfile.page.edit')}
+                    disabled={busy}
+                    onPress={() => {
+                      mutation.reset();
+                      setValue(text);
+                      setEditing(field);
+                    }}
+                    testID={`page-edit-${field}`}
+                  />
+                </View>
               </View>
             );
           })}
@@ -217,21 +224,69 @@ export function OwnerProfilePage({ name }: { name: string }) {
                 </View>
               ))
             : null}
-          {page.state === 'draft' ? (
-            <Button
-              label={t('aiProfile.page.approve')}
-              disabled={busy || !!editing}
-              onPress={() => mutation.mutate({ action: 'approve' })}
-              testID="page-approve"
-            />
-          ) : null}
         </>
       )}
-      {mutation.isError || mutation.data?.state === 'unavailable' ? (
-        <Text tone="danger" accessibilityRole="alert">
-          {rule ? t(`aiProfile.page.errors.${rule}`) : t('aiProfile.page.failed')}
-        </Text>
+      {editing ? (
+        <Sheet
+          visible
+          title={t('aiProfile.page.edit')}
+          onClose={() => setEditing(null)}
+          testID="page-edit-sheet">
+          <View style={styles.stack}>
+            <TextField
+              multiline
+              label={t(`aiProfile.page.sections.${editing}`)}
+              value={value}
+              onChangeText={setValue}
+              testID="page-input"
+            />
+            <Button
+              label={t('aiProfile.page.save')}
+              disabled={busy}
+              onPress={() => mutation.mutate({ action: 'edit', section: editing, text: value })}
+              testID="page-save"
+            />
+            {failure}
+            <Button
+              variant="ghost"
+              disabled={busy}
+              label={t('aiProfile.page.rewrite')}
+              onPress={() => mutation.mutate({ action: 'rewrite', section: editing })}
+            />
+            <Button
+              variant="ghost"
+              disabled={busy}
+              label={t('aiProfile.page.remove')}
+              onPress={() => mutation.mutate({ action: 'remove', section: editing })}
+            />
+          </View>
+        </Sheet>
       ) : null}
+      {visibility ? (
+        <Sheet
+          visible
+          title={t(`aiProfile.page.sections.${visibility}`)}
+          onClose={() => setVisibility(null)}
+          testID="page-tier-sheet">
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t(`aiProfile.page.sections.${visibility}`)}
+            style={styles.row}>
+            {(['hidden', 'matches', 'close'] as const).map((tier) => (
+              <Chip
+                key={tier}
+                role="radio"
+                disabled={busy}
+                selected={page.tiers[visibility] === tier}
+                label={t(`ui.visibility.${tier}`)}
+                onPress={() => mutation.mutate({ action: 'visibility', section: visibility, tier })}
+              />
+            ))}
+          </View>
+          {failure}
+        </Sheet>
+      ) : null}
+      {!editing && !visibility ? failure : null}
       <Button
         label={t(preview ? 'aiProfile.page.back' : 'aiProfile.page.preview')}
         variant="secondary"

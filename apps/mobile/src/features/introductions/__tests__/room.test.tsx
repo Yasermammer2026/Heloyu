@@ -64,7 +64,12 @@ describe('a room', () => {
           member({
             learning: { code: 'ar', level: 'b1' },
             time_zone: 'Asia/Amman',
-            person: person({ lines: [{ field: 'home_region', value: 'Amman' }] }),
+            person: person({
+              lines: [
+                { field: 'home_region', value: 'Amman' },
+                { field: 'reason', value: 'Family' },
+              ],
+            }),
           }),
         ],
       }),
@@ -74,9 +79,11 @@ describe('a room', () => {
     expect(mocked.room).toHaveBeenCalledWith('room-1', 'en');
     const maya = within(screen.getByTestId('room-member-maya'));
     expect(maya.getByText(/I love questions that have no answer/)).toBeOnTheScreen();
-    expect(maya.getByText(/Learning عربي/)).toBeOnTheScreen();
+    expect(maya.getByText(/Learning Arabic · B1/)).toBeOnTheScreen();
+    expect(screen.getByTestId('room-pair-them-outline')).toBeOnTheScreen();
     expect(maya.getByTestId('room-member-time')).toHaveTextContent(/Their time:/);
     expect(maya.getByTestId('room-line-home_region')).toHaveTextContent(/Amman/);
+    expect(maya.getByTestId('room-line-reason')).toHaveTextContent(/Why Arabic/i);
     expect(screen.getByTestId('room-opening-question')).toHaveTextContent(/love the sound of/);
     expect(screen.getByTestId('room-next')).toHaveTextContent('Messages come next. Your room will be here.');
     // Nothing that isn't built: no composer, no unread count, no "talk now".

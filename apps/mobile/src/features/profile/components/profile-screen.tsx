@@ -17,10 +17,11 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { OwnerProfilePage } from './profile-page';
+import { languageLabel, levelLabel } from '@/lib/language-label';
+import { OwnerProfilePage, useOwnerPage } from './profile-page';
 import { LegalSheet, endSession, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
-import { CountrySheet, useCountries } from '@/features/onboarding';
+import { CountrySheet, useCountries, useOnboarding } from '@/features/onboarding';
 import {
   BlockedSheet,
   ConsentsSheet,
@@ -34,6 +35,7 @@ import { setLanguage } from '@/providers/i18n';
 import {
   Avatar,
   Card,
+  Button,
   IconButton,
   ListGroup,
   ListRow,
@@ -168,6 +170,10 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
 
   const member = campusActive(campus.data);
   const university = lines.university;
+  const owner = useOwnerPage();
+  const draft = owner.state.data?.state === 'draft';
+  const languages = useOnboarding().data?.languages;
+  const target = languages?.targets.find((entry) => entry.active);
   const notificationsOn = NOTIFICATIONS.filter((name) => settings.notifications[name]).length;
   const homeCountry = countries.data?.find((c) => c.code === settings.home_country)?.name;
 
@@ -195,7 +201,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               testID="profile-preview-open">
               <Lock size={16} color={color.text} />
               <Text variant="note" weight={700}>
-                {t('profile.onlyMatches')}
+                {t(draft ? 'profile.onlyYou' : 'profile.onlyMatches')}
               </Text>
             </Pressable>
           </View>
@@ -225,6 +231,17 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               <Text variant="display" color={tones.you.foreground} testID="profile-name">
                 {profile.display_name ?? ''}
               </Text>
+              {target && languages?.spoken.length ? (
+                <Text variant="note" testID="profile-languages" color={tones.you.foreground}>
+                  {t('profile.languages', {
+                    spoken: languages.spoken
+                      .map((l) => languageLabel(l, t))
+                      .join(language === 'ar' ? '، ' : ', '),
+                    target: languageLabel(target.language, t),
+                    level: levelLabel(target.level, t),
+                  })}
+                </Text>
+              ) : null}
               {university.value ? (
                 <Pressable
                   accessibilityRole="button"
@@ -248,10 +265,25 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           </Text>
         </View>
       }
+      footer={
+        draft && !owner.preview ? (
+          <View style={{ flex: 1 }}>
+            <Button
+              fullWidth
+              label={t('aiProfile.page.approve')}
+              disabled={
+                owner.mutation.isPending || owner.state.isFetching || !!owner.editing || !!owner.visibility
+              }
+              onPress={() => owner.mutation.mutate({ action: 'approve' })}
+              testID="page-approve"
+            />
+          </View>
+        ) : undefined
+      }
       headerColor={tones.you.background}
       scrollHeader
       testID="profile-screen">
-      <OwnerProfilePage name={profile.display_name ?? ''} />
+      <OwnerProfilePage controller={owner} name={profile.display_name ?? ''} />
       {CARD_LINES.map((field) => {
         const line = lines[field];
         return (

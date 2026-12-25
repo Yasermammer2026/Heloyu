@@ -14,6 +14,8 @@ tags: [people]
       TARGET: en
       NAME: Omar
       START: partner
+      PAGE_EXAMPLE: 'yes'
+      APPROVE_PAGE: 'yes'
 - evalScript: ${output.partnerEmail = output.email}
 - evalScript: ${output.partnerPassword = output.password}
 # Lina practises Arabic and speaks English.
@@ -48,6 +50,15 @@ tags: [people]
     visible:
       id: introduction-heading
     timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: introduction-en
+- scrollUntilVisible:
+    element:
+      id: page-public
+    visibilityPercentage: 60
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: introduction-approved-page-en
 - assertVisible: '.*Lina.*, meet .*Omar.*\.'
 - assertVisible: 'You can help each other with your languages|You can help each other with .*'
 - assertVisible:
@@ -77,8 +88,24 @@ tags: [people]
     id: open-room
 - extendedWaitUntil:
     visible:
-      id: room-opening-question
+      id: room-title
     timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: room-en
+- scrollUntilVisible:
+    element:
+      id: page-public
+    visibilityPercentage: 60
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: room-approved-page-en
+- scrollUntilVisible:
+    element:
+      id: room-opening-question
+    direction: DOWN
+    timeout: 60000
+- assertVisible:
+    id: room-opening-question
 - assertVisible: 'You and .*Omar.*'
 # Lina takes a break from "Your call": between mute and leave, with a sheet that says what stays.
 - tapOn:
@@ -101,6 +128,8 @@ tags: [people]
     visible:
       id: room-my-break
     timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: partner-break-en
 - assertVisible:
     id: room-break-text
     text: 'You’re on a break\.'

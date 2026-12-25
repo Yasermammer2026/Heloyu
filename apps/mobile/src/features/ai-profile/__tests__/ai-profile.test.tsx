@@ -3,7 +3,7 @@ import { mockRouter } from '@/test-support/router';
 
 import type { AiProfile } from '@heloyu/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { api } from '@/lib/api';
@@ -49,13 +49,15 @@ beforeEach(() => {
 });
 
 describe('the AI choice', () => {
-  test('says what is sent, what never is and who reads it, with two equal buttons and no default', async () => {
+  test('says what is sent, what never is and who reads it, with primary and quiet actions and no default', async () => {
     await show(<AiChoiceScreen mode="onboarding" />);
     expect(screen.getByText('How AI helps with introductions')).toBeOnTheScreen();
     expect(screen.getByTestId('ai-sent')).toHaveTextContent(/learning language, level and interests/);
     expect(screen.getByTestId('ai-never')).toHaveTextContent(/name, photo, e-mail, university/);
     // It never promises that nothing is kept (brief 4.2).
     expect(screen.getByTestId('ai-who')).toHaveTextContent(/up to 30 days/);
+    expect(screen.getByText('About AI')).toBeOnTheScreen();
+    expect(screen.getByTestId('ai-actions')).toHaveStyle({ flex: 1 });
     const yes = screen.getByTestId('ai-yes');
     const no = screen.getByTestId('ai-no');
     expect(yes).not.toBeSelected();
@@ -93,6 +95,7 @@ describe('the AI choice', () => {
     await switchToArabic();
     await show(<AiChoiceScreen mode="onboarding" />);
     expect(screen.getByText('كيف يساعدك الذكاء الاصطناعي في التعارف')).toBeOnTheScreen();
+    expect(screen.getByText('عن الذكاء الاصطناعي')).toBeOnTheScreen();
     expect(screen.getByText('متابعة')).toBeOnTheScreen();
     expect(screen.getByText('ليس الآن')).toBeOnTheScreen();
   });

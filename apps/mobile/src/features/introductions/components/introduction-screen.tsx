@@ -113,7 +113,13 @@ function IntroductionBody({ introduction, onBack }: { introduction: Introduction
       }
       footer={
         waiting ? (
-          <View style={styles.footer}>
+          <View style={styles.footer} testID="introduction-response">
+            {!circle ? (
+              <View style={styles.waiting} accessibilityLiveRegion="polite" testID="introduction-waiting">
+                <Text variant="headline">{t('people.introduction.waiting')}</Text>
+                <Text tone="muted">{t('people.introduction.waitingBody')}</Text>
+              </View>
+            ) : null}
             <Button
               label={t('people.introduction.takeBack')}
               variant="secondary"
@@ -145,7 +151,7 @@ function IntroductionBody({ introduction, onBack }: { introduction: Introduction
       {circle ? (
         <CircleIntro introduction={introduction} waiting={waiting} />
       ) : them ? (
-        <PartnerIntro introduction={introduction} them={them} myName={myName} waiting={waiting} />
+        <PartnerIntro introduction={introduction} them={them} myName={myName} />
       ) : (
         <Ended text={t('people.introduction.gone')} onBack={onBack} testID="introduction-gone" />
       )}
@@ -171,12 +177,10 @@ function PartnerIntro({
   introduction,
   them,
   myName,
-  waiting,
 }: {
   introduction: Introduction;
   them: Person;
   myName: string;
-  waiting: boolean;
 }) {
   const { t } = useTranslation();
   const language = useAppLanguage();
@@ -188,7 +192,7 @@ function PartnerIntro({
   });
   const photo = useIntroductionPhoto(introduction.id, them.user_id, them.photo_shown);
   const theirName = nameOf(them, t('people.home.greetingNoName'));
-  const languages = myLanguages(onboarding.data);
+  const languages = myLanguages(onboarding.data, t);
   // "You can help each other with Arabic and English", with the names, whenever the match is exact.
   const named = Boolean(languages) && introduction.facts.some((fact) => fact.kind === 'each_others_language');
   const facts = factLines(introduction.facts, t, interests.data, named);
@@ -230,12 +234,6 @@ function PartnerIntro({
           size="large"
           testID="introduction-hello"
         />
-      ) : null}
-      {waiting ? (
-        <View style={styles.waiting} accessibilityLiveRegion="polite" testID="introduction-waiting">
-          <Text variant="headline">{t('people.introduction.waiting')}</Text>
-          <Text tone="muted">{t('people.introduction.waitingBody')}</Text>
-        </View>
       ) : null}
     </View>
   );
@@ -358,10 +356,18 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -space.sm },
   body: { gap: space.lg },
   // Up to the band's edge, no further: the scroll view clips anything pulled above its top.
-  hero: { alignItems: 'center', marginTop: -space.lg, paddingBottom: space.md },
+  hero: {
+    alignItems: 'center',
+    backgroundColor: color.partner,
+    marginHorizontal: -space.lg,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+    marginTop: -space.lg,
+    paddingBottom: space.lg,
+  },
   facts: { gap: space.xs },
   waiting: { gap: space.xs, paddingTop: space.sm },
-  footer: { gap: space.sm },
+  footer: { flex: 1, gap: space.sm },
   yes: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl },
   ended: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.lg },
 });

@@ -1,3 +1,4 @@
+import { languageLabel } from '@/lib/language-label';
 import type { Fact, Named, Onboarding } from '@heloyu/api-client';
 import { personTones, type PersonTone } from '@heloyu/design-tokens';
 import type { TFunction } from 'i18next';
@@ -35,7 +36,7 @@ export function factLines(
     if (!fact.value) return '';
     if (fact.kind === 'interest')
       return interests?.find((item) => item.code === fact.value)?.name ?? fact.value;
-    if (fact.kind === 'mode') return t(`onboarding.rhythm.modes.${fact.value}`).toLowerCase();
+    if (fact.kind === 'mode') return t(`people.modes.${fact.value}`, { defaultValue: '' });
     if (fact.kind === 'time') return t(`onboarding.rhythm.times.${fact.value}`).toLowerCase();
     return fact.value;
   };
@@ -49,14 +50,15 @@ export function factLines(
     .filter(Boolean);
 }
 
-/** The language I practise and the one I speak, as their native names (for "help each other"). */
+/** The language I practise and the one I speak, in the UI language (for "help each other"). */
 export function myLanguages(
   onboarding: Onboarding | undefined,
+  t: TFunction,
 ): { learning: string; speaking: string } | null {
   const target = onboarding?.languages.targets.find((entry) => entry.active);
   const spoken = onboarding?.languages.spoken[0];
   if (!target || !spoken) return null;
-  return { learning: target.language.native_name, speaking: spoken.native_name };
+  return { learning: languageLabel(target.language, t), speaking: languageLabel(spoken, t) };
 }
 
 /** Hours left in words; never an invented time. */

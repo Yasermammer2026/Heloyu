@@ -19,6 +19,7 @@ import { ProfileScreen } from '..';
 jest.mock('@/lib/api', () => ({
   api: {
     profilePage: jest.fn(),
+    onboarding: jest.fn(),
     myProfile: jest.fn(),
     questions: jest.fn(),
     settings: jest.fn(),
@@ -114,6 +115,24 @@ beforeEach(async () => {
     translations: {},
     published: {},
     draft: {},
+  });
+  mocked.onboarding.mockResolvedValue({
+    step: 'promise',
+    languages: {
+      targets: [{ language: ARABIC, level: 'b1', active: true }],
+      spoken: [{ ...ARABIC, code: 'en', name: 'English' }],
+    },
+    spark: false,
+    profile: {
+      display_name: 'Lina',
+      home_region: null,
+      home_country: null,
+      days: null,
+      reason: null,
+      three_words: null,
+      gender: null,
+    },
+    preferences: null,
   });
   mocked.myProfile.mockResolvedValue(PROFILE);
   mocked.settings.mockResolvedValue(SETTINGS);
@@ -490,11 +509,19 @@ test('a private page can be edited without changing the published preview', asyn
   };
   mocked.profilePage.mockResolvedValue(draft);
   await show(<ProfileScreen />);
+  expect(await screen.findByTestId('page-draft')).toBeOnTheScreen();
+  expect(screen.getByTestId('profile-preview-open')).toHaveTextContent('Only you see this');
+  expect(await screen.findByTestId('profile-languages')).toHaveTextContent(/English.*Arabic.*B1/);
+  expect(screen.getByTestId('page-visibility-headline')).toBeOnTheScreen();
+  expect(screen.queryByText('Remove section')).toBeNull();
+  expect(screen.getByTestId('page-approve')).toBeOnTheScreen();
   await fireEvent.press(await screen.findByTestId('page-preview'));
   expect(screen.getByText('Old words')).toBeOnTheScreen();
   expect(screen.queryByText('New words')).toBeNull();
   await fireEvent.press(screen.getByTestId('page-preview'));
   await fireEvent.press(screen.getByTestId('page-edit-headline'));
+  expect(screen.getByTestId('page-edit-sheet')).toBeOnTheScreen();
+  expect(screen.getByText('Remove section')).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByTestId('page-input'), 'I love cooking');
   await fireEvent.press(screen.getByTestId('page-save'));
   await waitFor(() =>

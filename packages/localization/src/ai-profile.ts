@@ -43,6 +43,7 @@ export const aiProfileEn = {
     },
   },
   choice: {
+    about: 'About AI',
     title: 'How AI helps with introductions',
     sentTitle: 'What is sent',
     sent: 'We save your answers. OpenAI receives your answers, questions, app language, learning language, level and interests. We take out e-mails, numbers and links first.',
@@ -192,6 +193,7 @@ export const aiProfileAr: Shape<typeof aiProfileEn> = {
     },
   },
   choice: {
+    about: 'عن الذكاء الاصطناعي',
     title: 'كيف يساعدك الذكاء الاصطناعي في التعارف',
     sentTitle: 'ما الذي يُرسَل',
     sent: 'نحفظ إجاباتك ونرسل إلى OpenAI الأسئلة والإجابات ولغة التطبيق واللغة التي تتعلمها ومستواك واهتماماتك. نحذف منها أولًا عناوين البريد والأرقام والروابط.',

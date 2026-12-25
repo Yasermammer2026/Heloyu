@@ -134,7 +134,10 @@ describe('the questions flow', () => {
   test('first time: explains who sees the answers, then one question at a time with examples', async () => {
     await show(<QuestionsScreen mode="onboarding" />);
     expect(await screen.findByText('A few questions about you')).toBeOnTheScreen();
-    expect(screen.getByText(/Only you see them/)).toBeOnTheScreen();
+    expect(screen.getByText(/Only you see them.*OpenAI reads/)).toBeOnTheScreen();
+    expect(
+      screen.getByText('Please leave out contact details, and anything about health or religion.'),
+    ).toBeOnTheScreen();
     expect(screen.getByText(/AI reading is required for new introductions/)).toBeOnTheScreen();
     expect(
       screen.getByRole('header', { name: 'How would you describe yourself, and how you like to talk?' }),
@@ -403,6 +406,7 @@ test('a saved AI question is shown exactly and the swap cap is enforced', async 
   mocked.questions.mockResolvedValue(data);
   await show(<QuestionsScreen mode="standalone" />);
   expect(await screen.findByText('How do you start a chat?')).toBeOnTheScreen();
+  expect(screen.getByTestId('ai-question-badge')).toHaveStyle({ alignSelf: 'flex-start' });
   expect(screen.getByText('AI question')).toBeOnTheScreen();
   expect(screen.queryByTestId('question-swap')).toBeNull();
 });

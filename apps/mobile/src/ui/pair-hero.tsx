@@ -103,6 +103,7 @@ export function PairHero({
           transform: [{ translateX: offset(-startSign) }],
         }}>
         <PersonBubble
+          outlined
           name={them.name}
           imageUri={them.imageUri}
           tone={them.tone ?? 'partner'}

@@ -1,6 +1,7 @@
 import { ApiError, type Answer, type Question, type QuestionCode, type Questions } from '@heloyu/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { color, motion, space } from '@heloyu/design-tokens';
+import { Sparkles } from '@/ui/icons';
+import { color, radius, motion, space } from '@heloyu/design-tokens';
 import { useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -391,7 +392,9 @@ function Step({
           <Text variant="title" accessibilityRole="header">
             {t('questions.title')}
           </Text>
-          <Text tone="muted">{t('questions.intro')}</Text>
+          <Text variant="note" tone="muted">
+            {t('questions.intro')}
+          </Text>
           <Text variant="note" tone="muted">
             {t('questions.aiSeparate')}
           </Text>
@@ -408,9 +411,10 @@ function Step({
       <FadeIn>
         <View style={styles.body}>
           {question.source === 'ai' ? (
-            <Text variant="label" style={{ backgroundColor: color.aiSurface }}>
-              {t('questions.aiMark')}
-            </Text>
+            <View testID="ai-question-badge" style={styles.badge}>
+              <Sparkles size={18} color={color.textOnAi} />
+              <Text variant="label">{t('questions.aiMark')}</Text>
+            </View>
           ) : null}
           <Text variant="headline" accessibilityRole="header" testID="question-title">
             {title}
@@ -539,7 +543,17 @@ function FadeIn({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: space.sm },
+  badge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    backgroundColor: color.ai,
+    borderRadius: radius.full,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  intro: { gap: space.xs },
   previous: { gap: space.xs, opacity: 0.72 },
   body: { gap: space.md },
   examples: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
