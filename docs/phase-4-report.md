@@ -259,3 +259,13 @@ Bilingual review confirmed the onboarding answer field now uses the full width a
 ### Fixed examples for Yasser to review
 
 The approved bank remains unchanged in both languages. The conversation style examples describe personality but miss specific actions such as breaking the ice, recovering a word or showing attention. Broad topics such as food and family recipes do not name a recipe, film, book or song, or answer the questions about a walk, curiosity or another person's day. Patience, humour and gentle correction describe a partner but do not explain how to share turns, plan a conversation or choose a topic. These examples remain limited to the bank.
+
+## Final results on 26 December 2026
+
+The fresh release gate and GitHub CI passed on 669599c. The gate passed 1,069 API tests, 607 mobile tests, the contract and coverage checks, 22 admin tests and all 23 Maestro flows. The opt-in admin screenshot test was skipped. Real OpenAI quality, response time and token use were not measured. Provider tests used the fake or mocked interface. The open legal questions above remain for review.
+
+An earlier gate exposed overlapping circle fixtures. A dedicated country scope fixed the Arabic test. Review then exposed a skip instruction on required Why answers. Both languages now ask for one to three reasons and at least one word. A later gate timed out before Maestro when ADB stopped responding. The complete rerun passed after restarting the emulator.
+
+The separate phase-4-screenshots branch at 04a29e4 contains 108 Android PNGs in 54 pairs and a side-by-side index. The earlier Arabic circle capture shows both member cards before scrolling. The other captures use the final code. The retired Home path after declining the old notice no longer exists. Loading, outage and restriction views used isolated test fixtures. An interrupted evidence run and duplicate acceptance in two temporary account scripts were retried successfully after recovery and setup correction.
+
+At 360 by 672 logical pixels and 125% text, four standard scripts initially missed offscreen controls or tapped the navigation bar. Supplemental copies with explicit scrolling passed both break flows, the Arabic notice and bilingual onboarding. The English notice passed directly. Long screens require scrolling. Original display settings were restored.

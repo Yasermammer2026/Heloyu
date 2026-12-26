@@ -905,3 +905,9 @@ The assertion moved to the first question. The focused questions rerun passed, i
 Part B passed make check with 1,071 API and 601 mobile tests. Before the capacity fix, 15 partner integration cases failed including the race and restoration regressions. After the fix, 589 integration and 605 mobile tests passed. The Arabic privacy terminology test caught a new key missing the break label. The key was renamed to preserve that check. Returning needs two signals and two available places. An open partner introduction occupies a place, readiness does not. A lost place switches the waiting side privately. Delayed local test replies use the same return service.
 
 Part C passed make check (1,069 API and 605 mobile), both break flows and GitHub CI. The first release gate at 679a75b passed the fresh check, admin and 22 device flows. Arabic circle formation failed. Two earlier waiting test accounts joined an introduction with one of its participants. Give the three Arabic-flow accounts a dedicated country scope to isolate them from the other waiting groups. All steps and assertions remain.
+
+## 4.5e D final verification, 26 December 2026
+
+The isolated Arabic circle rerun and full gate passed on e297cb6. Screenshot review caught the incorrect skip instruction on Why. New English and Arabic regressions failed before the copy fix. After the fix both passed, as did the three affected Maestro flows. ADB stopped responding before the next mobile suite. After emulator recovery the full fresh release gate passed on 669599c. GitHub CI passed on that commit. The PR remains a draft.
+
+The final run passed 1,069 API tests, 607 mobile tests, the live contract, coverage gates, 22 admin tests and 23 of 23 Maestro flows. The optional admin screenshot test was skipped. No real OpenAI evaluation ran. The phase-4-screenshots branch at 04a29e4 contains 54 English and Arabic pairs with an index. See the report for the supplemental runs.
