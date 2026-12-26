@@ -38,6 +38,21 @@ tags: [screenshots]
     id: language-card-ar
 - scrollUntilVisible:
     element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: spoken-level-en
+- tapOn:
+    id: spoken-level-.*-native
+- scrollUntilVisible:
+    element:
       id: languages-next
     direction: DOWN
     timeout: 20000
@@ -52,6 +67,20 @@ tags: [screenshots]
 - inputText: Lina
 - tapOn:
     id: you-send
+- extendedWaitUntil:
+    visible:
+      id: you-country
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: place-en
+- tapOn:
+    id: you-country
+- extendedWaitUntil:
+    visible:
+      id: country-AF
+    timeout: 20000
+- tapOn:
+    id: country-AF
 - tapOn:
     id: you-input
 - inputText: Dublin
@@ -60,7 +89,7 @@ tags: [screenshots]
 - hideKeyboard
 - takeScreenshot: onboarding-you-en
 - repeat:
-    times: 3
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -74,16 +103,67 @@ tags: [screenshots]
 - takeScreenshot: onboarding-rhythm-en
 - scrollUntilVisible:
     element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: gender-en
+- scrollUntilVisible:
+    element:
       id: rhythm-next
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'World|العالم'
+    direction: DOWN
+    visibilityPercentage: 100
 - takeScreenshot: onboarding-rhythm-en-bottom
+- tapOn: 'University students|طلاب الجامعات'
+- extendedWaitUntil:
+    visible:
+      id: campus-verify
+    timeout: 15000
+- takeScreenshot: scope-unverified-en
+- tapOn:
+    id: campus-ok
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
-    visible: 'Invisible until you’re matched'
+    visible:
+      id: onboarding-promise
     timeout: 20000
 - takeScreenshot: onboarding-promise-en
+- tapOn:
+    id: promise-details
+- extendedWaitUntil:
+    visible:
+      id: ai-sent
+    timeout: 15000
+- takeScreenshot: promise-details-en
+- tapOn:
+    id: promise-details-sheet-close
+- assertNotVisible:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
+- extendedWaitUntil:
+    visible: 'A few questions about you'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Listener|مستمع'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-en
+- runFlow: subflows/questions-not-sure.yaml
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 30000
 # Arabic: a fresh account with the interface in Arabic.
 - runFlow: subflows/open-app.yaml
 - runFlow: subflows/tap-language-toggle.yaml
@@ -109,6 +189,21 @@ tags: [screenshots]
 - takeScreenshot: onboarding-languages-ar
 - scrollUntilVisible:
     element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: spoken-level-ar
+- tapOn:
+    id: spoken-level-.*-native
+- scrollUntilVisible:
+    element:
       id: languages-next
     direction: DOWN
     timeout: 20000
@@ -123,10 +218,29 @@ tags: [screenshots]
 - inputText: Layla
 - tapOn:
     id: you-send
-- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: you-country
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: place-ar
+- tapOn:
+    id: you-country
+- extendedWaitUntil:
+    visible:
+      id: country-IS
+    timeout: 20000
+- tapOn:
+    id: country-IS
+- tapOn:
+    id: you-send
+- extendedWaitUntil:
+    visible:
+      id: you-skip
+    timeout: 20000
 - takeScreenshot: onboarding-you-ar
 - repeat:
-    times: 4
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -137,12 +251,38 @@ tags: [screenshots]
       id: onboarding-rhythm
     timeout: 20000
 - takeScreenshot: onboarding-rhythm-ar
+- tapOn: 'الطعام'
+- scrollUntilVisible:
+    element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: gender-ar
 - scrollUntilVisible:
     element:
       id: rhythm-next
     direction: DOWN
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'World|العالم'
+    direction: DOWN
+    visibilityPercentage: 100
 - takeScreenshot: onboarding-rhythm-ar-bottom
+- tapOn: 'University students|طلاب الجامعات'
+- extendedWaitUntil:
+    visible:
+      id: campus-verify
+    timeout: 15000
+- takeScreenshot: scope-unverified-ar
+- tapOn:
+    id: campus-ok
 - tapOn:
     id: rhythm-next
 - extendedWaitUntil:
@@ -150,3 +290,34 @@ tags: [screenshots]
       id: onboarding-promise
     timeout: 20000
 - takeScreenshot: onboarding-promise-ar
+- tapOn:
+    id: promise-details
+- extendedWaitUntil:
+    visible:
+      id: ai-sent
+    timeout: 15000
+- takeScreenshot: promise-details-ar
+- scrollUntilVisible:
+    element:
+      id: ai-who
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: promise-details-bottom-ar
+- tapOn:
+    id: promise-details-sheet-close
+- assertNotVisible:
+    id: promise-adult
+- tapOn:
+    id: promise-enter
+- extendedWaitUntil:
+    visible: 'بعض الأسئلة عنك'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Listener|مستمع'
+    timeout: 20000
+- takeScreenshot: onboarding-questions-ar
+- runFlow: subflows/questions-not-sure.yaml
+- extendedWaitUntil:
+    visible:
+      id: open-profile
+    timeout: 30000

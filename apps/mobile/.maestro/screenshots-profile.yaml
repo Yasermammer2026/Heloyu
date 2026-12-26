@@ -20,7 +20,7 @@ tags: [screenshots]
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'Introductions open soon'
+      HOME: 'Your hello'
 - extendedWaitUntil:
     visible:
       id: home-greeting
@@ -84,7 +84,7 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla # Maestro types ASCII only
-      HOME: 'التعارف يبدأ قريبًا'
+      HOME: 'تحيّتك'
 - extendedWaitUntil:
     visible:
       id: home-greeting

@@ -17,8 +17,9 @@ from heloyu.modules.languages.schemas import Locale
 from heloyu.modules.profiles import me
 from heloyu.modules.profiles import service as profiles
 from heloyu.modules.profiles.countries import countries
+from heloyu.modules.profiles.page import OwnerPage, PageChange, change
 from heloyu.modules.profiles.schemas import (
-    CompleteIn,
+    AgreementIn,
     CountryOut,
     InterestOut,
     LanguagesIn,
@@ -79,11 +80,24 @@ async def put_preferences(data: PreferencesIn, principal: EligibleAccount, sessi
     return await profiles.onboarding(session, principal.user, principal.user.language)
 
 
-@router.post("/v1/me/onboarding/complete", dependencies=[Writes])
-async def complete_onboarding(data: CompleteIn, principal: EligibleAccount, session: Session) -> AccountOut:
-    """The promise (V3 p. 7): 18+ attestation and community rules; Spark stays optional."""
-    await profiles.complete(session, principal.user, data)
+@router.post("/v1/me/onboarding/agree", dependencies=[Writes])
+async def agree_onboarding(data: AgreementIn, principal: EligibleAccount, session: Session) -> OnboardingOut:
+    await profiles.agree(session, principal.user, data)
+    result = await profiles.onboarding(session, principal.user, principal.user.language)
     await session.commit()
+    return result
+
+
+@router.post("/v1/me/onboarding/complete", dependencies=[Writes])
+async def complete_onboarding(principal: EligibleAccount, session: Session) -> AccountOut:
+    """Activate after agreement and all questions."""
+    from heloyu.modules.enrichment import jobs, service
+
+    await profiles.complete(session, principal.user)
+    wanted = await service.refresh(session, principal.user)
+    await session.commit()
+    if wanted:
+        jobs.enqueue(principal.user.id)
     return accounts.account_out(principal.user, principal.claims.email)
 
 
@@ -155,5 +169,18 @@ async def read_settings(principal: EligibleAccount, session: Session) -> Setting
 async def patch_settings(data: SettingsIn, principal: EligibleAccount, session: Session) -> SettingsOut:
     """Change only the settings sent."""
     result = await me.update_settings(session, principal.user, data)
+    await session.commit()
+    return result
+
+
+@router.post("/v1/me/profile/page", dependencies=[Writes])
+async def owner_page(
+    data: PageChange,
+    principal: EligibleAccount,
+    session: Session,
+    redis: RedisClient,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> OwnerPage:
+    result = await change(session, principal.user, redis, settings, data)
     await session.commit()
     return result

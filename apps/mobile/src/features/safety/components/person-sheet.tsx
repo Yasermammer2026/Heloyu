@@ -8,7 +8,7 @@ import { Ban, Flag, type IconComponent } from '@/ui/icons';
 
 import { useBlock } from '../data';
 import { safetyError } from '../errors';
-import { ReportSheet } from './report-sheet';
+import { ReportSheet, type ReportPlace } from './report-sheet';
 
 type Action = 'block' | 'report';
 
@@ -18,11 +18,13 @@ export type PersonSheetProps = {
   onClose: () => void;
   /** Called after a block (or a report that also blocked), so the caller can hide the person. */
   onBlocked?: (userId: string) => void;
+  /** Where the person was met, attached to a report (an introduction, a room or a hello). */
+  place?: ReportPlace;
 };
 
 /** What someone can do about another person (V3 p. 19 pattern): pick an action on a tile, read what it does,
- * then confirm with the one big button. Phase 3 offers Block and Report (Mute and Leave belong to calls). */
-export function PersonSheet({ visible, person, onClose, onBlocked }: PersonSheetProps) {
+ * then confirm with the one big button. Block and Report here; in a room, Mute and Leave sit beside them in "Your call". */
+export function PersonSheet({ visible, person, onClose, onBlocked, place }: PersonSheetProps) {
   const { t } = useTranslation();
   const [action, setAction] = useState<Action>('block');
   const [reporting, setReporting] = useState(false);
@@ -117,6 +119,7 @@ export function PersonSheet({ visible, person, onClose, onBlocked }: PersonSheet
           close();
         }}
         onBlocked={onBlocked}
+        place={place}
       />
     </>
   );

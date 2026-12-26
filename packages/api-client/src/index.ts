@@ -67,7 +67,7 @@ export const matchingStatusSchema = z.enum(['open', 'waitlist', 'closed']);
 export type MatchingStatus = z.infer<typeof matchingStatusSchema>;
 export const waitlistFormatSchema = z.enum(['partner', 'circle']);
 export type WaitlistFormat = z.infer<typeof waitlistFormatSchema>;
-export const scopeSchema = z.enum(['campus', 'country', 'world']);
+export const scopeSchema = z.enum(['campus', 'students', 'country', 'world']);
 export type Scope = z.infer<typeof scopeSchema>;
 
 /** A catalogue language or dialect (LAN-01). Interface, matching and AI availability are separate (LAN-02). */
@@ -110,11 +110,11 @@ export const timeSchema = z.enum(['mornings', 'afternoons', 'evenings', 'weekend
 export type FreeTime = z.infer<typeof timeSchema>;
 export const comfortSchema = z.enum(['anyone', 'women', 'men']);
 export type Comfort = z.infer<typeof comfortSchema>;
-export const genderSchema = z.enum(['woman', 'man', 'another']);
+export const genderSchema = z.enum(['woman', 'man', 'prefer_not']);
 export type Gender = z.infer<typeof genderSchema>;
 export const frequencySchema = z.enum(['weekly', 'few_times_a_week', 'daily']);
 export type Frequency = z.infer<typeof frequencySchema>;
-export const onboardingStepSchema = z.enum(['languages', 'you', 'rhythm', 'promise']);
+export const onboardingStepSchema = z.enum(['languages', 'you', 'rhythm', 'promise', 'questions']);
 export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 
 export const profileSchema = z.object({
@@ -122,7 +122,6 @@ export const profileSchema = z.object({
   home_region: z.string().nullable(),
   home_country: z.string().nullable(),
   days: z.string().nullable(),
-  reason: z.string().nullable(),
   three_words: z.string().nullable(),
   gender: genderSchema.nullable(),
 });
@@ -145,6 +144,9 @@ export const onboardingSchema = z.object({
       z.object({ language: catalogueLanguageSchema, level: levelSchema, active: z.boolean() }),
     ),
     spoken: z.array(catalogueLanguageSchema),
+    spoken_levels: z
+      .record(z.string(), z.union([levelSchema, z.enum(['native', 'not_advanced'])]))
+      .optional(),
   }),
   profile: profileSchema,
   preferences: preferencesSchema.nullable(),
@@ -184,7 +186,15 @@ export type Campus = z.infer<typeof campusSchema>;
 // --- Profile, visibility and settings (3.6) ---
 export const visibilityTierSchema = z.enum(['hidden', 'matches', 'close']);
 export type VisibilityTier = z.infer<typeof visibilityTierSchema>;
-export const lineFieldSchema = z.enum(['home_region', 'days', 'reason', 'age', 'three_words', 'university']);
+export const lineFieldSchema = z.enum([
+  'home_country',
+  'home_region',
+  'days',
+  'reason',
+  'age',
+  'three_words',
+  'university',
+]);
 export type LineField = z.infer<typeof lineFieldSchema>;
 export const profileLineSchema = z.object({
   field: lineFieldSchema,
@@ -202,15 +212,277 @@ export const myProfileSchema = z.object({
   display_name: z.string().nullable(),
   active_language: catalogueLanguageSchema.nullable(),
   photo: photoSchema.nullable(),
+  /** Who sees the photo (Phase 4); Hidden until the owner chooses. */
+  photo_visibility: visibilityTierSchema,
   lines: z.array(profileLineSchema),
 });
 export type MyProfile = z.infer<typeof myProfileSchema>;
 export const previewSchema = z.object({
   viewer: z.enum(['match', 'close']),
   display_name: z.string().nullable(),
+  photo_shown: z.boolean(),
   lines: z.array(profileLineSchema),
 });
 export type Preview = z.infer<typeof previewSchema>;
+/** Everything with a tier: the text lines and the photo. */
+export type VisibilityField = LineField | 'photo';
+
+// --- Questions about you (4.1) ---
+export const questionCodeSchema = z.enum([
+  'about_you',
+  'talk_style',
+  'enjoy_talking',
+  'partner_qualities',
+  'motivation',
+  'frequency',
+]);
+export type QuestionCode = z.infer<typeof questionCodeSchema>;
+export const answerStateSchema = z.enum(['draft', 'answered', 'not_sure']);
+export type AnswerState = z.infer<typeof answerStateSchema>;
+export const questionSchema = z.object({
+  prompt: z.string().nullish(),
+  source: z.string().nullish(),
+  starters: z.array(z.string()).optional(),
+  swaps: z.number().optional(),
+  followup: z.boolean().optional(),
+  code: questionCodeSchema,
+  kind: z.enum(['text', 'choice', 'multi']),
+  choices: z.array(z.string()),
+  max_choices: z.number().int(),
+  max_chars: z.number().int(),
+});
+export type Question = z.infer<typeof questionSchema>;
+export const answerSchema = z.object({
+  question: questionCodeSchema,
+  state: answerStateSchema,
+  text: z.string().nullable(),
+  choices: z.array(z.string()),
+  revision: z.number().int(),
+});
+export type Answer = z.infer<typeof answerSchema>;
+export const questionsSchema = z.object({
+  version: z.number().int(),
+  questions: z.array(questionSchema),
+  answers: z.array(answerSchema),
+  notice_accepted: z.boolean().optional(),
+  ready_for_matching: z.boolean(),
+});
+export type Questions = z.infer<typeof questionsSchema>;
+export type AnswerBody = {
+  displayed_prompt?: string;
+  state: AnswerState;
+  text?: string | null;
+  choices?: string[];
+  /** The revision this write replaces; 0 for a first answer. A stale one fails with 409 `answer_changed`. */
+  revision: number;
+};
+
+// --- Optional AI help with the matching profile (4.2) ---
+export const suggestionCategorySchema = z.enum([
+  'topics',
+  'communication',
+  'motivations',
+  'partner_preferences',
+]);
+export type SuggestionCategory = z.infer<typeof suggestionCategorySchema>;
+export const suggestionsSchema = z.object({
+  topics: z.array(z.string()),
+  communication: z.array(z.string()),
+  motivations: z.array(z.string()),
+  partner_preferences: z.array(z.string()),
+});
+export type Suggestions = z.infer<typeof suggestionsSchema>;
+export const aiProfileStateSchema = z.enum(['off', 'waiting', 'working', 'ready', 'unavailable']);
+export type AiProfileState = z.infer<typeof aiProfileStateSchema>;
+export const aiProfileSchema = z.object({
+  consent: z.boolean(),
+  /** False while the feature is switched off; the answers work just as well. */
+  available: z.boolean(),
+  state: aiProfileStateSchema,
+  suggestions: suggestionsSchema,
+  /** What the person removed; it stays removed. */
+  removed: suggestionsSchema,
+});
+export type AiProfile = z.infer<typeof aiProfileSchema>;
+
+// --- partner introductions (Phase 4.4) ---------------------------------------------------------------
+export const matchFormatSchema = z.enum(['partner', 'circle']);
+export type MatchFormat = z.infer<typeof matchFormatSchema>;
+export type MatchingAction = 'start' | 'pause' | 'resume' | 'cancel';
+export const myResponseSchema = z.enum(['pending', 'accepted', 'declined']);
+export const introductionSummarySchema = z.object({
+  id: z.string(),
+  format: matchFormatSchema,
+  expires_at: z.string(),
+  my_response: myResponseSchema,
+});
+export const roomSummarySchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  joined_at: z.string(),
+  /** You are taking a break from this partnership (CIR-10). */
+  on_break: z.boolean().default(false),
+  /** Your partner is taking a break from it. */
+  partner_on_break: z.boolean().default(false),
+});
+export type RoomSummary = z.infer<typeof roomSummarySchema>;
+export const suggestionSchema = z.enum(['widen_scope', 'other_format', 'language_waitlist']);
+export type MatchingSuggestion = z.infer<typeof suggestionSchema>;
+export const formatStateSchema = z.object({
+  format: matchFormatSchema,
+  chosen: z.boolean(),
+  state: z.enum(['idle', 'waiting', 'paused', 'matched']),
+  paused_reason: z.enum(['self', 'expired_twice']).nullable(),
+  waiting_since: z.string().nullable(),
+  /** True only when it's true that nobody fits yet; never a count. */
+  nobody_fits: z.boolean(),
+  suggestions: z.array(suggestionSchema),
+  introduction: introductionSummarySchema.nullable(),
+  /** Your first room in this format (a partner: the first one not on a break). */
+  room: roomSummarySchema.nullable(),
+  /** Every current room in this format: partners not on a break first, then the ones on a break. */
+  rooms: z.array(roomSummarySchema).default([]),
+  /** You may ask to meet someone new in this format now. */
+  exchange_only: z.boolean().optional(),
+  backup_available: z.boolean().optional(),
+  room_for_another: z.boolean().default(true),
+  /** A partner: as many partners as Heloyu allows, breaks included. Say so calmly; offer no search. */
+  at_cap: z.boolean().default(false),
+});
+export type FormatState = z.infer<typeof formatStateSchema>;
+export const matchingSchema = z.object({
+  circle_limit: z.number().int().positive(),
+  partner_limit: z.number().int().positive(),
+  available: z.boolean(),
+  ready: z.boolean(),
+  formats: z.array(formatStateSchema),
+});
+export type Matching = z.infer<typeof matchingSchema>;
+const sectionMap = z.record(z.string(), z.string());
+export const ownerPageSchema = z.object({
+  state: z.enum(['empty', 'unavailable', 'draft', 'approved']),
+  revision: z.number().int(),
+  draft: sectionMap,
+  published: sectionMap,
+  tiers: z.record(z.string(), visibilityTierSchema),
+  translations: z.record(z.string(), sectionMap),
+});
+export type OwnerPage = z.infer<typeof ownerPageSchema>;
+export type PageChange = {
+  action: 'prepare' | 'edit' | 'approve' | 'visibility' | 'rewrite' | 'remove';
+  revision?: number;
+  section?: string;
+  text?: string;
+  tier?: VisibilityTier;
+};
+export const personSchema = z.object({
+  approved_page: sectionMap.optional(),
+  user_id: z.string(),
+  display_name: z.string().nullable(),
+  hello: z.string().nullable(),
+  photo_shown: z.boolean(),
+  lines: z.array(z.object({ field: z.string(), value: z.string() })),
+  /** A local test person (development only): show the "Test" label. */
+  test: z.boolean(),
+});
+export type Person = z.infer<typeof personSchema>;
+export const factSchema = z.object({ kind: z.string(), value: z.string().nullable() });
+export type Fact = z.infer<typeof factSchema>;
+export const introductionSchema = z.object({
+  id: z.string(),
+  format: matchFormatSchema,
+  state: z.enum(['offered', 'accepted', 'declined', 'expired', 'cancelled']),
+  my_response: myResponseSchema,
+  created_at: z.string(),
+  expires_at: z.string(),
+  facts: z.array(factSchema),
+  people: z.array(personSchema),
+  room_id: z.string().nullable(),
+  /** A forming circle only: how many said yes so far, never who. Null for partners. */
+  said_yes: z.number().int().nullable(),
+  size: z.number().int(),
+  /** An invitation to a free seat in a circle that is already open. */
+  seat: z.boolean(),
+  circle_kind: z.enum(['exchange', 'same_language']).nullable().optional(),
+  circle_languages: z.array(z.string()).optional(),
+  immediate_backup: z.boolean().optional(),
+  circle_members: z.number().int().nullable(),
+});
+export type Introduction = z.infer<typeof introductionSchema>;
+export const helloSchema = z.object({ text: z.string().nullable() });
+
+// --- rooms (Phase 4.6) ---------------------------------------------------------------------------------
+export const openingQuestionSchema = z.object({ id: z.string(), text: z.string() });
+export const roomMemberSchema = z.object({
+  me: z.boolean(),
+  person: personSchema,
+  learning: z.object({ code: z.string(), level: z.string().nullable() }).nullable(),
+  /** Whether you granted this member Close. */
+  close: z.boolean(),
+  /** Their IANA zone, only when both of you chose to show your local time. */
+  time_zone: z.string().nullable(),
+  /** A partner room: this member is taking a break. */
+  on_break: z.boolean().default(false),
+});
+export type RoomMember = z.infer<typeof roomMemberSchema>;
+/**
+ * What a room's members share (CIR-09), computed on every read: member ids with target language and
+ * level, interests every member you may see chose, and safe facts. Never private answers or AI tags.
+ */
+export const roomContextSchema = z.object({
+  room_id: z.string(),
+  kind: matchFormatSchema,
+  circle_kind: z.string().nullable().optional(),
+  second_language_code: z.string().nullable().optional(),
+  language_code: z.string(),
+  members: z.array(
+    z.object({
+      user_id: z.string(),
+      learning: z.object({ code: z.string(), level: z.string().nullable() }).nullable(),
+    }),
+  ),
+  shared_interests: z.array(z.string()),
+  facts: z.array(factSchema),
+});
+export type RoomContext = z.infer<typeof roomContextSchema>;
+export const roomSchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  language: catalogueLanguageSchema,
+  member_count: z.number().int(),
+  capacity: z.number().int(),
+  members: z.array(roomMemberSchema),
+  circle_kind: z.string().nullable().optional(),
+  second_language: catalogueLanguageSchema.nullable().optional(),
+  opening_translations: z.record(z.string(), z.string()).optional(),
+  missing_language: z.string().nullable().optional(),
+  opening_question: openingQuestionSchema,
+  muted: z.boolean(),
+  /** A partner room: you are taking a break from it. */
+  on_break: z.boolean().default(false),
+  /** A partner room: your partner is taking a break. */
+  ready: z.boolean().optional(),
+  partner_ready: z.boolean().optional(),
+  partner_on_break: z.boolean().default(false),
+  created_at: z.string(),
+  joined_at: z.string(),
+  context: roomContextSchema,
+});
+export type Room = z.infer<typeof roomSchema>;
+export const roomListItemSchema = z.object({
+  id: z.string(),
+  kind: matchFormatSchema,
+  member_count: z.number().int(),
+  others: z.array(personSchema),
+  muted: z.boolean(),
+  on_break: z.boolean().default(false),
+  partner_on_break: z.boolean().default(false),
+  created_at: z.string(),
+  context: roomContextSchema,
+});
+export type RoomListItem = z.infer<typeof roomListItemSchema>;
+export type Hello = z.infer<typeof helloSchema>;
+
 export const quietHoursSchema = z.object({ enabled: z.boolean(), start: z.string(), end: z.string() });
 export type QuietHours = z.infer<typeof quietHoursSchema>;
 export const notificationsSchema = z.object({
@@ -226,6 +498,8 @@ export const settingsSchema = z.object({
   spark: z.boolean(),
   quiet_hours: quietHoursSchema,
   larger_text: z.boolean(),
+  /** Show my local time in rooms, to people who show theirs too. Off by default. */
+  share_local_time: z.boolean(),
   notifications: notificationsSchema,
   frequency: frequencySchema.nullable(),
   scope: scopeSchema.nullable(),
@@ -237,6 +511,7 @@ export interface SettingsBody {
   spark?: boolean;
   quiet_hours?: QuietHours;
   larger_text?: boolean;
+  share_local_time?: boolean;
   notifications?: Notifications;
   frequency?: Frequency;
   scope?: Scope;
@@ -328,6 +603,11 @@ export type ReportBody = {
   category: ReportCategory;
   details?: string;
   also_block?: boolean;
+  /** Where you met them. A room or introduction must be one you both are or were in; "hello" keeps
+   * their hello as it read, and needs the room or introduction where you saw it. */
+  context?: 'profile' | 'introduction' | 'room' | 'hello';
+  room_id?: string;
+  introduction_id?: string;
 };
 export const appealSchema = z.object({
   status: z.enum(['submitted', 'upheld', 'overturned']),
@@ -365,9 +645,9 @@ export const consentKindSchema = z.enum([
   'terms',
   'privacy',
   'community_rules',
-  'adult_attestation',
   'waitlist_contact',
   'ai_assist',
+  'ai_profile',
 ]);
 export type ConsentKind = z.infer<typeof consentKindSchema>;
 export const consentSchema = z.object({
@@ -429,6 +709,12 @@ export const endpoints = {
   putLanguages: { method: 'put', path: '/v1/me/languages', status: 200, response: onboardingSchema },
   putProfile: { method: 'put', path: '/v1/me/profile', status: 200, response: onboardingSchema },
   putPreferences: { method: 'put', path: '/v1/me/preferences', status: 200, response: onboardingSchema },
+  agreeOnboarding: {
+    method: 'post',
+    path: '/v1/me/onboarding/agree',
+    status: 200,
+    response: onboardingSchema,
+  },
   completeOnboarding: {
     method: 'post',
     path: '/v1/me/onboarding/complete',
@@ -444,11 +730,109 @@ export const endpoints = {
   sendCampusCode: { method: 'post', path: '/v1/me/campus/code', status: 202, response: campusCodeSchema },
   verifyCampusCode: { method: 'post', path: '/v1/me/campus/verify', status: 200, response: campusSchema },
   leaveCampus: { method: 'delete', path: '/v1/me/campus', status: 204, response: null },
+  profilePage: { method: 'post', path: '/v1/me/profile/page', status: 200, response: ownerPageSchema },
   myProfile: { method: 'get', path: '/v1/me/profile', status: 200, response: myProfileSchema },
   setVisibility: { method: 'put', path: '/v1/me/visibility/{field}', status: 200, response: myProfileSchema },
   previewProfile: { method: 'get', path: '/v1/me/profile/preview', status: 200, response: previewSchema },
   settings: { method: 'get', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  questions: { method: 'get', path: '/v1/me/questions', status: 200, response: questionsSchema },
+  prepareQuestion: {
+    method: 'post',
+    path: '/v1/me/questions/{code}/prepare',
+    status: 200,
+    response: questionsSchema,
+  },
+  saveAnswer: { method: 'put', path: '/v1/me/questions/{code}', status: 200, response: answerSchema },
+  removeAnswer: { method: 'delete', path: '/v1/me/questions/{code}', status: 204, response: null },
+  aiProfile: { method: 'get', path: '/v1/me/ai-profile', status: 200, response: aiProfileSchema },
+  setAiProfileConsent: {
+    method: 'put',
+    path: '/v1/me/ai-profile/notice',
+    status: 200,
+    response: aiProfileSchema,
+  },
+  removeSuggestion: {
+    method: 'delete',
+    path: '/v1/me/ai-profile/suggestions/{category}/{value}',
+    status: 204,
+    response: null,
+  },
+  restoreSuggestion: {
+    method: 'put',
+    path: '/v1/me/ai-profile/suggestions/{category}/{value}',
+    status: 204,
+    response: null,
+  },
   updateSettings: { method: 'patch', path: '/v1/me/settings', status: 200, response: settingsSchema },
+  matching: { method: 'get', path: '/v1/me/matching', status: 200, response: matchingSchema },
+  changeMatching: {
+    method: 'post',
+    path: '/v1/me/matching/{format}/{action}',
+    status: 200,
+    response: matchingSchema,
+  },
+  introduction: {
+    method: 'get',
+    path: '/v1/introductions/{introduction_id}',
+    status: 200,
+    response: introductionSchema,
+  },
+  acceptIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/accept',
+    status: 200,
+    response: introductionSchema,
+  },
+  keepWaiting: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/keep-waiting',
+    status: 200,
+    response: introductionSchema,
+  },
+  allowBackup: {
+    method: 'post',
+    path: '/v1/me/matching/circle/allow-backup',
+    status: 200,
+    response: matchingSchema,
+  },
+  declineIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/decline',
+    status: 200,
+    response: introductionSchema,
+  },
+  withdrawIntroduction: {
+    method: 'post',
+    path: '/v1/introductions/{introduction_id}/withdraw',
+    status: 200,
+    response: introductionSchema,
+  },
+  introductionPhoto: {
+    method: 'get',
+    path: '/v1/introductions/{introduction_id}/people/{user_id}/photo',
+    status: 200,
+    response: null,
+  }, // image/webp bytes
+  endPartnership: { method: 'post', path: '/v1/me/partnership/end', status: 204, response: null },
+  hello: { method: 'get', path: '/v1/me/hello', status: 200, response: helloSchema },
+  rooms: { method: 'get', path: '/v1/rooms', status: 200, response: z.array(roomListItemSchema) },
+  room: { method: 'get', path: '/v1/rooms/{room_id}', status: 200, response: roomSchema },
+  muteRoom: { method: 'put', path: '/v1/rooms/{room_id}/mute', status: 204, response: null },
+  setBreak: { method: 'put', path: '/v1/rooms/{room_id}/break', status: 204, response: null },
+  leaveRoom: { method: 'post', path: '/v1/rooms/{room_id}/leave', status: 204, response: null },
+  setClose: {
+    method: 'put',
+    path: '/v1/rooms/{room_id}/people/{user_id}/close',
+    status: 204,
+    response: null,
+  },
+  roomPhoto: {
+    method: 'get',
+    path: '/v1/rooms/{room_id}/people/{user_id}/photo',
+    status: 200,
+    response: null,
+  }, // image/webp bytes
+  saveHello: { method: 'put', path: '/v1/me/hello', status: 200, response: helloSchema },
   uploadPhoto: { method: 'put', path: '/v1/me/photo', status: 200, response: photoSchema },
   photo: { method: 'get', path: '/v1/me/photo', status: 200, response: null }, // image/webp bytes
   deletePhoto: { method: 'delete', path: '/v1/me/photo', status: 204, response: null },
@@ -507,33 +891,32 @@ export interface LanguagesBody {
   targets: { code: string; level: Level }[];
   active: string;
   spoken: string[];
+  spoken_levels: Record<string, Level | 'native' | 'not_advanced'>;
 }
 
 export interface ProfileBody {
   display_name: string;
   home_region?: string | null;
   days?: string | null;
-  reason?: string | null;
+  home_country: string;
   three_words?: string | null;
 }
 
 export interface PreferencesBody {
-  interests?: string[];
+  interests: string[];
   modes: Mode[];
   formats: WaitlistFormat[];
   usually_free?: FreeTime[];
   comfortable_with?: Comfort;
-  gender?: Gender | null;
+  gender: Gender;
   scope?: Scope;
-  home_country?: string | null;
   timezone: string;
   frequency?: Frequency | null;
 }
 
-export interface CompleteOnboardingBody {
-  adult_attestation: true;
+export interface AgreementBody {
   community_rules_version: string;
-  spark: boolean;
+  notice_version: 'introductions-3';
 }
 
 // --- Errors -----------------------------------------------------------------------------------------------
@@ -594,6 +977,10 @@ interface CallOptions {
 }
 
 const UPLOAD_TIMEOUT_MS = 60_000;
+
+function suggestionPath(path: string, category: SuggestionCategory, value: string): string {
+  return path.replace('{category}', category).replace('{value}', encodeURIComponent(value));
+}
 
 export function createApiClient({
   baseUrl,
@@ -657,6 +1044,11 @@ export function createApiClient({
     if (!response.ok) throw await toError(response, method, path);
     return response;
   }
+
+  const introductionPath = (path: string, id: string) =>
+    path.replace('{introduction_id}', encodeURIComponent(id));
+  const roomPath = (path: string, id: string, userId?: string) =>
+    path.replace('{room_id}', encodeURIComponent(id)).replace('{user_id}', encodeURIComponent(userId ?? ''));
 
   async function call<T>(
     method: Method,
@@ -724,8 +1116,9 @@ export function createApiClient({
     putProfile: (body: ProfileBody) => call('put', e.putProfile.path, onboardingSchema, { body, auth: true }),
     putPreferences: (body: PreferencesBody) =>
       call('put', e.putPreferences.path, onboardingSchema, { body, auth: true }),
-    completeOnboarding: (body: CompleteOnboardingBody) =>
-      call('post', e.completeOnboarding.path, accountSchema, { body, auth: true }),
+    agreeOnboarding: (body: AgreementBody) =>
+      call('post', e.agreeOnboarding.path, onboardingSchema, { body, auth: true }),
+    completeOnboarding: () => call('post', e.completeOnboarding.path, accountSchema, { auth: true }),
     interests: (locale: AppLanguage = 'en') =>
       call('get', e.interests.path, namedListSchema, { query: { locale } }),
     countries: (locale: AppLanguage = 'en') =>
@@ -742,8 +1135,10 @@ export function createApiClient({
     verifyCampusCode: (code: string) =>
       call('post', e.verifyCampusCode.path, campusSchema, { body: { code }, auth: true }),
     leaveCampus: () => call<undefined>('delete', e.leaveCampus.path, null, { auth: true }),
+    profilePage: (body: PageChange) =>
+      call('post', e.profilePage.path, ownerPageSchema, { body, auth: true }),
     myProfile: () => call('get', e.myProfile.path, myProfileSchema, { auth: true }),
-    setVisibility: (field: LineField, visibility: VisibilityTier) =>
+    setVisibility: (field: VisibilityField, visibility: VisibilityTier) =>
       call('put', e.setVisibility.path.replace('{field}', field), myProfileSchema, {
         body: { visibility },
         auth: true,
@@ -751,8 +1146,100 @@ export function createApiClient({
     previewProfile: (viewer: 'match' | 'close') =>
       call('get', e.previewProfile.path, previewSchema, { query: { as: viewer }, auth: true }),
     settings: () => call('get', e.settings.path, settingsSchema, { auth: true }),
+    questions: () => call('get', e.questions.path, questionsSchema, { auth: true }),
+    prepareQuestion: (code: QuestionCode, action: 'show' | 'swap' | 'easy') =>
+      call('post', e.prepareQuestion.path.replace('{code}', code), questionsSchema, {
+        query: { action },
+        auth: true,
+      }),
+    saveAnswer: (code: QuestionCode, body: AnswerBody) =>
+      call('put', e.saveAnswer.path.replace('{code}', code), answerSchema, { body, auth: true }),
+    removeAnswer: (code: QuestionCode, revision: number) =>
+      call<undefined>('delete', e.removeAnswer.path.replace('{code}', code), null, {
+        query: { revision: String(revision) },
+        auth: true,
+      }),
+    aiProfile: () => call('get', e.aiProfile.path, aiProfileSchema, { auth: true }),
+    setAiProfileConsent: (enabled: boolean, delete_answers = false) =>
+      call('put', e.setAiProfileConsent.path, aiProfileSchema, {
+        body: { enabled, version: 'introductions-3', delete_answers },
+        auth: true,
+      }),
+    removeSuggestion: (category: SuggestionCategory, value: string) =>
+      call<undefined>('delete', suggestionPath(e.removeSuggestion.path, category, value), null, {
+        auth: true,
+      }),
+    restoreSuggestion: (category: SuggestionCategory, value: string) =>
+      call<undefined>('put', suggestionPath(e.restoreSuggestion.path, category, value), null, { auth: true }),
     updateSettings: (body: SettingsBody) =>
       call('patch', e.updateSettings.path, settingsSchema, { body, auth: true }),
+    matching: () => call('get', e.matching.path, matchingSchema, { auth: true }),
+    changeMatching: (format: MatchFormat, action: MatchingAction) =>
+      call(
+        'post',
+        e.changeMatching.path.replace('{format}', format).replace('{action}', action),
+        matchingSchema,
+        { auth: true },
+      ),
+    introduction: (id: string) =>
+      call('get', introductionPath(e.introduction.path, id), introductionSchema, { auth: true }),
+    acceptIntroduction: (id: string) =>
+      call('post', introductionPath(e.acceptIntroduction.path, id), introductionSchema, { auth: true }),
+    keepWaiting: (id: string) =>
+      call('post', introductionPath(e.keepWaiting.path, id), introductionSchema, { auth: true }),
+    allowBackup: () => call('post', e.allowBackup.path, matchingSchema, { auth: true }),
+    declineIntroduction: (id: string) =>
+      call('post', introductionPath(e.declineIntroduction.path, id), introductionSchema, { auth: true }),
+    /** "Take it back": a yes becomes undecided again while the introduction is open. */
+    withdrawIntroduction: (id: string) =>
+      call('post', introductionPath(e.withdrawIntroduction.path, id), introductionSchema, { auth: true }),
+    /** Another participant's photo bytes (WebP), only while their photo tier allows it. */
+    introductionPhoto: async (id: string, userId: string): Promise<ArrayBuffer> =>
+      (
+        await authorised(
+          'get',
+          introductionPath(e.introductionPhoto.path, id).replace('{user_id}', encodeURIComponent(userId)),
+          { auth: true },
+        )
+      ).arrayBuffer(),
+    /**
+     * End a partnership. Name the room when you have more than one: without it, 409
+     * `several_partnerships`. Ending nothing is not an error.
+     */
+    endPartnership: (roomId?: string) =>
+      call<undefined>('post', e.endPartnership.path, null, {
+        ...(roomId ? { body: { room_id: roomId } } : {}),
+        auth: true,
+      }),
+    hello: () => call('get', e.hello.path, helloSchema, { auth: true }),
+    /** Empty or null removes it. 422 `contact_details` / `too_long` / `hidden_characters` on `text`. */
+    saveHello: (text: string | null) =>
+      call('put', e.saveHello.path, helloSchema, { body: { text }, auth: true }),
+    /** Your current rooms: your partner first, then your circle. */
+    rooms: () => call('get', e.rooms.path, e.rooms.response, { auth: true }),
+    /** 404 unless you are in it now. */
+    room: (id: string, locale: AppLanguage = 'en') =>
+      call('get', roomPath(e.room.path, id), roomSchema, { query: { locale }, auth: true }),
+    /** Private: nobody else learns it. */
+    muteRoom: (id: string, muted: boolean) =>
+      call<undefined>('put', roomPath(e.muteRoom.path, id), null, { body: { muted }, auth: true }),
+    /**
+     * Start or end your own break from this partnership (CIR-10). Your partner sees it; the room stays.
+     * 409 `not_a_partnership` for a circle.
+     */
+    setBreak: (id: string, onBreak: boolean | 'withdraw') =>
+      call<undefined>('put', roomPath(e.setBreak.path, id), null, {
+        body: onBreak === 'withdraw' ? { on_break: false, withdraw: true } : { on_break: onBreak },
+        auth: true,
+      }),
+    /** Leaving a partner room ends the partnership; a circle carries on without you. */
+    leaveRoom: (id: string) => call<undefined>('post', roomPath(e.leaveRoom.path, id), null, { auth: true }),
+    /** Let this one person see your Close lines, or stop. */
+    setClose: (id: string, userId: string, close: boolean) =>
+      call<undefined>('put', roomPath(e.setClose.path, id, userId), null, { body: { close }, auth: true }),
+    /** A member's photo bytes (WebP), only while their photo tier allows it. */
+    roomPhoto: async (id: string, userId: string): Promise<ArrayBuffer> =>
+      (await authorised('get', roomPath(e.roomPhoto.path, id, userId), { auth: true })).arrayBuffer(),
     /** `form` holds the picture under "photo" (in React Native: `{ uri, name, type }`). */
     uploadPhoto: (form: FormData) =>
       call('put', e.uploadPhoto.path, photoSchema, { form, auth: true, timeoutMs: UPLOAD_TIMEOUT_MS }),

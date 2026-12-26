@@ -27,7 +27,7 @@ from heloyu.main import create_app
 from heloyu.modules.accounts.models import AccountStatus, User
 from tests.support.mailpit import messages_to
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("auth", "accounts")]
 
 LEGAL = "draft-2026-12"
 

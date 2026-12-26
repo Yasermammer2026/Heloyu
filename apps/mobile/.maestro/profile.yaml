@@ -4,23 +4,22 @@ appId: com.heloyu.app
 name: Profile, visibility and settings (English)
 tags: [profile, smoke]
 ---
+# Sign-up and onboarding screens are covered by auth-email, auth-arabic and onboarding: this flow starts from a
+# ready account made through the same API calls (scripts/ready-account.js), then signs in on the real screen.
 - runFlow: subflows/open-app.yaml
-- runScript: scripts/new-email.js
-- runFlow:
-    file: subflows/sign-up-email.yaml
-    env:
-      EMAIL: ${output.email}
-      TITLE: 'Check your email'
-- runFlow:
-    file: subflows/enter-code.yaml
-    env:
-      EMAIL: ${output.email}
-- runFlow:
-    file: subflows/onboard-minimal.yaml
+- runScript:
+    file: scripts/ready-account.js
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'Introductions open soon'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible: 'Your hello'
+    timeout: 30000
 - tapOn:
     id: open-profile
 - extendedWaitUntil:
@@ -89,7 +88,7 @@ tags: [profile, smoke]
 - tapOn:
     id: notify-reading_nudges
 - assertVisible: '5 of 5 on'
-# Where I look: Country asks where home is.
+# Where I look: Country uses the saved home and the owner can change it separately.
 - scrollUntilVisible:
     element:
       id: row-scope
@@ -99,6 +98,14 @@ tags: [profile, smoke]
     id: row-scope
 - tapOn:
     id: scope-sheet-country
+- assertNotVisible:
+    id: country-sheet
+- scrollUntilVisible:
+    element:
+      id: row-home-country
+    direction: DOWN
+- tapOn:
+    id: row-home-country
 - extendedWaitUntil:
     visible:
       id: country-sheet
@@ -117,7 +124,7 @@ tags: [profile, smoke]
 - runFlow:
     file: subflows/reopen-app.yaml
     env:
-      STATUS: 'Introductions open soon'
+      STATUS: 'Your hello'
 - tapOn:
     id: open-profile
 - extendedWaitUntil:

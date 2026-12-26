@@ -11,12 +11,12 @@ import os
 import subprocess
 import sys
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -30,7 +30,7 @@ from heloyu.modules.languages.search import search_key
 from tests.support.accounts import bearer, register_and_verify
 from tests.support.safety import guard_postgres
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("languages", "accounts", "profiles")]
 
 DIALECTS = {"arz", "apc", "afb", "acm", "ary", "arq", "aeb", "ayl", "apd"}
 JOIN = {"level": "b1", "scope": "world", "contact_consent": True}
@@ -276,6 +276,35 @@ async def test_joining_records_permission_updating_keeps_it_and_leaving_withdraw
     assert again.status_code == 204
     remaining = (await api.get("/v1/me/waitlists", headers=headers)).json()
     assert [(entry["language"]["code"], entry["format"]) for entry in remaining] == [("es", "circle")]
+
+
+async def test_leaving_after_the_clock_stepped_back_still_withdraws_the_permission(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Regression (flaky in parallel runs): WSL2 steps the wall clock back by up to a second, so "now" at
+    leaving can be before the moment the permission was granted. Withdrawing never fails on that."""
+    session = await register_and_verify(api)
+    headers = bearer(session)
+    assert (await api.put("/v1/me/waitlists/es/partner", json=JOIN, headers=headers)).status_code == 201
+    user_id = uuid.UUID(session["account"]["id"])
+    async with AsyncSession(engine) as db:  # as if granted when the clock read 5 s later
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "waitlist_contact")
+            .values(granted_at=func.now() + timedelta(seconds=5))
+        )
+        await db.commit()
+    left = await api.delete("/v1/me/waitlists/es/partner", headers=headers)
+    assert left.status_code == 204, left.text
+    async with AsyncSession(engine) as db:
+        record = await db.scalar(
+            select(ConsentRecord).where(
+                ConsentRecord.user_id == user_id, ConsentRecord.kind == "waitlist_contact"
+            )
+        )
+        assert record is not None
+        assert record.revoked_at is not None
+        assert record.revoked_at >= record.granted_at
 
 
 async def test_waitlists_are_listed_in_catalogue_order_whatever_the_join_order(api: AsyncClient) -> None:

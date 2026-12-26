@@ -186,3 +186,19 @@ export function PauseArt(props: IllustrationProps) {
 const styles = StyleSheet.create({
   frame: { alignSelf: 'center' },
 });
+
+/** Stories, words and reading on their way: an open book in a sun bubble, a word answering. Explore. */
+export function ExploreArt(props: IllustrationProps) {
+  return (
+    <Frame {...props} mirror>
+      <Path d={bubblePath(24, 20, 140, 96, 'bottomStart')} fill={palette.sun} />
+      <Path d="M50 46 Q72 38 94 48 L94 98 Q72 88 50 96 Z" fill={palette.paper} />
+      <Path d="M138 46 Q116 38 94 48 L94 98 Q116 88 138 96 Z" fill={palette.paper} />
+      <Lines x={60} y={58} widths={[24, 18, 22]} fill={palette.pebble} />
+      <Lines x={104} y={58} widths={[24, 20, 14]} fill={palette.pebble} />
+      <Path d={bubblePath(140, 94, 84, 46, 'bottomEnd')} fill={palette.deepTeal} />
+      <Lines x={158} y={112} widths={[48]} fill={palette.paper} />
+      <Circle cx={212} cy={36} r={9} fill={palette.tangerine} />
+    </Frame>
+  );
+}

@@ -7,6 +7,9 @@
 A block overrides every tier both ways. Relationships arrive in Phase 4, so until then everyone but the
 owner is a stranger and sees nothing ("Invisible until you're matched", V3 p. 7). Gender is never a
 profile line: it exists only for the "Comfortable with" preference.
+
+The photo has its own tier (Phase 4, brief §2.2), Hidden by default: photos uploaded before people were
+asked stay Hidden until their owner chooses. It is not a text line, so it is not in `FIELDS`.
 """
 
 import enum
@@ -21,16 +24,29 @@ class Tier(enum.StrEnum):
     CLOSE = "close"
 
 
-Field = Literal["home_region", "days", "reason", "three_words", "age", "university"]
-FIELDS: tuple[Field, ...] = ("home_region", "days", "reason", "age", "three_words", "university")
+Field = Literal["home_country", "home_region", "days", "reason", "three_words", "age", "university"]
+FIELDS: tuple[Field, ...] = (
+    "home_country",
+    "home_region",
+    "days",
+    "reason",
+    "age",
+    "three_words",
+    "university",
+)
 DEFAULTS: dict[str, Tier] = {
+    "home_country": Tier.HIDDEN,
     "home_region": Tier.MATCHES,
     "days": Tier.CLOSE,
     "reason": Tier.MATCHES,
     "age": Tier.HIDDEN,
     "three_words": Tier.MATCHES,
     "university": Tier.MATCHES,
+    "photo": Tier.HIDDEN,
 }
+PHOTO = "photo"
+# Everything that has a tier: the text lines and the photo.
+SETTABLE: tuple[str, ...] = (*FIELDS, PHOTO)
 
 Relationship = Literal["self", "close", "match", "none"]
 
@@ -72,6 +88,12 @@ def visible_lines(
     return {
         field: value for field in FIELDS if (value := values.get(field)) and tier_of(tiers, field) in readable
     }
+
+
+def photo_visible(tiers: dict[str, str], relationship: Relationship, *, blocked: bool = False) -> bool:
+    if blocked and relationship != "self":
+        return False
+    return tier_of(tiers, PHOTO) in _READS[relationship]
 
 
 def age_on(birth: date, today: date) -> int:

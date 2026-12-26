@@ -12,6 +12,7 @@ import { StaffNav } from './staff-nav';
 
 const ITEMS: { href: string; key: string; permission: Permission }[] = [
   { href: 'dashboard', key: 'dashboard', permission: 'overview' },
+  { href: 'matching', key: 'matching', permission: 'overview' },
   { href: 'accounts', key: 'accounts', permission: 'accounts' },
   { href: 'cases', key: 'cases', permission: 'safety' },
   { href: 'appeals', key: 'appeals', permission: 'safety' },

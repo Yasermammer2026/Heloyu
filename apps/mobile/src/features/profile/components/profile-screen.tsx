@@ -7,18 +7,21 @@ import type {
   ProfileLine,
   Scope,
   Settings,
+  VisibilityField,
   VisibilityTier,
 } from '@heloyu/api-client';
 import { color, radius, space, tone as tones, type ToneName } from '@heloyu/design-tokens';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { languageLabel, levelLabel } from '@/lib/language-label';
+import { OwnerProfilePage, useOwnerPage } from './profile-page';
 import { LegalSheet, endSession, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
-import { CountrySheet, useCountries } from '@/features/onboarding';
+import { CountrySheet, useCountries, useOnboarding } from '@/features/onboarding';
 import {
   BlockedSheet,
   ConsentsSheet,
@@ -32,6 +35,7 @@ import { setLanguage } from '@/providers/i18n';
 import {
   Avatar,
   Card,
+  Button,
   IconButton,
   ListGroup,
   ListRow,
@@ -61,8 +65,8 @@ import {
   MessageCircle,
   Pause,
   Shield,
-  Sparkles,
   Trash,
+  UsersRound,
   type IconComponent,
 } from '@/ui/icons';
 
@@ -76,10 +80,18 @@ import {
 } from '../data';
 import { profileError } from '../errors';
 import { PhotoSheet } from './photo-sheet';
+import { QuietHoursSheet } from './quiet-hours-sheet';
 import { RadioSheet } from './radio-sheet';
 
 /** The lines shown as cards, in V3 p. 27 order. The university line is the badge in the header. */
-const CARD_LINES: readonly LineField[] = ['home_region', 'days', 'reason', 'age', 'three_words'];
+const CARD_LINES: readonly LineField[] = [
+  'home_country',
+  'home_region',
+  'days',
+  'reason',
+  'age',
+  'three_words',
+];
 const NOTIFICATIONS: readonly (keyof Notifications)[] = [
   'partner_messages',
   'circle_replies',
@@ -129,12 +141,15 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
   const setLarger = useTextScale((state) => state.setLarger);
   const signOut = useMutation({ mutationFn: (everywhere: boolean) => endSession(api.signOut, everywhere) });
 
-  const [editing, setEditing] = useState<LineField | null>(null);
+  const [editing, setEditing] = useState<VisibilityField | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const photoUri = usePhotoUri(profile.photo);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [sheet, setSheet] = useState<'scope' | 'frequency' | 'country' | 'rules' | null>(null);
+  const initial = useLocalSearchParams<{ sheet?: string }>();
+  const [sheet, setSheet] = useState<
+    'home' | 'students' | 'scope' | 'frequency' | 'country' | 'rules' | 'quiet' | null
+  >(initial.sheet === 'scope' ? 'scope' : null);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [privacy, setPrivacy] = useState<'blocked' | 'consents' | 'export' | 'support' | 'delete' | null>(
     null,
@@ -146,12 +161,14 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
     ProfileLine
   >;
   const languageName = profile.active_language?.name;
-  const fieldLabel = (field: LineField) =>
-    field === 'reason'
-      ? languageName
-        ? t('profile.lines.reason', { language: languageName })
-        : t('profile.lines.reasonGeneric')
-      : t(`profile.lines.${field}`);
+  const fieldLabel = (field: VisibilityField) =>
+    field === 'photo'
+      ? t('profile.lines.photo')
+      : field === 'reason'
+        ? languageName
+          ? t('profile.lines.reason', { language: languageName })
+          : t('profile.lines.reasonGeneric')
+        : t(`profile.lines.${field}`);
 
   function save(body: Parameters<typeof update.mutate>[0]) {
     setProblem(null);
@@ -162,6 +179,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
 
   const member = campusActive(campus.data);
   const university = lines.university;
+  const owner = useOwnerPage();
+  const headline = owner.preview ? undefined : owner.state.data?.draft.headline;
+  const headerTone = headline ? tones.partner : tones.you;
+  const draft = owner.state.data?.state === 'draft';
+  const languages = useOnboarding().data?.languages;
+  const target = languages?.targets.find((entry) => entry.active);
   const notificationsOn = NOTIFICATIONS.filter((name) => settings.notifications[name]).length;
   const homeCountry = countries.data?.find((c) => c.code === settings.home_country)?.name;
 
@@ -189,7 +212,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               testID="profile-preview-open">
               <Lock size={16} color={color.text} />
               <Text variant="note" weight={700}>
-                {t('profile.onlyMatches')}
+                {t(draft ? 'profile.onlyYou' : 'profile.onlyMatches')}
               </Text>
             </Pressable>
           </View>
@@ -207,10 +230,29 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
                 testID="profile-avatar"
               />
             </Pressable>
+            {profile.photo ? (
+              <VisibilityPill
+                tier={profile.photo_visibility}
+                field={fieldLabel('photo')}
+                onPress={() => setEditing('photo')}
+                testID="visibility-photo"
+              />
+            ) : null}
             <View style={styles.nameBlock}>
-              <Text variant="display" color={tones.you.foreground} testID="profile-name">
+              <Text variant="display" color={headerTone.foreground} testID="profile-name">
                 {profile.display_name ?? ''}
               </Text>
+              {target && languages?.spoken.length ? (
+                <Text variant="note" testID="profile-languages" color={headerTone.foreground}>
+                  {t('profile.languages', {
+                    spoken: languages.spoken
+                      .map((l) => languageLabel(l, t))
+                      .join(language === 'ar' ? '، ' : ', '),
+                    target: languageLabel(target.language, t),
+                    level: levelLabel(target.level, t),
+                  })}
+                </Text>
+              ) : null}
               {university.value ? (
                 <Pressable
                   accessibilityRole="button"
@@ -229,14 +271,35 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               ) : null}
             </View>
           </View>
-          <Text variant="note" weight={500} color={tones.you.foreground}>
+          {headline ? (
+            <Text variant="title" color={headerTone.foreground} testID="profile-headline">
+              {headline}
+            </Text>
+          ) : null}
+          <Text variant="note" weight={500} color={headerTone.foreground}>
             {t('profile.tapEye')}
           </Text>
         </View>
       }
-      headerColor={tones.you.background}
+      footer={
+        draft && !owner.preview ? (
+          <View style={{ flex: 1 }}>
+            <Button
+              fullWidth
+              label={t('aiProfile.page.approve')}
+              disabled={
+                owner.mutation.isPending || owner.state.isFetching || !!owner.editing || !!owner.visibility
+              }
+              onPress={() => owner.mutation.mutate({ action: 'approve' })}
+              testID="page-approve"
+            />
+          </View>
+        ) : undefined
+      }
+      headerColor={headerTone.background}
       scrollHeader
       testID="profile-screen">
+      <OwnerProfilePage controller={owner} name={profile.display_name ?? ''} />
       {CARD_LINES.map((field) => {
         const line = lines[field];
         return (
@@ -276,15 +339,6 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           value={settings.matching_paused}
           onChange={(value) => save({ matching_paused: value })}
           testID="setting-pause"
-        />
-        <Tile
-          tone="ai"
-          icon={Sparkles}
-          title={t('profile.settings.spark.title')}
-          body={t('profile.settings.spark.body')}
-          value={settings.spark}
-          onChange={(value) => save({ spark: value })}
-          testID="setting-spark"
         />
         <Tile
           tone="ink"
@@ -349,7 +403,36 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           : null}
       </Card>
 
+      <Card style={styles.localTime} testID="local-time">
+        <View style={styles.notificationRow}>
+          <View style={styles.grow}>
+            <Text variant="label">{t('profile.settings.localTime.title')}</Text>
+            <Text variant="note" tone="muted">
+              {t('profile.settings.localTime.body')}
+            </Text>
+          </View>
+          <Toggle
+            value={settings.share_local_time}
+            onValueChange={(value) => save({ share_local_time: value })}
+            accessibilityLabel={t('profile.settings.localTime.title')}
+            testID="setting-local-time"
+          />
+        </View>
+      </Card>
+
       <ListGroup>
+        <ListRow
+          icon={GraduationCap}
+          title={t('onboarding.languages.speak')}
+          onPress={() => router.push('/spoken-languages')}
+          testID="row-spoken"
+        />
+        <ListRow
+          icon={UsersRound}
+          title={t('questions.how.title')}
+          onPress={() => router.push('/how-we-match')}
+          testID="row-how-we-match"
+        />
         <ListRow
           icon={GraduationCap}
           title={t('profile.settings.university')}
@@ -365,6 +448,23 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           value={settings.scope ? t(`onboarding.rhythm.scope.${settings.scope}`) : undefined}
           onPress={() => setSheet('scope')}
           testID="row-scope"
+        />
+        <ListRow
+          icon={Globe}
+          title={t('profile.lines.home_country')}
+          value={homeCountry}
+          onPress={() => setSheet('home')}
+          testID="row-home-country"
+        />
+        <ListRow
+          icon={Bell}
+          title={t('profile.settings.quiet.change')}
+          value={t('profile.settings.quiet.range', {
+            start: settings.quiet_hours.start,
+            end: settings.quiet_hours.end,
+          })}
+          onPress={() => setSheet('quiet')}
+          testID="row-quiet-hours"
         />
         <ListRow
           icon={MessageCircle}
@@ -455,7 +555,7 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       <RadioSheet<VisibilityTier>
         visible={editing !== null}
         title={editing ? t('profile.sheet.title', { field: fieldLabel(editing) }) : ''}
-        value={editing ? lines[editing].visibility : null}
+        value={editing === 'photo' ? profile.photo_visibility : editing ? lines[editing].visibility : null}
         options={(['matches', 'close', 'hidden'] as const).map((tier) => ({
           value: tier,
           label: t(`ui.visibility.${tier}`),
@@ -469,6 +569,22 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
         testID="visibility-sheet"
       />
 
+      <Sheet
+        visible={sheet === 'students'}
+        onClose={() => setSheet(null)}
+        title={t('onboarding.rhythm.studentsTitle')}
+        testID="students-sheet">
+        <Text>{t('onboarding.rhythm.studentsBody')}</Text>
+        <Button
+          label={t('onboarding.rhythm.campusVerify')}
+          variant="sun"
+          testID="students-verify"
+          onPress={() => {
+            setSheet(null);
+            router.push('/campus');
+          }}
+        />
+      </Sheet>
       <RadioSheet<Scope>
         visible={sheet === 'scope'}
         title={t('profile.settings.scope')}
@@ -484,6 +600,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
               : t('profile.errors.campus_needs_membership'),
           },
           {
+            value: 'students',
+            icon: UsersRound,
+            label: t('onboarding.rhythm.scope.students'),
+            description: t('onboarding.rhythm.studentsBody'),
+          },
+          {
             value: 'country',
             label: t('onboarding.rhythm.scope.country'),
             icon: Globe,
@@ -492,6 +614,10 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
           { value: 'world', label: t('onboarding.rhythm.scope.world'), icon: Globe },
         ]}
         onPick={(scope) => {
+          if (scope === 'students' && !member) {
+            setSheet('students');
+            return;
+          }
           if (scope === 'country' && !settings.home_country) {
             setSheet('country');
             return;
@@ -504,12 +630,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       />
 
       <CountrySheet
-        visible={sheet === 'country'}
+        visible={sheet === 'country' || sheet === 'home'}
         locale={language}
         onClose={() => setSheet(null)}
         onPick={(code) => {
           setSheet(null);
-          save({ scope: 'country', home_country: code });
+          save(sheet === 'home' ? { home_country: code } : { scope: 'country', home_country: code });
         }}
       />
 
@@ -525,6 +651,18 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
         onClose={() => setSheet(null)}
         testID="frequency-sheet"
       />
+
+      {sheet === 'quiet' ? (
+        <QuietHoursSheet
+          visible
+          value={settings.quiet_hours}
+          onSave={(hours) => {
+            setSheet(null);
+            save({ quiet_hours: { ...settings.quiet_hours, ...hours } });
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
 
       <Sheet
         visible={sheet === 'rules'}
@@ -547,7 +685,12 @@ function ProfileContent({ profile, settings }: { profile: MyProfile; settings: S
       </Sheet>
       <LegalSheet kind={legal} onClose={() => setLegal(null)} />
 
-      <PhotoSheet visible={photoOpen} hasPhoto={profile.photo !== null} onClose={() => setPhotoOpen(false)} />
+      <PhotoSheet
+        visible={photoOpen}
+        hasPhoto={profile.photo !== null}
+        onClose={() => setPhotoOpen(false)}
+        onUploaded={() => setEditing('photo')}
+      />
       <PreviewSheet visible={previewing} onClose={() => setPreviewing(false)} fieldLabel={fieldLabel} />
       <BlockedSheet visible={privacy === 'blocked'} onClose={() => setPrivacy(null)} />
       <ConsentsSheet visible={privacy === 'consents'} onClose={() => setPrivacy(null)} />
@@ -572,7 +715,7 @@ type TileProps = {
   testID: string;
 };
 
-/** A settings tile with a switch (V3 p. 27: Pause matching, Spark AI, Quiet hours, Larger text). */
+/** A settings tile with a switch (V3 p. 27: Pause matching, Quiet hours, Larger text). */
 function Tile({ tone, icon: Icon, title, body, value, onChange, testID }: TileProps) {
   const colours = tones[tone];
   return (
@@ -689,6 +832,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: space.sm,
   },
+  localTime: { gap: space.xs },
   notifications: { gap: space.sm },
   notificationsHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   notificationRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },

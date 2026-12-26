@@ -190,12 +190,19 @@ test('campus calls use their paths, bodies and the bearer token', async () => {
 
 test('profile and settings calls use their paths, bodies and the bearer token', async () => {
   const lines = [{ field: 'age', value: '29', visibility: 'hidden' }];
-  const profile = { display_name: 'Lina', active_language: null, photo: null, lines };
+  const profile = {
+    display_name: 'Lina',
+    active_language: null,
+    photo: null,
+    photo_visibility: 'hidden',
+    lines,
+  };
   const settings = {
     matching_paused: true,
     spark: false,
     quiet_hours: { enabled: true, start: '22:00', end: '08:00' },
     larger_text: false,
+    share_local_time: false,
     notifications: {
       partner_messages: true,
       circle_replies: true,
@@ -210,7 +217,7 @@ test('profile and settings calls use their paths, bodies and the bearer token', 
   const { calls, fetchSpy } = recorder(
     json(200, profile),
     json(200, profile),
-    json(200, { viewer: 'close', display_name: 'Lina', lines: [] }),
+    json(200, { viewer: 'close', display_name: 'Lina', photo_shown: false, lines: [] }),
     json(200, settings),
     json(200, settings),
     json(200, { width: 540, height: 1080, updated_at: '2026-12-20T10:00:00Z' }),
@@ -253,6 +260,193 @@ test('profile and settings calls use their paths, bodies and the bearer token', 
       ['PUT', '/v1/me/photo', form],
       ['GET', '/v1/me/photo', null],
       ['DELETE', '/v1/me/photo', null],
+    ],
+  );
+  assert.ok(
+    calls.every((call) => (call.init?.headers as Record<string, string>).Authorization === 'Bearer token'),
+  );
+});
+
+test('questions: read, save with a revision, and remove with the revision in the query', async () => {
+  const answer = { question: 'about_you', state: 'answered', text: 'Quiet', choices: [], revision: 2 };
+  const questions = {
+    version: 1,
+    questions: [{ code: 'about_you', kind: 'text', choices: [], max_choices: 1, max_chars: 280 }],
+    answers: [answer],
+    ready_for_matching: false,
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, questions),
+    json(200, answer),
+    new Response(null, { status: 204 }),
+    json(409, { error: { code: 'answer_changed', message: 'Changed.', request_id: 'r1' } }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.questions()).answers[0]?.revision, 2);
+  assert.equal(
+    (await client.saveAnswer('about_you', { state: 'answered', text: 'Quiet', revision: 1 })).revision,
+    2,
+  );
+  assert.equal(await client.removeAnswer('about_you', 2), undefined);
+  await assert.rejects(
+    client.saveAnswer('talk_style', { state: 'not_sure', revision: 0 }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.status, 409);
+      assert.equal(error.code, 'answer_changed');
+      return true;
+    },
+  );
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/me/questions', null],
+      [
+        'PUT',
+        '/v1/me/questions/about_you',
+        JSON.stringify({ state: 'answered', text: 'Quiet', revision: 1 }),
+      ],
+      ['DELETE', '/v1/me/questions/about_you?revision=2', null],
+      ['PUT', '/v1/me/questions/talk_style', JSON.stringify({ state: 'not_sure', revision: 0 })],
+    ],
+  );
+  assert.ok(
+    calls.every((call) => (call.init?.headers as Record<string, string>).Authorization === 'Bearer token'),
+  );
+});
+
+test('AI profile help: read, opt in and out, remove and restore a suggestion', async () => {
+  const empty = { topics: [], communication: [], motivations: [], partner_preferences: [] };
+  const profile = {
+    consent: true,
+    available: true,
+    state: 'ready',
+    suggestions: { ...empty, topics: ['food'] },
+    removed: { ...empty, topics: ['films'] },
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, profile),
+    json(200, { ...profile, consent: false, state: 'off', suggestions: empty }),
+    new Response(null, { status: 204 }),
+    new Response(null, { status: 204 }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.aiProfile()).suggestions.topics[0], 'food');
+  assert.equal((await client.setAiProfileConsent(false)).state, 'off');
+  assert.equal(await client.removeSuggestion('topics', 'films'), undefined);
+  assert.equal(await client.restoreSuggestion('partner_preferences', 'corrects_gently'), undefined);
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/me/ai-profile', null],
+      [
+        'PUT',
+        '/v1/me/ai-profile/notice',
+        JSON.stringify({ enabled: false, version: 'introductions-3', delete_answers: false }),
+      ],
+      ['DELETE', '/v1/me/ai-profile/suggestions/topics/films', null],
+      ['PUT', '/v1/me/ai-profile/suggestions/partner_preferences/corrects_gently', null],
+    ],
+  );
+});
+
+test('introductions: read and change matching, answer, fetch a photo and end a partnership', async () => {
+  const idle = {
+    format: 'partner',
+    chosen: true,
+    state: 'waiting',
+    paused_reason: null,
+    waiting_since: '2026-12-22T10:00:00Z',
+    nobody_fits: false,
+    suggestions: [],
+    introduction: {
+      id: 'i-1',
+      format: 'partner',
+      expires_at: '2026-12-24T10:00:00Z',
+      my_response: 'pending',
+    },
+    room: null,
+  };
+  const matching = {
+    circle_limit: 2,
+    partner_limit: 1,
+    available: true,
+    ready: true,
+    formats: [idle],
+  };
+  const introduction = {
+    id: 'i-1',
+    format: 'partner',
+    state: 'offered',
+    my_response: 'accepted',
+    created_at: '2026-12-22T10:00:00Z',
+    expires_at: '2026-12-24T10:00:00Z',
+    facts: [{ kind: 'interest', value: 'food' }],
+    people: [
+      { user_id: 'u-2', display_name: 'Omar', hello: 'Hi', photo_shown: true, lines: [], test: false },
+    ],
+    room_id: null,
+    said_yes: null,
+    size: 2,
+    seat: false,
+    circle_members: null,
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, matching),
+    json(200, matching),
+    json(200, introduction),
+    json(200, introduction),
+    json(200, { ...introduction, state: 'declined', my_response: 'declined', people: [] }),
+    json(200, { ...introduction, my_response: 'pending' }),
+    new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+    new Response(null, { status: 204 }),
+    json(200, { text: null }),
+    json(200, { text: 'Hi' }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.matching()).formats[0]?.introduction?.id, 'i-1');
+  assert.equal((await client.changeMatching('partner', 'pause')).ready, true);
+  assert.equal((await client.introduction('i-1')).facts[0]?.value, 'food');
+  assert.equal((await client.acceptIntroduction('i-1')).my_response, 'accepted');
+  assert.equal((await client.declineIntroduction('i-1')).people.length, 0);
+  assert.equal((await client.withdrawIntroduction('i-1')).my_response, 'pending');
+  assert.equal((await client.introductionPhoto('i-1', 'u-2')).byteLength, 3);
+  assert.equal(await client.endPartnership(), undefined);
+  assert.equal((await client.hello()).text, null);
+  assert.equal((await client.saveHello('Hi')).text, 'Hi');
+  assert.deepEqual(
+    calls.map((call) => [call.init?.method, call.url.replace('http://api.test', '')]),
+    [
+      ['GET', '/v1/me/matching'],
+      ['POST', '/v1/me/matching/partner/pause'],
+      ['GET', '/v1/introductions/i-1'],
+      ['POST', '/v1/introductions/i-1/accept'],
+      ['POST', '/v1/introductions/i-1/decline'],
+      ['POST', '/v1/introductions/i-1/withdraw'],
+      ['GET', '/v1/introductions/i-1/people/u-2/photo'],
+      ['POST', '/v1/me/partnership/end'],
+      ['GET', '/v1/me/hello'],
+      ['PUT', '/v1/me/hello'],
     ],
   );
   assert.ok(
@@ -568,7 +762,6 @@ const onboardingState = {
     home_region: null,
     home_country: null,
     days: null,
-    reason: null,
     three_words: null,
     gender: null,
   },
@@ -582,25 +775,34 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
     json(200, onboardingState),
     json(200, { ...onboardingState, step: 'rhythm' }),
     json(200, { ...onboardingState, step: 'promise' }),
+    json(200, { ...onboardingState, step: 'questions' }),
     json(200, { ...account, status: 'active' }),
     json(200, [{ code: 'food', name: 'الطعام' }]),
     json(200, [{ code: 'IE', name: 'أيرلندا' }]),
   );
   const client = createApiClient({ baseUrl: 'http://api.test', fetch: fetchSpy, tokens: tokens('at', null) });
   assert.equal((await client.onboarding()).step, 'you');
-  await client.putLanguages({ targets: [{ code: 'es', level: 'b1' }], active: 'es', spoken: ['ar'] });
-  assert.equal((await client.putProfile({ display_name: 'Lina' })).step, 'rhythm');
+  await client.putLanguages({
+    targets: [{ code: 'es', level: 'b1' }],
+    active: 'es',
+    spoken: ['ar'],
+    spoken_levels: { ar: 'native' },
+  });
+  assert.equal((await client.putProfile({ display_name: 'Lina', home_country: 'IE' })).step, 'rhythm');
   const rhythm = await client.putPreferences({
+    gender: 'prefer_not',
+    interests: ['food'],
     modes: ['text'],
     formats: ['partner'],
     timezone: 'Europe/Dublin',
   });
   assert.equal(rhythm.step, 'promise');
-  const done = await client.completeOnboarding({
-    adult_attestation: true,
+  const agreed = await client.agreeOnboarding({
     community_rules_version: 'v1',
-    spark: false,
+    notice_version: 'introductions-3',
   });
+  assert.equal(agreed.step, 'questions');
+  const done = await client.completeOnboarding();
   assert.equal(done.status, 'active');
   assert.equal((await client.interests('ar'))[0]?.name, 'الطعام');
   assert.equal((await client.countries('ar'))[0]?.code, 'IE');
@@ -611,13 +813,182 @@ test('onboarding calls are authenticated, use the right verbs and parse the shar
       'PUT /v1/me/languages',
       'PUT /v1/me/profile',
       'PUT /v1/me/preferences',
+      'POST /v1/me/onboarding/agree',
       'POST /v1/me/onboarding/complete',
       'GET /v1/interests?locale=ar',
       'GET /v1/countries?locale=ar',
     ],
   );
   const authed = calls
-    .slice(0, 5)
+    .slice(0, 6)
     .map((call) => (call.init?.headers as Record<string, string>).Authorization);
-  assert.deepEqual(authed, Array(5).fill('Bearer at'));
+  assert.deepEqual(authed, Array(6).fill('Bearer at'));
+});
+
+test('rooms: list, read in a locale, mute, grant Close, fetch a photo and leave', async () => {
+  const person = {
+    user_id: 'u-2',
+    display_name: 'عمر',
+    hello: 'مرحبا',
+    photo_shown: false,
+    lines: [],
+    test: true,
+  };
+  const language = {
+    code: 'ar',
+    name: 'Arabic',
+    native_name: 'العربية',
+    script: 'Arab',
+    direction: 'rtl',
+    parent_code: null,
+    matching_status: 'open',
+    ui_localized: true,
+    ai_supported: true,
+    level_scale: 'cefr',
+  };
+  const context = {
+    room_id: 'r 1',
+    kind: 'partner',
+    language_code: 'ar',
+    members: [{ user_id: 'u-2', learning: { code: 'en', level: 'b1' } }],
+    shared_interests: ['food'],
+    facts: [{ kind: 'interest', value: 'food' }],
+  };
+  const room = {
+    id: 'r 1',
+    kind: 'partner',
+    language,
+    member_count: 2,
+    capacity: 2,
+    members: [{ me: false, person, learning: { code: 'en', level: 'b1' }, close: false, time_zone: null }],
+    opening_question: { id: 'food-home', text: 'ما الطبق الذي يذكّرك بطعم البيت؟' },
+    muted: false,
+    created_at: '2026-12-23T10:00:00Z',
+    joined_at: '2026-12-23T10:00:00Z',
+    context,
+  };
+  const { calls, fetchSpy } = recorder(
+    json(200, [
+      {
+        id: 'r 1',
+        kind: 'partner',
+        member_count: 2,
+        others: [person],
+        muted: false,
+        created_at: room.created_at,
+        context,
+      },
+    ]),
+    json(200, room),
+    new Response(null, { status: 204 }),
+    new Response(null, { status: 204 }),
+    new Response(new Uint8Array([9, 9]), { status: 200 }),
+    new Response(null, { status: 204 }),
+    json(201, { id: 'rep-1', category: 'spam', created_at: room.created_at, status: 'received' }),
+  );
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal((await client.rooms())[0]?.others[0]?.hello, 'مرحبا');
+  assert.equal((await client.room('r 1', 'ar')).opening_question.id, 'food-home');
+  assert.equal(await client.muteRoom('r 1', true), undefined);
+  assert.equal(await client.setClose('r 1', 'u-2', true), undefined);
+  assert.equal((await client.roomPhoto('r 1', 'u-2')).byteLength, 2);
+  assert.equal(await client.leaveRoom('r 1'), undefined);
+  assert.equal(
+    (await client.report({ user_id: 'u-2', category: 'spam', context: 'hello', room_id: 'r 1' })).status,
+    'received',
+  );
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['GET', '/v1/rooms', null],
+      ['GET', '/v1/rooms/r%201?locale=ar', null],
+      ['PUT', '/v1/rooms/r%201/mute', JSON.stringify({ muted: true })],
+      ['PUT', '/v1/rooms/r%201/people/u-2/close', JSON.stringify({ close: true })],
+      ['GET', '/v1/rooms/r%201/people/u-2/photo', null],
+      ['POST', '/v1/rooms/r%201/leave', null],
+      [
+        'POST',
+        '/v1/reports',
+        JSON.stringify({ user_id: 'u-2', category: 'spam', context: 'hello', room_id: 'r 1' }),
+      ],
+    ],
+  );
+});
+
+test('a partner break: set it, end one named partnership, and read the break fields (CIR-10)', async () => {
+  const none = () => new Response(null, { status: 204 });
+  const summary = { id: 'r 1', kind: 'partner', joined_at: 't', on_break: true, partner_on_break: false };
+  const matching = {
+    circle_limit: 2,
+    partner_limit: 1,
+    available: true,
+    ready: true,
+    formats: [
+      {
+        format: 'partner',
+        chosen: true,
+        state: 'waiting',
+        paused_reason: null,
+        waiting_since: 't',
+        nobody_fits: false,
+        suggestions: [],
+        introduction: null,
+        room: summary,
+        rooms: [summary, { id: 'r 2', kind: 'partner', joined_at: 't' }],
+        room_for_another: true,
+        at_cap: false,
+      },
+      // An older server: none of the new fields. They read as "no break" and "may ask".
+      {
+        format: 'circle',
+        chosen: true,
+        state: 'idle',
+        paused_reason: null,
+        waiting_since: null,
+        nobody_fits: false,
+        suggestions: [],
+        introduction: null,
+        room: null,
+      },
+    ],
+  };
+  const { calls, fetchSpy } = recorder(none(), none(), none(), json(200, matching));
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: fetchSpy,
+    tokens: { accessToken: async () => 'token', refresh: async () => null },
+  });
+  assert.equal(await client.setBreak('r 1', true), undefined);
+  assert.equal(await client.endPartnership('r 2'), undefined);
+  assert.equal(await client.endPartnership(), undefined);
+  const [partner, circle] = (await client.matching()).formats;
+  assert.deepEqual(
+    partner?.rooms.map((room) => [room.id, room.on_break, room.partner_on_break]),
+    [
+      ['r 1', true, false],
+      ['r 2', false, false],
+    ],
+  );
+  assert.deepEqual([circle?.rooms, circle?.room_for_another, circle?.at_cap], [[], true, false]);
+  assert.deepEqual(
+    calls.map((call) => [
+      call.init?.method,
+      call.url.replace('http://api.test', ''),
+      call.init?.body ?? null,
+    ]),
+    [
+      ['PUT', '/v1/rooms/r%201/break', JSON.stringify({ on_break: true })],
+      ['POST', '/v1/me/partnership/end', JSON.stringify({ room_id: 'r 2' })],
+      ['POST', '/v1/me/partnership/end', null],
+      ['GET', '/v1/me/matching', null],
+    ],
+  );
 });

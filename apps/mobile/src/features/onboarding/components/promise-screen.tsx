@@ -1,57 +1,49 @@
-import { palette, space, tone as tones } from '@heloyu/design-tokens';
+import { space, tone as tones } from '@heloyu/design-tokens';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { errorMessage, LegalSheet, updateAccount, useAppLanguage } from '@/features/auth/public';
-import { afterOnboardingHref } from '@/features/campus';
-import { api } from '@/lib/api';
-import { Button, Card, Checkbox, IconButton, Text, Toggle } from '@/ui';
-import { Eye, Flag, MessagesSquare, Shield, Sparkles } from '@/ui/icons';
+import { errorMessage, LegalSheet, useAppLanguage } from '@/features/auth/public';
+import { AiDetails } from '@/features/ai-profile';
 
-import { ONBOARDING_KEY, useOnboarding } from '../data';
+import { api } from '@/lib/api';
+import { Button, Card, IconButton, Text, Sheet } from '@/ui';
+import { Eye, Flag, MessagesSquare, Shield } from '@/ui/icons';
+
+import { ONBOARDING_KEY } from '../data';
 
 import { OnboardingFrame } from './onboarding-frame';
 
-/** V3 p. 7: the promise, optional Spark, and the 18+ confirmation that opens Heloyu. */
+/** V3 p. 7: the promise, 18+ confirmation and mandatory processing notice. */
 export function PromiseScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const language = useAppLanguage();
   const client = useQueryClient();
-  const state = useOnboarding();
+
   const rules = useQuery({
     queryKey: ['legal', 'community_rules', language],
     queryFn: () => api.legal('community_rules', language),
   });
-  const [spark, setSpark] = useState<boolean | null>(null);
-  const [adult, setAdult] = useState(false);
-  const [adultError, setAdultError] = useState<string | undefined>();
+  const [details, setDetails] = useState(false);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sparkOn = spark ?? state.data?.spark ?? false;
 
   async function enter() {
-    if (!adult) {
-      setAdultError(t('onboarding.promise.adultRequired'));
-      return;
-    }
     if (!rules.data) return;
-    setAdultError(undefined);
     setError(null);
     setBusy(true);
     try {
-      const account = await api.completeOnboarding({
-        adult_attestation: true,
+      const state = await api.agreeOnboarding({
         community_rules_version: rules.data.version,
-        spark: sparkOn,
+        notice_version: 'introductions-3',
       });
-      client.removeQueries({ queryKey: ONBOARDING_KEY });
-      updateAccount(account);
-      router.replace(await afterOnboardingHref());
+      client.setQueryData(ONBOARDING_KEY, state);
+      client.removeQueries({ queryKey: ['questions'] });
+      router.replace('/onboarding/questions');
     } catch (caught) {
       setError(errorMessage(caught, t));
     } finally {
@@ -79,16 +71,18 @@ export function PromiseScreen() {
       testID="onboarding-promise"
       footer={
         <View style={styles.footer}>
+          <Text variant="note" testID="promise-notice">
+            {t('aiProfile.choice.notice')}
+          </Text>
           <Button
-            label={t('onboarding.promise.rules')}
             variant="ghost"
-            icon={Flag}
-            onPress={() => setReading(true)}
-            testID="promise-rules"
+            label={t('aiProfile.choice.details')}
+            testID="promise-details"
+            onPress={() => setDetails(true)}
           />
           <Button
-            label={t('onboarding.promise.enter')}
-            chevron
+            label={t('aiProfile.choice.yes')}
+            fullWidth
             size="lg"
             loading={busy}
             disabled={!rules.data}
@@ -107,40 +101,27 @@ export function PromiseScreen() {
           </View>
         </Card>
       ))}
-      <Card tone="aiSoft" tail="bottomStart">
-        <View style={styles.row}>
-          <IconButton icon={Sparkles} tone="ai" accessible={false} accessibilityLabel="" />
-          <View style={styles.grow}>
-            <Text variant="bodyStrong">{t('onboarding.promise.sparkTitle')}</Text>
-            <Text variant="note" color={palette.dusk}>
-              {t('onboarding.promise.sparkBody')}
-            </Text>
-          </View>
-          <Toggle
-            accessibilityLabel={`${t('onboarding.promise.sparkTitle')}. ${t('onboarding.promise.sparkBody')}`}
-            value={sparkOn}
-            onValueChange={setSpark}
-            testID="promise-spark"
-          />
-        </View>
-      </Card>
-      <Checkbox
-        checked={adult}
-        onChange={(value) => {
-          setAdult(value);
-          if (value) setAdultError(undefined);
-        }}
-        label={t('onboarding.promise.adult')}
-        error={adultError}
-        testID="promise-adult"
+      <Button
+        label={t('onboarding.promise.rules')}
+        variant="ghost"
+        icon={Flag}
+        onPress={() => setReading(true)}
+        testID="promise-rules"
       />
+      <Sheet
+        visible={details}
+        onClose={() => setDetails(false)}
+        title={t('aiProfile.choice.details')}
+        testID="promise-details-sheet">
+        <AiDetails />
+      </Sheet>
       <LegalSheet kind={reading ? 'community_rules' : null} onClose={() => setReading(false)} />
     </OnboardingFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  footer: { flex: 1, gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },
 });

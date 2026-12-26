@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,10 +11,10 @@ Mode = Literal["text", "voice", "video"]
 FormatName = Literal["partner", "circle"]
 Time = Literal["mornings", "afternoons", "evenings", "weekends"]
 Comfort = Literal["anyone", "women", "men"]
-Gender = Literal["woman", "man", "another"]
-ScopeName = Literal["campus", "country", "world"]
+Gender = Literal["woman", "man", "prefer_not"]
+ScopeName = Literal["campus", "students", "country", "world"]
 Frequency = Literal["weekly", "few_times_a_week", "daily"]
-Step = Literal["languages", "you", "rhythm", "promise"]
+Step = Literal["languages", "you", "rhythm", "promise", "questions"]
 
 # Generous transport caps; the real limits apply after tidying the text (see service.TEXT_LIMITS).
 _TEXT = Field(default=None, max_length=400)
@@ -24,7 +25,11 @@ class TargetIn(BaseModel):
     level: Level
 
 
+SpokenLevel = Level | Literal["native", "not_advanced"]
+
+
 class LanguagesIn(BaseModel):
+    spoken_levels: dict[str, SpokenLevel] = Field(default_factory=dict, max_length=10)
     targets: list[TargetIn] = Field(min_length=1, max_length=5)
     active: str = Field(min_length=2, max_length=35, description="Which target is being learned now.")
     spoken: list[str] = Field(min_length=1, max_length=10, description="Languages the person can help with.")
@@ -37,6 +42,7 @@ class TargetOut(BaseModel):
 
 
 class UserLanguagesOut(BaseModel):
+    spoken_levels: dict[str, SpokenLevel]
     targets: list[TargetOut]
     spoken: list[LanguageOut]
 
@@ -45,7 +51,7 @@ class ProfileIn(BaseModel):
     display_name: str = Field(max_length=400)
     home_region: str | None = _TEXT
     days: str | None = _TEXT
-    reason: str | None = _TEXT
+    home_country: str = Field(min_length=2, max_length=2)
     three_words: str | None = _TEXT
 
 
@@ -54,22 +60,18 @@ class ProfileOut(BaseModel):
     home_region: str | None
     home_country: str | None
     days: str | None
-    reason: str | None
     three_words: str | None
     gender: Gender | None
 
 
 class PreferencesIn(BaseModel):
-    interests: list[str] = Field(default_factory=list, max_length=12)
+    interests: list[str] = Field(min_length=1)
     modes: list[Mode] = Field(min_length=1, max_length=3)
     formats: list[FormatName] = Field(min_length=1, max_length=2)
     usually_free: list[Time] = Field(default_factory=list, max_length=4)
     comfortable_with: Comfort = "anyone"
-    gender: Gender | None = Field(
-        default=None, description="Optional; Hidden by default; only for 'Comfortable with' matching."
-    )
+    gender: Gender
     scope: ScopeName = "world"
-    home_country: str | None = Field(default=None, min_length=2, max_length=2)
     timezone: str = Field(min_length=1, max_length=64, description="IANA time zone from the device.")
     frequency: Frequency | None = None
 
@@ -86,17 +88,17 @@ class PreferencesOut(BaseModel):
 
 
 class OnboardingOut(BaseModel):
-    step: Step = Field(description="The first step still missing; 'promise' when only the last one is left.")
+    step: Step = Field(description="The first unfinished step, including the final questions.")
     languages: UserLanguagesOut
     profile: ProfileOut
     preferences: PreferencesOut | None
     spark: bool
 
 
-class CompleteIn(BaseModel):
-    adult_attestation: Literal[True]
+class AgreementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notice_version: Literal["introductions-3"]
     community_rules_version: str = Field(min_length=1, max_length=32)
-    spark: bool = Field(default=False, description="Optional AI help in chats. Never a condition of joining.")
 
 
 class InterestOut(BaseModel):
@@ -110,7 +112,7 @@ class CountryOut(BaseModel):
 
 
 VisibilityTier = Literal["hidden", "matches", "close"]
-LineField = Literal["home_region", "days", "reason", "age", "three_words", "university"]
+LineField = Literal["home_country", "home_region", "days", "reason", "age", "three_words", "university"]
 
 
 class ProfileLineOut(BaseModel):
@@ -125,6 +127,9 @@ class MyProfileOut(BaseModel):
     display_name: str | None
     active_language: LanguageOut | None
     photo: PhotoOut | None
+    photo_visibility: VisibilityTier = Field(
+        description="Who sees the photo; Hidden until the owner chooses."
+    )
     lines: list[ProfileLineOut]
 
 
@@ -138,7 +143,25 @@ class PreviewOut(BaseModel):
 
     viewer: Literal["match", "close"]
     display_name: str | None
+    photo_shown: bool = Field(description="Whether this viewer would see the photo.")
     lines: list[ProfileLineOut]
+
+
+class PersonLineOut(BaseModel):
+    field: str
+    value: str
+
+
+class PersonOut(BaseModel):
+    approved_page: dict[str, str] = Field(default_factory=dict)
+    """Someone you were introduced to or share a room with: only what their visibility choices allow."""
+
+    user_id: uuid.UUID
+    display_name: str | None
+    hello: str | None
+    photo_shown: bool
+    lines: list[PersonLineOut]
+    test: bool = Field(description='A local test person (development only): the app labels them "Test".')
 
 
 class QuietHours(BaseModel):
@@ -160,6 +183,7 @@ class SettingsOut(BaseModel):
     spark: bool
     quiet_hours: QuietHours
     larger_text: bool
+    share_local_time: bool
     notifications: Notifications
     frequency: Frequency | None
     scope: ScopeName | None
@@ -174,6 +198,7 @@ class SettingsIn(BaseModel):
     spark: bool | None = None
     quiet_hours: QuietHours | None = None
     larger_text: bool | None = None
+    share_local_time: bool | None = None
     notifications: Notifications | None = None
     frequency: Frequency | None = None
     scope: ScopeName | None = None

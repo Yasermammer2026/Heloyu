@@ -1,0 +1,149 @@
+appId: com.heloyu.app
+name: 'People: same-language then exchange (English)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Karim
+      START: circle
+      TEST_COUNTRY: IE
+- evalScript: ${output.firstEmail = output.email}
+- evalScript: ${output.firstPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Salma
+      START: circle
+      TEST_COUNTRY: IE
+- evalScript: ${output.secondEmail = output.email}
+- evalScript: ${output.secondPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      START: circle
+      TEST_COUNTRY: IE
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-action
+    timeout: 60000
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: backup-terms
+    timeout: 60000
+- assertVisible: '.*You can still join an exchange circle later\.'
+- takeScreenshot: circle-backup-en
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.firstEmail}
+      PASSWORD: ${output.firstPassword}
+      ANSWER: accept
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.secondEmail}
+      PASSWORD: ${output.secondPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: look-exchange
+    timeout: 30000
+- takeScreenshot: circle-joined-en
+- tapOn:
+    id: look-exchange
+- extendedWaitUntil:
+    visible:
+      id: finding-screen
+    timeout: 30000
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Karim
+      START: circle
+      TEST_COUNTRY: IE
+- evalScript: ${output.firstEmail = output.email}
+- evalScript: ${output.firstPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Salma
+      START: circle
+      TEST_COUNTRY: IE
+- evalScript: ${output.secondEmail = output.email}
+- evalScript: ${output.secondPassword = output.password}
+- extendedWaitUntil:
+    visible:
+      id: exchange-terms
+    timeout: 120000
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.firstEmail}
+      PASSWORD: ${output.firstPassword}
+      ANSWER: accept
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.secondEmail}
+      PASSWORD: ${output.secondPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-back
+    timeout: 30000
+- tapOn:
+    id: room-back
+- tapOn:
+    id: nav-people
+- scrollUntilVisible:
+    element:
+      id: circle-max
+    direction: DOWN
+- assertVisible: '.*Leave one to join another\.'
+- takeScreenshot: home-two-circles-en
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible:
+      id: circle-max
+    timeout: 30000
+- assertVisible: '.*Arabic circle · 3 people.*'
+- assertVisible: '.*exchange · 3 people.*'
+- takeScreenshot: talk-two-circles-en

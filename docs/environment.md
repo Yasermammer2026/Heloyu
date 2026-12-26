@@ -26,28 +26,37 @@ Local values live in `.env` at the repository root, created from `.env.example` 
 
 The backend (`heloyu.core.config.Settings`) reads these, with compose providing them inside containers:
 
-| Variable                          | Default outside Docker                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| `ENVIRONMENT`                     | `development`                                                                              |
-| `DATABASE_URL`                    | `postgresql+asyncpg://heloyu:heloyu@localhost:5432/heloyu`                                 |
-| `REDIS_URL`                       | `redis://localhost:6379/0`                                                                 |
-| `CELERY_BROKER_URL`               | `redis://localhost:6379/1`                                                                 |
-| `CELERY_RESULT_BACKEND`           | `redis://localhost:6379/2`                                                                 |
-| `AUTH_URL`                        | `http://localhost:9999` (GoTrue, internal)                                                 |
-| `AUTH_PUBLIC_URL`                 | `http://localhost:9999` (what the phone's browser opens)                                   |
-| `AUTH_JWT_ISSUER`                 | `heloyu-auth-dev` (must match GoTrue's `GOTRUE_JWT_ISSUER`)                                |
-| `EMAIL_PROVIDER`                  | `smtp` (Mailpit locally); `resend` needs `RESEND_API_KEY`                                  |
-| `SMTP_HOST` / `SMTP_PORT`         | `localhost` / `1025`                                                                       |
-| `EMAIL_FROM` / `APP_LINK_BASE`    | sender address; link base for emails                                                       |
-| `MINIMUM_AGE`                     | `18`                                                                                       |
-| `DELETION_GRACE_DAYS`             | `14` (proposal pending legal review)                                                       |
-| `CAMPUS_HASH_KEY`                 | development default; **production must set a secret** (≥ 32 characters, refused otherwise) |
-| `CAMPUS_MEMBERSHIP_DAYS`          | `365` (proposal: verify the university e-mail again yearly)                                |
-| `S3_ENDPOINT_URL`                 | `http://localhost:8333` (compose sets `http://s3:8333`); any S3-compatible service         |
-| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | server-only; never in the apps                                                             |
-| `S3_REGION`                       | `us-east-1`                                                                                |
-| `PHOTO_MAX_BYTES`                 | `5242880` (5 MB)                                                                           |
-| `CAMPUS_CODE_TTL_SECONDS`         | `600`                                                                                      |
+| Variable                          | Default outside Docker                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ENVIRONMENT`                     | `development`                                                                                        |
+| `DATABASE_URL`                    | `postgresql+asyncpg://heloyu:heloyu@localhost:5432/heloyu`                                           |
+| `REDIS_URL`                       | `redis://localhost:6379/0`                                                                           |
+| `CELERY_BROKER_URL`               | `redis://localhost:6379/1`                                                                           |
+| `CELERY_RESULT_BACKEND`           | `redis://localhost:6379/2`                                                                           |
+| `AUTH_URL`                        | `http://localhost:9999` (GoTrue, internal)                                                           |
+| `AUTH_PUBLIC_URL`                 | `http://localhost:9999` (what the phone's browser opens)                                             |
+| `AUTH_JWT_ISSUER`                 | `heloyu-auth-dev` (must match GoTrue's `GOTRUE_JWT_ISSUER`)                                          |
+| `EMAIL_PROVIDER`                  | `smtp` (Mailpit locally); `resend` needs `RESEND_API_KEY`                                            |
+| `SMTP_HOST` / `SMTP_PORT`         | `localhost` / `1025`                                                                                 |
+| `EMAIL_FROM` / `APP_LINK_BASE`    | sender address; link base for emails                                                                 |
+| `MINIMUM_AGE`                     | `18`                                                                                                 |
+| `DELETION_GRACE_DAYS`             | `14` (proposal pending legal review)                                                                 |
+| `CAMPUS_HASH_KEY`                 | development default; **production must set a secret** (≥ 32 characters, refused otherwise)           |
+| `CAMPUS_MEMBERSHIP_DAYS`          | `365` (proposal: verify the university e-mail again yearly)                                          |
+| `S3_ENDPOINT_URL`                 | `http://localhost:8333` (compose sets `http://s3:8333`); any S3-compatible service                   |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | server-only; never in the apps                                                                       |
+| `S3_REGION`                       | `us-east-1`                                                                                          |
+| `PHOTO_MAX_BYTES`                 | `5242880` (5 MB)                                                                                     |
+| `CAMPUS_CODE_TTL_SECONDS`         | `600`                                                                                                |
+| `AI_PROFILE_PROVIDER`             | `off` by default; Compose sets `fake` for development and tests; `openai`. Production refuses `fake` |
+| `OPENAI_API_KEY`                  | server-only; required for `openai`; never in the apps, logs or test reports                          |
+| `OPENAI_PROFILE_MODEL`            | `gpt-6-luna` (checked on OpenAI's models page, 2026-12-22)                                           |
+| `OPENAI_PROFILE_REASONING`        | `none` (lowest effort; raise only if the evaluation needs it)                                        |
+| `AI_PROFILE_TIMEOUT_SECONDS`      | `20`                                                                                                 |
+| `AI_PROFILE_MAX_OUTPUT_TOKENS`    | `400`                                                                                                |
+| `AI_PROFILE_MAX_ATTEMPTS`         | `3` (then the structured answers are used)                                                           |
+| `AI_PROFILE_PERSON_DAILY`         | `4` calls per person per day                                                                         |
+| `AI_PROFILE_DAILY_CALLS`          | `500` calls per day for everyone (the spending cap; `0` stops all calls)                             |
 
 **Credentials rule.** Provider secrets (Google, Apple, Resend) live only in the git-ignored `.env` and in server-side containers. They are never `EXPO_PUBLIC_*`, never in the admin bundle, logs or screenshots. The app learns which sign-in options exist from `GET /v1/auth/options`, which returns provider names only.
 

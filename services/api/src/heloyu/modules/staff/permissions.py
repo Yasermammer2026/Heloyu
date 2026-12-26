@@ -14,12 +14,13 @@ class Permission(enum.StrEnum):
     CATALOGUE = "catalogue"  # languages, waiting lists, universities and invites
     STAFF = "staff"  # staff accounts
     AUDIT = "audit"  # the audit log
+    SWITCHES = "switches"  # pausing matching or AI help for everyone (Phase 4.7)
 
 
 ROLE_PERMISSIONS: dict[StaffRole, frozenset[Permission]] = {
     StaffRole.SUPPORT: frozenset({Permission.OVERVIEW, Permission.ACCOUNTS, Permission.SUPPORT}),
     StaffRole.MODERATOR: frozenset({Permission.OVERVIEW, Permission.ACCOUNTS, Permission.SAFETY}),
-    StaffRole.OPERATIONS: frozenset({Permission.OVERVIEW, Permission.CATALOGUE}),
+    StaffRole.OPERATIONS: frozenset({Permission.OVERVIEW, Permission.CATALOGUE, Permission.SWITCHES}),
     StaffRole.ADMINISTRATOR: frozenset(Permission),
 }
 

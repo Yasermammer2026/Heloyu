@@ -84,12 +84,18 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@expo-google-fonts/bricolage-grotesque':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1
       '@expo-google-fonts/ibm-plex-sans-arabic':
         specifier: ^0.4.2
         version: 0.4.2
+      '@formatjs/intl-pluralrules':
+        specifier: ^8.0.0
+        version: 8.0.0
       '@heloyu/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -822,6 +828,9 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@expo-google-fonts/bricolage-grotesque@0.4.2':
+    resolution: {integrity: sha512-3GubQsba64icub09CnJJgpgMGjHKRfUuGNzeGZfX9TNLDJMiMXxt6FpeqkbRq5PuizFUHDBwKgsnRp4zxff4iA==}
+
   '@expo-google-fonts/figtree@0.4.1':
     resolution: {integrity: sha512-6IQQddGeR3yZBSwiIjy2kd1gA+5s2esF8JAFw6M1qqU4RUlj4Zxkw9J+gixAtZFgd+QIS875EPHqeYlpaRcCRw==}
 
@@ -1036,6 +1045,18 @@ packages:
 
   '@fontsource/ibm-plex-sans-arabic@5.3.1':
     resolution: {integrity: sha512-MGCFBnmbHH3AAsJCVVQE6MteuXGHhTub4RiRkgWog/Gqso7U1tGVQfH7Y6QgxKaF5am/b3i4g1wMvA/OpKuafw==}
+
+  '@formatjs/bigdecimal@0.2.12':
+    resolution: {integrity: sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg==}
+
+  '@formatjs/fast-memoize@3.1.8':
+    resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
+
+  '@formatjs/intl-localematcher@0.10.4':
+    resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
+
+  '@formatjs/intl-pluralrules@8.0.0':
+    resolution: {integrity: sha512-RlFkoGCjgD3QNb9KaTAH2hkmUYBTUUBnqG3bgFrJwqocS4Pcu9RQoeQ+Yho2ZLIJZ+VI2YHz+GCalO9VYUZuYw==}
 
   '@hookform/resolvers@7.0.22':
     resolution: {integrity: sha512-Wmto+c1F6cpP1NUfGImUqFczpZDvUgpoE7HHXTNDfWVLheLFcoEiXfqC3OQ5YCXyYrBY9I1Sv/N/RXNNTfjCHg==}
@@ -6351,6 +6372,8 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@expo-google-fonts/bricolage-grotesque@0.4.2': {}
+
   '@expo-google-fonts/figtree@0.4.1': {}
 
   '@expo-google-fonts/ibm-plex-sans-arabic@0.4.2': {}
@@ -6742,6 +6765,19 @@ snapshots:
   '@fontsource/figtree@5.3.1': {}
 
   '@fontsource/ibm-plex-sans-arabic@5.3.1': {}
+
+  '@formatjs/bigdecimal@0.2.12': {}
+
+  '@formatjs/fast-memoize@3.1.8': {}
+
+  '@formatjs/intl-localematcher@0.10.4':
+    dependencies:
+      '@formatjs/fast-memoize': 3.1.8
+
+  '@formatjs/intl-pluralrules@8.0.0':
+    dependencies:
+      '@formatjs/bigdecimal': 0.2.12
+      '@formatjs/intl-localematcher': 0.10.4
 
   '@hookform/resolvers@7.0.22(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.0))(zod@4.6.7)':
     dependencies:

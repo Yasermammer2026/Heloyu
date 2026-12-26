@@ -12,7 +12,10 @@ from heloyu.infrastructure.models import utcnow
 from heloyu.infrastructure.ratelimit import Limit, enforce
 from heloyu.modules.accounts.models import AccountStatus, User
 from heloyu.modules.audit.service import ActorType, record
+from heloyu.modules.introductions import service as introductions
+from heloyu.modules.introductions.models import IntroductionParticipant
 from heloyu.modules.profiles.models import Profile
+from heloyu.modules.rooms.models import RoomMember
 from heloyu.modules.safety import policies
 from heloyu.modules.safety.models import (
     Appeal,
@@ -58,6 +61,42 @@ async def _person(session: AsyncSession, viewer: User, user_id: uuid.UUID) -> Us
     return person
 
 
+async def _place(session: AsyncSession, reporter: User, subject: User, data: ReportIn) -> str | None:
+    """Checks where the report says they met, and returns the hello to keep as evidence, if any. A room
+    or introduction both are or were in; anything else is 404, so nothing about it is revealed."""
+    if data.context == "profile":
+        if data.room_id or data.introduction_id:
+            raise invalid({"context": ["place_needs_context"]})
+        return None
+    if data.context == "room" and data.room_id is None:
+        raise invalid({"room_id": ["required"]})
+    if data.context == "introduction" and data.introduction_id is None:
+        raise invalid({"introduction_id": ["required"]})
+    if data.context == "hello" and data.room_id is None and data.introduction_id is None:
+        raise invalid({"room_id": ["required"]})
+    both = {reporter.id, subject.id}
+    if data.room_id is not None:
+        members = set(
+            await session.scalars(select(RoomMember.user_id).where(RoomMember.room_id == data.room_id))
+        )
+        if not both <= members:
+            raise not_found("room")
+    if data.introduction_id is not None:
+        people = set(
+            await session.scalars(
+                select(IntroductionParticipant.user_id).where(
+                    IntroductionParticipant.introduction_id == data.introduction_id
+                )
+            )
+        )
+        if not both <= people:
+            raise not_found("introduction")
+    if data.context != "hello":
+        return None
+    profile = await session.get(Profile, subject.id)
+    return profile.hello if profile else None
+
+
 # --- blocks ---------------------------------------------------------------------------------------
 async def block(session: AsyncSession, redis: Redis, blocker: User, user_id: uuid.UUID) -> None:
     await enforce(redis, BLOCKS, str(blocker.id))
@@ -65,6 +104,9 @@ async def block(session: AsyncSession, redis: Redis, blocker: User, user_id: uui
     if await session.get(Block, (blocker.id, person.id)) is not None:
         return  # already blocked: nothing changes, nothing is recorded twice
     session.add(Block(blocker_id=blocker.id, blocked_id=person.id))
+    # In this same transaction (brief §2.4): open introductions cancelled, a shared partnership ended,
+    # Close access withdrawn both ways, never introduced again. Unblocking restores none of it.
+    await introductions.after_block(session, redis, blocker.id, person.id)
     record(
         session,
         "safety.blocked",
@@ -137,6 +179,7 @@ def _event(
 async def report(session: AsyncSession, redis: Redis, reporter: User, data: ReportIn) -> MyReportOut:
     await enforce(redis, REPORTS, str(reporter.id))
     subject = await _person(session, reporter, data.user_id)
+    hello = await _place(session, reporter, subject, data)
     severity = policies.severity_of(data.category)
     case = await _active_case(session, subject.id)
     if case is None:
@@ -148,13 +191,31 @@ async def report(session: AsyncSession, redis: Redis, reporter: User, data: Repo
         session.add(_event(case, "opened", actor_type="system", to_status=CaseStatus.OPEN))
     else:
         case.severity = policies.higher(Severity(case.severity), severity)
+    import json
+
+    from heloyu.modules.introductions.relationships import Relationships
+    from heloyu.modules.profiles.page import public_page
+
+    relationships = Relationships(session)
+    viewed = await public_page(
+        session,
+        subject,
+        reporter.language,
+        await relationships.relationship(subject.id, reporter.id),
+        await relationships.blocked(subject.id, reporter.id),
+    )
     entry = Report(
+        page_snapshot=json.dumps(viewed, ensure_ascii=False) if viewed else None,
         id=uuid.uuid4(),
         reporter_id=reporter.id,
         subject_id=subject.id,
         case_id=case.id,
         category=data.category,
         details=data.details or None,
+        context=data.context,
+        room_id=data.room_id,
+        introduction_id=data.introduction_id,
+        hello_snapshot=hello,
     )
     session.add(entry)
     # The case history names the report, never the reporter.
@@ -166,7 +227,7 @@ async def report(session: AsyncSession, redis: Redis, reporter: User, data: Repo
         actor_id=reporter.id,
         subject_type="moderation_case",
         subject_id=case.id,
-        details={"category": data.category, "severity": case.severity},
+        details={"category": data.category, "severity": case.severity, "context": data.context},
     )
     if data.also_block:
         await block(session, redis, reporter, subject.id)
@@ -271,6 +332,9 @@ async def restrict(
     )
     session.add(restriction)
     user.status = AccountStatus.RESTRICTED
+    # Open introductions end (the others keep their place) and their requests stop; lifting the
+    # restriction restores neither: they ask again. Rooms stay, unreachable while restricted.
+    await introductions.withdraw(session, None, user.id)
     if case is not None:
         session.add(_event(case, "restriction_applied", actor_type="staff", actor_id=staff_id, note=reason))
     record(

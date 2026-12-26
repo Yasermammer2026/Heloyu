@@ -5,7 +5,7 @@
 
 ## Context
 
-Campus is one of three scopes (V3 p. 6). It must need "appropriate university affiliation" (ACC-06), offered as an
+Campus is one of four scopes (V3 p. 6). It must need "appropriate university affiliation" (ACC-06), offered as an
 optional verification with an institutional e-mail and one-time code, invite attribution and a skip path (ACC-07, V3
 p. 8). Verification must never be presented as identity, trustworthiness or safety (SAF-05). Invites must attribute
 without exposing who joined (LAN-05). The verified institutional country must stay separate from the self-declared
@@ -55,3 +55,7 @@ home country (approval condition, 2026-12-18).
 - Staff screens for universities, domains, invites and membership revocation arrive in 3.8; until then the CLI
   (`python -m heloyu.cli add-university`, `add-invite`) adds them, with audit events.
 - University SSO can be added later as another way to create the same membership record.
+
+## University students (4.5d)
+
+Campus requires the same active university. University students allows any two current memberships at active universities. Check both choices for every pair, including seats and final acceptance. A university address proves access to that mailbox only. Loss of membership leaves saved preferences and existing rooms intact. Migration 0022 narrows both student scopes to Campus during rollback.

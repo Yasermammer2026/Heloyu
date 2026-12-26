@@ -8,11 +8,14 @@ from celery.contrib.testing.worker import start_worker
 from heloyu.infrastructure.celery_app import celery_app
 from heloyu.modules.health.tasks import heartbeat, ping
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("health"), pytest.mark.serial]
 
 
 @pytest.fixture(scope="module")
 def worker() -> Iterator[None]:
+    # Other tests ask for matching passes through this isolated test broker; nobody consumes them there.
+    # Start from an empty queue so this worker answers the ping, not a backlog.
+    celery_app.control.purge()
     with start_worker(celery_app, pool="solo", perform_ping_check=False, loglevel="WARNING"):
         yield
 

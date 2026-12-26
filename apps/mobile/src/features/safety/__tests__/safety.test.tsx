@@ -142,6 +142,35 @@ describe('person sheet (V3 p. 19 pattern)', () => {
     expect(onBlocked).not.toHaveBeenCalled();
   });
 
+  test('a report from a room says where it happened', async () => {
+    mocked.report.mockResolvedValue({
+      id: 'r1',
+      category: 'spam',
+      status: 'received',
+      created_at: '2026-12-20T09:00:00Z',
+    });
+    await show(
+      <PersonSheet
+        visible
+        person={MAYA}
+        onClose={jest.fn()}
+        place={{ context: 'room', room_id: 'room-1' }}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Report Maya' }));
+    await fireEvent.press(screen.getByTestId('person-confirm'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Spam or advertising' }));
+    await fireEvent.press(screen.getByTestId('report-send'));
+    await screen.findByTestId('report-sent');
+    expect(mocked.report).toHaveBeenCalledWith({
+      context: 'room',
+      room_id: 'room-1',
+      user_id: MAYA.user_id,
+      category: 'spam',
+      also_block: true,
+    });
+  });
+
   test('a refused report shows the reason', async () => {
     mocked.report.mockRejectedValue(new ApiError(404, 'not_found', 'x'));
     await show(<PersonSheet visible person={MAYA} onClose={jest.fn()} />);

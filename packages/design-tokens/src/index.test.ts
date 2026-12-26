@@ -121,6 +121,15 @@ test('type scale: V3 weights, Arabic family for every weight, readable minimum s
   assert.ok(typography.arabicLineHeightScale > 1);
 });
 
+test('Latin headings use the display family at 800; text and Arabic keep their families', () => {
+  assert.deepEqual([...typography.displayVariants], ['display', 'title', 'headline']);
+  for (const variant of typography.displayVariants)
+    assert.equal(typography.scale[variant].weight, 800, `${variant} is 800, the only display cut loaded`);
+  assert.equal(typography.families.display[800], 'BricolageGrotesque_800ExtraBold');
+  assert.equal(typography.displayFontFamily, 'Bricolage Grotesque');
+  assert.ok(!('display' in typography.scale.body), 'body text is never the display family');
+});
+
 test('touch targets are at least 48 dp; chips reach it with hit slop', () => {
   assert.equal(size.touchTarget, 48);
   for (const key of ['control', 'controlLarge', 'bubbleOption'] as const) {

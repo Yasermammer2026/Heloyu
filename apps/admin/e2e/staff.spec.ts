@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   enterCode,
@@ -23,11 +23,12 @@ import {
 test.describe.configure({ timeout: 120_000 });
 
 const NAV: Record<Role, string[]> = {
-  support: ['Overview', 'Accounts', 'Support'],
-  moderator: ['Overview', 'Accounts', 'Reports and cases', 'Appeals'],
-  operations: ['Overview', 'Languages', 'Universities'],
+  support: ['Overview', 'Matching', 'Accounts', 'Support'],
+  moderator: ['Overview', 'Matching', 'Accounts', 'Reports and cases', 'Appeals'],
+  operations: ['Overview', 'Matching', 'Languages', 'Universities'],
   administrator: [
     'Overview',
+    'Matching',
     'Accounts',
     'Reports and cases',
     'Appeals',
@@ -40,6 +41,7 @@ const NAV: Record<Role, string[]> = {
 };
 
 const ALL_SECTIONS = [
+  'matching',
   'accounts',
   'cases',
   'appeals',
@@ -50,6 +52,7 @@ const ALL_SECTIONS = [
   'audit',
 ];
 const SECTION_OF: Record<string, string> = {
+  matching: 'Matching',
   accounts: 'Accounts',
   cases: 'Reports and cases',
   appeals: 'Appeals',
@@ -59,6 +62,16 @@ const SECTION_OF: Record<string, string> = {
   staff: 'Staff',
   audit: 'Audit log',
 };
+
+/**
+ * Click a form's button and wait for its server action to answer. The "Done" notice alone can't prove this:
+ * after one action it is already on the page, so the next action's notice check would pass before it ran.
+ */
+async function submit(page: Page, button: Locator) {
+  const answered = page.waitForResponse((response) => response.request().method() === 'POST');
+  await button.click();
+  await answered;
+}
 
 async function expectDone(page: Page) {
   await expect(page.getByTestId('notice-done')).toBeVisible();
@@ -232,13 +245,13 @@ test.describe('moderation and catalogue', () => {
     const card = page.getByTestId(`university-${short}`);
     await expect(card).toContainText(`${short.toLowerCase()}.example.ie`);
     await card.locator('input[name="label"]').fill('Welcome week');
-    await card.getByRole('button', { name: 'New invite link' }).click();
+    await submit(page, card.getByRole('button', { name: 'New invite link' }));
     await expectDone(page);
     await expect(card).toContainText('Welcome week');
-    await card.getByRole('button', { name: 'Revoke' }).click();
+    await submit(page, card.getByRole('button', { name: 'Revoke' }));
     await expectDone(page);
     await expect(card).toContainText('Revoked');
-    await card.getByRole('button', { name: 'Pause' }).click();
+    await submit(page, card.getByRole('button', { name: 'Pause' }));
     await expectDone(page);
     await expect(card).toContainText('Paused');
 
@@ -250,6 +263,52 @@ test.describe('moderation and catalogue', () => {
     await form.locator('button[type="submit"]').click();
     await expect(page.getByTestId('notice-error')).toHaveText(
       'Another university already uses one of these domains.',
+    );
+  });
+});
+
+test.describe('matching overview and pause switches (Phase 4)', () => {
+  test('an administrator pauses AI help with a reason, sees it audited, and resumes it', async ({ page }) => {
+    await firstSignIn(page, 'administrator');
+    await page.goto('/en/matching');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Matching');
+    await expect(page.getByTestId('matching-setting')).toHaveText('On');
+    await expect(page.getByTestId('queue-partner')).toBeVisible();
+    await expect(page.getByTestId('queue-circle')).toBeVisible();
+    await expect(page.getByTestId('matching-ai')).toContainText('fake');
+    await expect(page.getByTestId('matching-ai')).toContainText('Question requests');
+    await expect(page.getByTestId('matching-ai')).toContainText('Profile requests');
+
+    const reason = `E2E check ${randomUUID().slice(0, 6)}`;
+    await expect(page.getByTestId('switch-state-ai_profile')).toContainText('Running');
+    await page.getByTestId('switch-reason-ai_profile').fill(reason);
+    await submit(page, page.getByTestId('switch-toggle-ai_profile'));
+    await expectDone(page);
+    await expect(page.getByTestId('switch-state-ai_profile')).toContainText('Paused');
+    await expect(page.getByTestId('switch-state-matching')).toContainText('Running');
+
+    await submit(page, page.getByTestId('switch-toggle-ai_profile'));
+    await expectDone(page);
+    await expect(page.getByTestId('switch-state-ai_profile')).toContainText('Running');
+
+    await page.goto('/en/audit?action=switch.');
+    await expect(page.getByTestId('audit')).toContainText('switch.changed');
+    await expect(page.getByTestId('audit')).toContainText(reason);
+  });
+
+  test('support sees the aggregates but no switch; Arabic is right-to-left', async ({ page }) => {
+    await firstSignIn(page, 'support');
+    await page.goto('/en/matching');
+    await expect(page.getByTestId('matching-queue')).toBeVisible();
+    await expect(page.getByTestId('switches-read-only')).toBeVisible();
+    await expect(page.getByTestId('switch-toggle-matching')).toHaveCount(0);
+    await expect(page.getByTestId('switch-toggle-ai_profile')).toHaveCount(0);
+
+    await page.goto('/ar/matching');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('المطابقة');
+    await expect(page.getByTestId('switches-read-only')).toHaveText(
+      'لا يغيّر هذه إلا فريق العمليات والمسؤولون.',
     );
   });
 });

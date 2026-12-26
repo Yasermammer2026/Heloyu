@@ -1,9 +1,10 @@
-import { account, session } from '@/test-support/auth';
+import { Keyboard } from 'react-native';
+import { session } from '@/test-support/auth';
 import { mockRouter } from '@/test-support/router';
 
 import { ApiError, type CatalogueLanguage, type Onboarding } from '@heloyu/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { I18nManager } from 'react-native';
 
@@ -15,12 +16,13 @@ import { LanguagesScreen, PromiseScreen, RhythmScreen, YouScreen } from '..';
 
 jest.mock('@/lib/api', () => ({
   api: {
+    campus: jest.fn(),
     onboarding: jest.fn(),
     searchLanguages: jest.fn(),
     putLanguages: jest.fn(),
     putProfile: jest.fn(),
     putPreferences: jest.fn(),
-    completeOnboarding: jest.fn(),
+    agreeOnboarding: jest.fn(),
     joinWaitlist: jest.fn(),
     interests: jest.fn(),
     countries: jest.fn(),
@@ -82,7 +84,6 @@ function state(overrides: Partial<Onboarding> = {}): Onboarding {
       home_region: null,
       home_country: null,
       days: null,
-      reason: null,
       three_words: null,
       gender: null,
     },
@@ -116,6 +117,7 @@ beforeEach(async () => {
   mockRouter.replace.mockReset();
   mockRouter.back.mockReset();
   await startSession(session());
+  mocked.campus.mockResolvedValue({ membership: null, invite: null });
   mocked.onboarding.mockResolvedValue(state());
   mocked.searchLanguages.mockImplementation(async ({ q = '' } = {}) => ({
     items: q
@@ -157,14 +159,27 @@ describe('languages (V3 p. 4)', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'C1, I’m fluent' }));
     expect(screen.getByTestId('level-name')).toHaveTextContent('I’m fluent');
     expect(screen.getByRole('button', { name: 'Remove English' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('spoken-level-en-native'));
     await fireEvent.press(screen.getByTestId('languages-next'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/you'));
     expect(mocked.putLanguages).toHaveBeenCalledWith({
       targets: [{ code: 'ar', level: 'c1' }],
       active: 'ar',
       spoken: ['en'],
+      spoken_levels: { en: 'native' },
     });
     expect(mocked.joinWaitlist).not.toHaveBeenCalled();
+  });
+
+  // Regression (brief §5.8): "Egyptian Arabic" was cut to "Egyptian Ara…" on a third-width card.
+  test('language names on the cards wrap instead of being cut off', async () => {
+    await show(<LanguagesScreen />);
+    const card = await screen.findByTestId('language-card-arz');
+    for (const name of ['Egyptian Arabic', 'مصري']) {
+      const text = within(card).getByText(name);
+      expect(text.props.numberOfLines).not.toBe(1);
+      expect(text.props.adjustsFontSizeToFit).toBeFalsy();
+    }
   });
 
   test('a waiting-list language explains itself and joins the list only with permission', async () => {
@@ -172,6 +187,10 @@ describe('languages (V3 p. 4)', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: 'مصري, Egyptian Arabic' }));
     expect(screen.getByTestId('waitlist-note')).toHaveTextContent(/Not many people speak Egyptian Arabic/);
     await fireEvent.press(screen.getByRole('radio', { name: 'Not sure yet' }));
+    await fireEvent.press(screen.getByTestId('languages-next'));
+    expect(screen.getByText('Choose a level for every language you speak.')).toBeOnTheScreen();
+    expect(mocked.putLanguages).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('spoken-level-en-native'));
     await fireEvent.press(screen.getByTestId('waitlist-consent'));
     await fireEvent.press(screen.getByTestId('languages-next'));
     await waitFor(() =>
@@ -227,6 +246,7 @@ describe('languages (V3 p. 4)', () => {
     mocked.putLanguages.mockRejectedValue(new ApiError(0, 'network_error', 'x'));
     await show(<LanguagesScreen />);
     await fireEvent.press(await screen.findByRole('radio', { name: 'عربي, Arabic' }));
+    await fireEvent.press(screen.getByTestId('spoken-level-en-native'));
     await fireEvent.press(screen.getByTestId('languages-next'));
     expect(await screen.findByTestId('onboarding-error')).toHaveTextContent(
       'You’re offline. Check your connection.',
@@ -245,6 +265,7 @@ describe('languages (V3 p. 4)', () => {
     expect(cards[0]?.props.testID).toBe('language-card-en');
     expect(I18nManager.isRTL).toBe(true);
     expect(screen.getByRole('button', { name: 'إزالة Arabic' })).toBeOnTheScreen(); // Arabic spoken by default
+    expect(screen.getByTestId('spoken-level-ar-native')).toHaveTextContent('لغتي الأم');
   });
 
   test('a load failure offers a retry', async () => {
@@ -257,43 +278,56 @@ describe('languages (V3 p. 4)', () => {
 
 // --- p. 5 you ------------------------------------------------------------------------------------
 describe('you (V3 p. 5)', () => {
+  test('the answer composer takes the available footer width', async () => {
+    mocked.onboarding.mockResolvedValue(withTarget());
+    await show(<YouScreen />);
+    expect(await screen.findByTestId('you-composer')).toHaveStyle({ flex: 1 });
+  });
   async function say(text: string) {
     await fireEvent.changeText(screen.getByTestId('you-input'), text);
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   }
 
-  test('asks one question at a time; only the name is required; saves and moves on', async () => {
+  test('asks one question at a time; name and country are required; saves and moves on', async () => {
     mocked.onboarding.mockResolvedValue(withTarget());
     await show(<YouScreen />);
     expect(await screen.findByText('What should people call you?')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
     await say('   ');
     expect(screen.getByText('Tell us what to call you.')).toBeOnTheScreen();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await say('Lina');
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
     expect(screen.getByText(/^Where’s home\?/)).toBeOnTheScreen();
+    await say('');
+    expect(mocked.putProfile).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('you-country'));
+    await fireEvent.press(await screen.findByTestId('country-IE'));
     await say('Dublin');
     await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
-    expect(screen.getByText(/^Why Arabic\?/)).toBeOnTheScreen();
-    await say('To talk with my patients’ families');
+    expect(screen.queryByText(/^Why Arabic/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.getByText('Only people you meet')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('you-done'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/rhythm'));
     expect(mocked.putProfile).toHaveBeenCalledWith({
       display_name: 'Lina',
+      home_country: 'IE',
       home_region: 'Dublin',
       days: null,
-      reason: 'To talk with my patients’ families',
       three_words: null,
     });
   });
 
   test('an answer can be edited by tapping it', async () => {
     mocked.onboarding.mockResolvedValue(
-      withTarget({ profile: { ...state().profile, display_name: 'Lina', home_region: 'Dublin' } }),
+      withTarget({
+        profile: { ...state().profile, home_country: 'IE', display_name: 'Lina', home_region: 'Dublin' },
+      }),
     );
     await show(<YouScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Edit your answer: Dublin' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit your answer: Ireland · Dublin' }));
     expect(screen.getByTestId('you-input')).toHaveDisplayValue('Dublin');
     await say('Cork');
     await fireEvent.press(screen.getByTestId('you-done'));
@@ -304,7 +338,7 @@ describe('you (V3 p. 5)', () => {
 
   test('a field the server refuses reopens that question with the reason', async () => {
     mocked.onboarding.mockResolvedValue(
-      withTarget({ profile: { ...state().profile, display_name: 'Lina' } }),
+      withTarget({ profile: { ...state().profile, home_country: 'IE', display_name: 'Lina' } }),
     );
     mocked.putProfile.mockRejectedValue(
       new ApiError(422, 'validation_failed', 'x', { fields: { display_name: ['hidden_characters'] } }),
@@ -347,7 +381,9 @@ describe('rhythm (V3 p. 6)', () => {
     await fireEvent.press(screen.getByTestId('rhythm-more'));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Art' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Evenings' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Rather not say' }));
     await fireEvent.press(screen.getByTestId('rhythm-next'));
+    // The promise precedes all smart questions.
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/promise'));
     expect(mocked.putPreferences).toHaveBeenCalledWith({
       interests: ['food', 'art'],
@@ -355,9 +391,8 @@ describe('rhythm (V3 p. 6)', () => {
       formats: ['partner'],
       usually_free: ['evenings'],
       comfortable_with: 'anyone',
-      gender: null,
+      gender: 'prefer_not',
       scope: 'world',
-      home_country: null,
       timezone: 'Europe/Dublin',
     });
   });
@@ -384,115 +419,188 @@ describe('rhythm (V3 p. 6)', () => {
     expect(screen.getByRole('radio', { name: 'World' })).toBeChecked();
   });
 
-  test('Country asks where home is (a choice, not a location) and saves it', async () => {
-    mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+  test('Country uses the saved home without asking a second time', async () => {
+    mocked.onboarding.mockResolvedValue(
+      withTarget({ step: 'rhythm', profile: { ...state().profile, home_country: 'IE' } }),
+    );
     await show(<RhythmScreen />);
     await fireEvent.press(await screen.findByRole('radio', { name: 'Country' }));
-    expect(screen.getByText(/It’s your choice, never your location/)).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Search countries'), 'irel');
-    await fireEvent.press(await screen.findByTestId('country-IE'));
-    expect(screen.getByRole('radio', { name: 'Country' })).toBeChecked();
-    expect(screen.getByText('Home: Ireland · Change')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('rhythm-next'));
-    await waitFor(() =>
-      expect(mocked.putPreferences).toHaveBeenCalledWith(
-        expect.objectContaining({ scope: 'country', home_country: 'IE' }),
-      ),
-    );
-  });
-
-  test('gender is asked only for Women or Men, is optional, and is dropped for Anyone', async () => {
-    mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
-    await show(<RhythmScreen />);
-    expect(await screen.findByText('Your rhythm')).toBeOnTheScreen();
-    expect(screen.queryByText('And you? Optional, never shown.')).toBeNull();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Women' }));
+    expect(screen.queryByTestId('country-sheet')).toBeNull();
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Food' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Woman' }));
     await fireEvent.press(screen.getByTestId('rhythm-next'));
     await waitFor(() =>
-      expect(mocked.putPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ comfortable_with: 'women', gender: 'woman' }),
-      ),
+      expect(mocked.putPreferences).toHaveBeenCalledWith(expect.objectContaining({ scope: 'country' })),
     );
-    await fireEvent.press(screen.getByRole('radio', { name: 'Anyone' }));
+    expect(mocked.putPreferences.mock.calls[0]?.[0]).not.toHaveProperty('home_country');
+  });
+  // Regression (brief §2.1): gender was asked only for Women or Men and cleared for Anyone, so a woman who
+  // chose Anyone could never meet someone who chose Women.
+  test('gender is offered to everyone, says why, and is kept with Anyone', async () => {
+    mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+    await show(<RhythmScreen />);
+    expect(await screen.findByText('Your rhythm')).toBeOnTheScreen();
+    expect(screen.getByText('And you?')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Only used so people can choose who they feel comfortable with. Never shown.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('rhythm-next'));
+    expect(screen.getByText('Choose at least one interest.')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Food' }));
+    await fireEvent.press(screen.getByTestId('rhythm-next'));
+    expect(mocked.putPreferences).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: 'Rather not say' })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Rather not say' }));
+    expect(screen.getByRole('radio', { name: 'Rather not say' })).toBeChecked();
+    expect(
+      screen.getByText('People who chose only women or only men won’t be introduced to you.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Woman' }));
+    expect(
+      screen.queryByText('People who chose only women or only men won’t be introduced to you.'),
+    ).toBeNull();
     await fireEvent.press(screen.getByTestId('rhythm-next'));
     await waitFor(() =>
       expect(mocked.putPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ comfortable_with: 'anyone', gender: null }),
+        expect.objectContaining({ comfortable_with: 'anyone', gender: 'woman' }),
+      ),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Men' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Rather not say' }));
+    await fireEvent.press(screen.getByTestId('rhythm-next'));
+    await waitFor(() =>
+      expect(mocked.putPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ comfortable_with: 'men', gender: 'prefer_not' }),
       ),
     );
   });
 
-  test('saved preferences come back, except Campus without a membership', async () => {
-    mocked.onboarding.mockResolvedValue(
-      withTarget({
-        step: 'promise',
-        preferences: {
-          interests: ['books'],
-          modes: ['voice'],
-          formats: ['circle'],
-          usually_free: ['weekends'],
-          comfortable_with: 'anyone',
-          scope: 'campus',
-          timezone: 'Africa/Cairo',
-          frequency: null,
-        },
-      }),
-    );
+  test('a saved gender comes back even with Anyone', async () => {
+    const state = withTarget({ step: 'rhythm' });
+    mocked.onboarding.mockResolvedValue({ ...state, profile: { ...state.profile, gender: 'prefer_not' } });
     await show(<RhythmScreen />);
-    expect(await screen.findByRole('checkbox', { name: 'Books' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'World' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: 'Rather not say' })).toBeChecked();
   });
+
+  test.each(['campus', 'students'] as const)(
+    'saved %s never becomes World during membership loading',
+    async (scope) => {
+      mocked.campus.mockImplementationOnce(() => new Promise(() => {}));
+      mocked.onboarding.mockResolvedValue(
+        withTarget({
+          step: 'promise',
+          preferences: {
+            interests: ['books'],
+            modes: ['voice'],
+            formats: ['circle'],
+            usually_free: ['weekends'],
+            comfortable_with: 'anyone',
+            scope,
+            timezone: 'Africa/Cairo',
+            frequency: null,
+          },
+        }),
+      );
+      await show(<RhythmScreen />);
+      expect(await screen.findByRole('checkbox', { name: 'Books' })).toBeChecked();
+      expect(
+        screen.getByRole('radio', { name: scope === 'campus' ? 'Campus' : 'University students' }),
+      ).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'World' })).not.toBeChecked();
+      expect(screen.getByTestId('rhythm-next')).toBeDisabled();
+      await fireEvent.press(screen.getByTestId('rhythm-next'));
+      expect(mocked.putPreferences).not.toHaveBeenCalled();
+    },
+  );
 });
 
 // --- p. 7 promise --------------------------------------------------------------------------------
 describe('promise (V3 p. 7)', () => {
-  test('entering needs the 18+ confirmation, then activates the account and opens Heloyu', async () => {
+  test('entering records the notice and opens questions without activation', async () => {
     mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
+    mocked.agreeOnboarding.mockResolvedValue(withTarget({ step: 'questions' }));
     await show(<PromiseScreen />);
     expect(await screen.findByText('Invisible until you’re matched')).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByTestId('promise-enter')).toBeEnabled());
+    expect(screen.queryByTestId('promise-adult')).toBeNull();
     await fireEvent.press(screen.getByTestId('promise-enter'));
-    expect(screen.getByText('Heloyu is for adults. Please confirm you’re 18 or older.')).toBeOnTheScreen();
-    expect(mocked.completeOnboarding).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'I’m 18 or older' }));
-    await fireEvent.press(screen.getByTestId('promise-enter'));
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/home'));
-    expect(mocked.completeOnboarding).toHaveBeenCalledWith({
-      adult_attestation: true,
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding/questions'));
+    expect(mocked.agreeOnboarding).toHaveBeenCalledWith({
       community_rules_version: 'draft-2026-12',
-      spark: false,
+      notice_version: 'introductions-3',
     });
-    expect(useSession.getState().account?.status).toBe('active');
+    expect(useSession.getState().account?.status).toBe('onboarding');
   });
 
-  test('Spark is off unless switched on', async () => {
-    mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockResolvedValue(account({ status: 'active' }));
-    await show(<PromiseScreen />);
-    const spark = await screen.findByRole('switch', { name: /Spark in my chats/ });
-    expect(spark).not.toBeChecked();
-    await fireEvent.press(spark);
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'I’m 18 or older' }));
-    await waitFor(() => expect(screen.getByTestId('promise-enter')).toBeEnabled());
-    await fireEvent.press(screen.getByTestId('promise-enter'));
-    await waitFor(() =>
-      expect(mocked.completeOnboarding).toHaveBeenCalledWith(expect.objectContaining({ spark: true })),
-    );
-  });
+  test.each(['en', 'ar'])(
+    'one accessible agreement with processing details and no Spark control in %s',
+    async (locale) => {
+      if (locale === 'ar') await switchToArabic();
+      await show(<PromiseScreen />);
+      expect(await screen.findByTestId('promise-notice')).toHaveTextContent(
+        locale === 'ar'
+          ? 'يستخدم هيلويو ذكاءً اصطناعيًا من OpenAI لقراءة إجاباتك وكتابة أسئلتك وصفحة تعريفك.'
+          : 'Heloyu uses AI from OpenAI to read your answers and write your questions and profile page.',
+      );
+      expect(screen.queryByRole('switch')).toBeNull();
+      expect(screen.queryByTestId('ai-no')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: locale === 'ar' ? 'أوافق وأكمل' : 'Agree and continue' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: locale === 'ar' ? 'التفاصيل' : 'Details' }));
+      for (const id of ['ai-sent', 'ai-never', 'ai-who'])
+        expect(await screen.findByTestId(id)).toBeOnTheScreen();
+      expect(mocked.agreeOnboarding).not.toHaveBeenCalled();
+    },
+  );
 
   test('the rules open in a sheet, and a failure keeps the person here', async () => {
     mocked.onboarding.mockResolvedValue(withTarget({ step: 'promise' }));
-    mocked.completeOnboarding.mockRejectedValue(new ApiError(409, 'legal_version_outdated', 'x'));
+    mocked.agreeOnboarding.mockRejectedValue(new ApiError(409, 'legal_version_outdated', 'x'));
     await show(<PromiseScreen />);
     await fireEvent.press(await screen.findByTestId('promise-rules'));
     expect(await screen.findByText('Two yeses, every time.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'I’m 18 or older' }));
     await fireEvent.press(screen.getByTestId('promise-enter'));
     expect(await screen.findByTestId('onboarding-error')).toHaveTextContent(
       'The terms changed. Please review them again.',
     );
+    expect(screen.queryByTestId('promise-adult')).toBeNull();
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
+});
+
+test.each(['en', 'ar'])('university students requires current membership in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({ membership: null, invite: null });
+  mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+  await show(<RhythmScreen />);
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  expect(await screen.findByTestId('campus-verify')).toBeOnTheScreen();
+  expect(mocked.putPreferences).not.toHaveBeenCalled();
+});
+
+test.each(['en', 'ar'])('current members can select students in %s', async (locale) => {
+  if (locale === 'ar') await switchToArabic();
+  mocked.campus.mockResolvedValue({
+    membership: {
+      university: { id: 'u', name: 'Kestrel University', short_name: 'Kestrel', city: null, country: 'IE' },
+      status: 'active',
+      verified_at: '2026-12-20T10:00:00Z',
+      expires_at: '2027-12-20T10:00:00Z',
+    },
+    invite: null,
+  });
+  mocked.onboarding.mockResolvedValue(withTarget({ step: 'rhythm' }));
+  await show(<RhythmScreen />);
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: locale === 'ar' ? /^طلاب الجامعات/ : /^University students/ }),
+  );
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Food' }));
+  await fireEvent.press(screen.getByRole('radio', { name: locale === 'ar' ? 'امرأة' : 'Woman' }));
+  await fireEvent.press(screen.getByTestId('rhythm-next'));
+  await waitFor(() =>
+    expect(mocked.putPreferences).toHaveBeenCalledWith(expect.objectContaining({ scope: 'students' })),
+  );
 });

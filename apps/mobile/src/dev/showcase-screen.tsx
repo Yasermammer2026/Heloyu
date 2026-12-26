@@ -28,6 +28,14 @@ import { setLanguage } from '@/providers/i18n';
 import {
   Avatar,
   BidiText,
+  ChoicePair,
+  CircleSeats,
+  FloatingNavBar,
+  HelloBubble,
+  PairHero,
+  PersonBubble,
+  WaitingRings,
+  type NavPlace,
   BubbleOption,
   Button,
   Card,
@@ -78,6 +86,7 @@ export default function ShowcaseScreen() {
 
   const [interests, setInterests] = useState<string[]>(['food', 'family', 'philosophy', 'books']);
   const [modes, setModes] = useState<string[]>(['text', 'voice', 'partner', 'circle']);
+  const [place, setPlace] = useState<NavPlace>('people');
   const [comfort, setComfort] = useState<'anyone' | 'women' | 'men'>('anyone');
   const [scope, setScope] = useState<'campus' | 'country' | 'world' | null>('campus');
   const [spark, setSpark] = useState(false);
@@ -313,6 +322,38 @@ export default function ShowcaseScreen() {
           <Avatar name="Mei Lin" ringTone="ai" />
           <Avatar name="Aoife" ringTone="sky" away />
         </View>
+        <View style={styles.wrap}>
+          <PersonBubble name={s('people.lina')} tone="you" />
+          <PersonBubble name={s('people.omar')} tone="partner" tail="bottomStart" />
+          <PersonBubble name={s('people.sam')} tone="sun" test />
+          <PersonBubble name="Aoife" tone="sky" />
+          <PersonBubble name="Mei Lin" tone="peach" />
+        </View>
+      </Section>
+
+      <Section title={s('sections.together')}>
+        <PairHero me={{ name: s('people.lina') }} them={{ name: s('people.omar') }} size={104} />
+        <HelloBubble text={s('helloSample')} tone="partner" author={s('people.omar')} />
+        <ChoicePair
+          quiet={{ label: s('notNow'), onPress: () => undefined, testID: 'showcase-not-now' }}
+          main={{ label: s('sayHello'), onPress: () => undefined, testID: 'showcase-say-hello' }}
+        />
+        <WaitingRings size={200}>
+          <PersonBubble name={s('people.lina')} tone="you" size={72} decorative />
+        </WaitingRings>
+        <CircleSeats
+          seats={[
+            { name: s('people.lina'), tone: 'you' },
+            { name: s('people.omar') },
+            { name: s('people.sam') },
+          ]}
+          accessibilityLabel={s('seatsSample')}
+          size={220}
+          testID="showcase-seats"
+        />
+        <View style={styles.navPreview}>
+          <FloatingNavBar current={place} onNavigate={setPlace} talkBadge={2} testID="showcase-nav" />
+        </View>
       </Section>
 
       <Section title={s('sections.chat')}>
@@ -463,6 +504,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: space.md, paddingTop: space.lg },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
+  // The bar floats at the bottom of whatever holds it; here, a short preview strip.
+  navPreview: { height: 160, marginHorizontal: -space.lg },
   modes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   swatch: { width: 100, gap: space.xxs },

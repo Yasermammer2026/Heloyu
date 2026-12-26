@@ -25,6 +25,10 @@ x-backend: &backend
     S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set in .env}
     S3_SECRET_KEY: ${S3_SECRET_KEY:?set in .env}
     S3_BUCKET: ${S3_BUCKET:-heloyu-local}
+    # Optional AI profile help: the fake stand-in unless set to openai with a key (server-only, never in an app).
+    AI_PROFILE_PROVIDER: ${AI_PROFILE_PROVIDER:-fake}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_PROFILE_MODEL: ${OPENAI_PROFILE_MODEL:-gpt-6-luna}
   volumes:
     - ./services/api/src:/app/src:ro
     - ./services/api/migrations:/app/migrations:ro

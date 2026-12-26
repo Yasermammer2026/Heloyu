@@ -1,0 +1,78 @@
+appId: com.heloyu.app
+name: Stop, erase answers and agree again (en)
+tags: [profile]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      QUESTIONS: none
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 30000
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: ai-choice
+    timeout: 20000
+- assertVisible: 'Agree and continue'
+- assertNotVisible:
+    id: ai-no
+- takeScreenshot: ai-restart-en
+- tapOn:
+    id: ai-back
+- extendedWaitUntil:
+    visible:
+      id: home-hero-notReady
+    timeout: 20000
+- tapOn:
+    id: home-hero-action
+- tapOn:
+    id: ai-yes
+- extendedWaitUntil:
+    visible: 'Listener|مستمع'
+    timeout: 20000
+- tapOn: 'Listener|مستمع'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible:
+      id: why-words
+    timeout: 20000
+- assertNotVisible:
+    id: question-not-sure
+- takeScreenshot: why-en
+- tapOn:
+    id: why-words
+- inputText: Songs
+- hideKeyboard
+- tapOn: 'Travel|السفر'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible:
+      id: question-swap
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: question-example
+    direction: DOWN
+- takeScreenshot: smart-questions-en
+- scrollUntilVisible:
+    element:
+      id: question-swap
+    direction: UP
+- tapOn:
+    id: question-swap
+- extendedWaitUntil:
+    visible: 'How do you start a conversation about everyday life\?'
+    timeout: 15000

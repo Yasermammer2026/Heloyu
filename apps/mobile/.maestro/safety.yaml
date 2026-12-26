@@ -6,24 +6,27 @@ appId: com.heloyu.app
 name: Safety, consents, export and deletion (English)
 tags: [safety]
 ---
+# Sign-up and onboarding screens are covered by auth-email, auth-arabic and onboarding: this flow starts from a
+# ready account made through the same API calls (scripts/ready-account.js), then signs in on the real screen.
 - runFlow: subflows/open-app.yaml
-- runScript: scripts/new-email.js
-- runFlow:
-    file: subflows/sign-up-email.yaml
-    env:
-      EMAIL: ${output.email}
-      TITLE: 'Check your email'
-- runFlow:
-    file: subflows/enter-code.yaml
-    env:
-      EMAIL: ${output.email}
-- runFlow:
-    file: subflows/onboard-minimal.yaml
+- runScript:
+    file: scripts/ready-account.js
     env:
       TARGET: ar
       NAME: Lina
-      HOME: 'Introductions open soon'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible: 'Your hello'
+    timeout: 30000
 # Fictional people, then the p. 19 sheet: Report Maya (and block her too).
+- scrollUntilVisible:
+    element:
+      id: open-safety-demo
+    timeout: 20000
 - tapOn:
     id: open-safety-demo
 - tapOn:
@@ -149,7 +152,7 @@ tags: [safety]
     file: subflows/sign-in.yaml
     env:
       EMAIL: ${output.email}
-      PASSWORD: correct horse battery
+      PASSWORD: ${output.password}
 - extendedWaitUntil:
     visible:
       id: deletion-date
@@ -159,5 +162,5 @@ tags: [safety]
 - tapOn:
     id: deletion-cancel
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'Your hello'
     timeout: 30000

@@ -43,8 +43,18 @@ export function Dialog({
           <Text variant="headline">{title}</Text>
           {message ? <Text>{message}</Text> : null}
           <View style={styles.actions}>
-            <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
-            <Button label={confirmLabel} variant={destructive ? 'danger' : 'primary'} onPress={onConfirm} />
+            <Button
+              label={cancelLabel}
+              variant="secondary"
+              onPress={onCancel}
+              testID={testID ? `${testID}-cancel` : undefined}
+            />
+            <Button
+              label={confirmLabel}
+              variant={destructive ? 'danger' : 'primary'}
+              onPress={onConfirm}
+              testID={testID ? `${testID}-confirm` : undefined}
+            />
           </View>
         </View>
       </View>

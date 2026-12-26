@@ -8,12 +8,12 @@ the signed-in owner can read or change any of it.
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from heloyu.modules.accounts.models import ConsentRecord
@@ -22,7 +22,7 @@ from tests.support.accounts import bearer, new_email, register_and_verify
 from tests.support.oauth import browser_sign_in
 from tests.support.onboarding import onboarded
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("profiles", "accounts", "audit")]
 
 
 def lines(body: dict[str, Any]) -> dict[str, tuple[str | None, str]]:
@@ -31,7 +31,7 @@ def lines(body: dict[str, Any]) -> dict[str, tuple[str | None, str]]:
 
 # --- profile and visibility -----------------------------------------------------------------------
 async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClient) -> None:
-    session = await onboarded(api, date_of_birth="1997-03-05")
+    session = await onboarded(api, retain_answers=True, date_of_birth="1997-03-05")
     response = await api.get("/v1/me/profile", headers=bearer(session))
     assert response.status_code == 200, response.text
     body = response.json()
@@ -40,6 +40,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
     today = date.today()
     age = today.year - 1997 - ((today.month, today.day) < (3, 5))
     assert lines(body) == {
+        "home_country": ("IE", "hidden"),
         "home_region": ("Galway, Ireland", "matches"),
         "days": ("Nurse, night shifts", "close"),
         "reason": ("My grandmother's songs", "matches"),
@@ -48,6 +49,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
         "university": (None, "matches"),
     }
     assert [line["field"] for line in body["lines"]] == [
+        "home_country",
         "home_region",
         "days",
         "reason",
@@ -59,7 +61,7 @@ async def test_the_owner_sees_every_line_with_default_visibility(api: AsyncClien
 
 
 async def test_previews_show_exactly_what_each_relationship_may_read(api: AsyncClient) -> None:
-    session = await onboarded(api)
+    session = await onboarded(api, retain_answers=True)
     as_match = (
         await api.get("/v1/me/profile/preview", params={"as": "match"}, headers=bearer(session))
     ).json()
@@ -95,7 +97,9 @@ async def test_previews_show_exactly_what_each_relationship_may_read(api: AsyncC
 
 async def test_empty_lines_never_appear_in_previews(api: AsyncClient) -> None:
     session = await onboarded(api)
-    await api.put("/v1/me/profile", json={"display_name": "Lina"}, headers=bearer(session))  # clears the rest
+    await api.put(
+        "/v1/me/profile", json={"display_name": "Lina", "home_country": "IE"}, headers=bearer(session)
+    )  # clears the rest
     preview = (
         await api.get("/v1/me/profile/preview", params={"as": "close"}, headers=bearer(session))
     ).json()
@@ -136,6 +140,7 @@ async def test_settings_start_from_v3_defaults_and_save_partially(api: AsyncClie
         "spark": False,
         "quiet_hours": {"enabled": True, "start": "22:00", "end": "08:00"},
         "larger_text": False,
+        "share_local_time": False,
         "notifications": {
             "partner_messages": True,
             "circle_replies": True,
@@ -145,7 +150,7 @@ async def test_settings_start_from_v3_defaults_and_save_partially(api: AsyncClie
         },
         "frequency": None,
         "scope": "world",
-        "home_country": None,
+        "home_country": "IE",
     }
     changed = await api.patch(
         "/v1/me/settings",
@@ -200,12 +205,48 @@ async def test_spark_is_a_revocable_consent(api: AsyncClient, engine: AsyncEngin
     assert {"consent.ai_assist_granted", "consent.ai_assist_revoked"} <= set(actions)
 
 
+async def test_spark_turns_on_again_after_the_clock_stepped_back(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Regression: a new consent stamped a moment "before" the withdrawn one (WSL2 steps the clock back)
+    still counts, and withdrawing it never fails on the order of the clock readings."""
+    session = await onboarded(api)
+    user_id = uuid.UUID(session["account"]["id"])
+    assert (
+        await api.patch("/v1/me/settings", json={"spark": True}, headers=bearer(session))
+    ).status_code == 200
+    assert (
+        await api.patch("/v1/me/settings", json={"spark": False}, headers=bearer(session))
+    ).status_code == 200
+    async with AsyncSession(engine) as db:  # as if both were stamped while the clock read 5 s later
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == "ai_assist")
+            .values(
+                granted_at=func.now() + timedelta(seconds=5), revoked_at=func.now() + timedelta(seconds=6)
+            )
+        )
+        await db.commit()
+    on = await api.patch("/v1/me/settings", json={"spark": True}, headers=bearer(session))
+    assert on.json()["spark"] is True
+    async with AsyncSession(engine) as db:  # the new one is stamped "before" the old: withdraw must not fail
+        await db.execute(
+            update(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.revoked_at.is_(None))
+            .values(granted_at=func.now() + timedelta(seconds=5))
+        )
+        await db.commit()
+    off = await api.patch("/v1/me/settings", json={"spark": False}, headers=bearer(session))
+    assert off.status_code == 200, off.text
+    assert off.json()["spark"] is False
+
+
 async def test_scope_frequency_and_home_country_follow_the_rules(api: AsyncClient) -> None:
     session = await onboarded(api)
     campus = await api.patch("/v1/me/settings", json={"scope": "campus"}, headers=bearer(session))
     assert (campus.status_code, campus.json()["error"]["code"]) == (409, "campus_needs_membership")
     country = await api.patch("/v1/me/settings", json={"scope": "country"}, headers=bearer(session))
-    assert country.json()["error"]["fields"] == {"home_country": ["required_for_country_scope"]}
+    assert country.json()["home_country"] == "IE"
     both = await api.patch(
         "/v1/me/settings",
         json={"scope": "country", "home_country": "ie", "frequency": "weekly"},

@@ -5,21 +5,51 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { changedFiles, main, planFor } from './affected.mts';
+import {
+  changedFiles,
+  type Context,
+  FEATURE_FLOWS,
+  integrationTestsFor,
+  loadContext,
+  main,
+  planFor,
+} from './affected.mts';
 
 const all = () => true;
-const commands = (files: string[], exists = all) => planFor(files, exists).steps.map((step) => step.command);
+/** A small, fixed repository picture, so these tests don't change when flows or modules are added. */
+const context: Context = {
+  flows: ['auth-email', 'design-system', 'foundation', 'journey', 'language-switch', 'profile', 'safety'],
+  flowUses: {
+    'auth-email': ['scripts/mailpit-code.js', 'subflows/enter-code.yaml', 'subflows/sign-in.yaml'],
+    'design-system': ['subflows/settle.yaml'],
+    foundation: [],
+    journey: ['subflows/enter-code.yaml', 'subflows/settle.yaml'],
+    'language-switch': ['subflows/settle.yaml'],
+    profile: ['scripts/ready-account.js', 'subflows/sign-in.yaml'],
+    safety: ['scripts/ready-account.js', 'subflows/sign-in.yaml'],
+  },
+  features: ['auth', 'home', 'profile', 'safety'],
+  covers: {
+    'tests/integration/test_auth_flows.py': ['auth', 'accounts'],
+    'tests/integration/test_privacy.py': ['privacy'],
+    'tests/integration/test_safety.py': ['safety', 'accounts'],
+    'tests/integration/test_worker.py': ['health'],
+  },
+  imports: { accounts: ['audit'], auth: ['accounts'], privacy: ['safety', 'accounts'], safety: ['accounts'] },
+};
+const plan = (files: string[], exists = all) => planFor(files, exists, context);
+const commands = (files: string[], exists = all) => plan(files, exists).steps.map((step) => step.command);
 const has = (list: string[], fragment: string) => list.some((command) => command.includes(fragment));
 
 test('no changes: nothing to run', () => {
-  const plan = planFor([]);
+  const plan = planFor([], all, context);
   assert.equal(plan.full, false);
   assert.deepEqual(plan.steps, []);
   assert.match(plan.notes.join(), /nothing to run/);
 });
 
 test('blank lines and duplicates are ignored', () => {
-  assert.deepEqual(planFor(['', '  ']).steps, []);
+  assert.deepEqual(plan(['', '  ']).steps, []);
   const once = commands(['docs/testing.md', 'docs/testing.md']);
   assert.equal(once.length, 1);
 });
@@ -31,20 +61,60 @@ test('documentation only: formatting check, no tests', () => {
 });
 
 test('one mobile source file: related Jest tests, lint of that file, types, design-system flow suggested', () => {
-  const plan = planFor(['apps/mobile/src/ui/toggle.tsx'], all);
-  const list = plan.steps.map((step) => step.command);
-  assert.equal(plan.full, false);
+  const result = plan(['apps/mobile/src/ui/toggle.tsx']);
+  const list = result.steps.map((step) => step.command);
+  assert.equal(result.full, false);
   assert.ok(has(list, "jest --findRelatedTests 'src/ui/toggle.tsx' --passWithNoTests"));
   assert.ok(has(list, "eslint 'src/ui/toggle.tsx'"));
   assert.ok(has(list, '@heloyu/mobile typecheck'));
   assert.ok(!has(list, 'make check'));
   assert.ok(!has(list, 'pytest') && !has(list, 'api-test'));
-  assert.match(plan.notes.join(), /FLOWS="design-system"/);
+  assert.match(result.notes.join(), /FLOWS="design-system"/);
 });
 
-test('mobile screen or lib changes suggest every Maestro flow', () => {
-  const plan = planFor(['apps/mobile/src/app/index.tsx'], all);
-  assert.match(plan.notes.join(), /FLOWS="foundation language-switch design-system"/);
+test('shared mobile code and unlisted routes suggest every Maestro flow', () => {
+  const every = /FLOWS="auth-email design-system foundation journey language-switch profile safety"/;
+  for (const file of [
+    'src/app/index.tsx',
+    'src/app/(app)/_layout.tsx',
+    'src/lib/api.ts',
+    'src/providers/i18n.ts',
+  ])
+    assert.match(plan([`apps/mobile/${file}`]).notes.join(), every, file);
+});
+
+test('a feature folder suggests only the flows that use it', () => {
+  assert.match(
+    plan(['apps/mobile/src/features/safety/x.tsx']).notes.join(),
+    /FLOWS="journey profile safety"/,
+  );
+  assert.match(
+    plan(['apps/mobile/src/features/home/hub.tsx']).notes.join(),
+    /FLOWS="auth-email journey profile safety"/,
+  );
+});
+
+test('an unmapped feature folder suggests every flow (and the mapping test below asks for an entry)', () => {
+  assert.match(
+    plan(['apps/mobile/src/features/brand-new/x.tsx']).notes.join(),
+    /FLOWS="auth-email design-system/,
+  );
+});
+
+test('routes map to their feature flows; dev routes to the showcase flows', () => {
+  assert.match(
+    plan(['apps/mobile/src/app/(app)/profile.tsx']).notes.join(),
+    /FLOWS="auth-email journey profile safety"/,
+  );
+  assert.match(
+    plan(['apps/mobile/src/app/(auth)/sign-in.tsx']).notes.join(),
+    /FLOWS="auth-email journey profile safety"/,
+  );
+  assert.match(
+    plan(['apps/mobile/src/app/(dev)/showcase.tsx']).notes.join(),
+    /FLOWS="design-system foundation"/,
+  );
+  assert.match(plan(['apps/mobile/src/app/(dev)/safety-demo.tsx']).notes.join(), /FLOWS="safety"/);
 });
 
 test('a deleted mobile file runs the whole mobile suite (related tests cannot be found for it)', () => {
@@ -74,10 +144,74 @@ test('backend unit test only: backend lint, types and unit tests, no test stack'
   assert.ok(!has(list, 'test-integration'));
 });
 
-test('backend module: unit + integration + live contract on the test stack', () => {
+test('backend module: unit tests plus only the integration files that cover it or an importer', () => {
   const list = commands(['services/api/src/heloyu/modules/health/router.py']);
-  assert.ok(has(list, 'api-test test-integration'));
+  assert.ok(has(list, 'api-test test-integration-only TESTS="tests/integration/test_worker.py"'));
   assert.ok(!has(list, 'mobile'));
+  // safety is imported by privacy, so its change also runs the privacy tests; auth is untouched.
+  const safety = commands(['services/api/src/heloyu/modules/safety/service.py']);
+  assert.ok(has(safety, 'TESTS="tests/integration/test_privacy.py tests/integration/test_safety.py"'));
+  // audit is imported (through accounts) by everything here.
+  const audit = commands(['services/api/src/heloyu/modules/audit/service.py']);
+  assert.ok(has(audit, 'test-integration-only'));
+  assert.ok(
+    !has(audit, 'api-test test-integration '),
+    'every file covering an importer, not the whole target',
+  );
+});
+
+test('a changed integration test file runs just that file', () => {
+  const list = commands(['services/api/tests/integration/test_worker.py']);
+  assert.ok(has(list, 'TESTS="tests/integration/test_worker.py"'));
+});
+
+test('shared backend code runs every integration test', () => {
+  for (const file of [
+    'services/api/src/heloyu/core/auth.py',
+    'services/api/src/heloyu/infrastructure/db.py',
+    'services/api/src/heloyu/models.py',
+    'services/api/migrations/versions/0009_x.py',
+    'services/api/tests/conftest.py',
+    'services/api/tests/integration/conftest.py',
+    'services/api/tests/support/accounts.py',
+  ])
+    assert.ok(has(commands([file]), 'api-test test-integration'), file);
+});
+
+test('a module no integration test covers runs them all', () => {
+  assert.equal(integrationTestsFor(new Set(['matching']), new Set(), context), undefined);
+});
+
+test('the repository: every flow and feature folder is mapped, every integration file declares known modules', () => {
+  const repo = loadContext();
+  assert.ok(repo.flows.length >= 10, 'flows are read from apps/mobile/.maestro');
+  assert.ok(!repo.flows.some((flow) => flow.startsWith('screenshots-') || flow === 'config'));
+  for (const feature of repo.features)
+    assert.ok(FEATURE_FLOWS[feature], `map features/${feature} in FEATURE_FLOWS`);
+  const mapped = new Set([
+    ...Object.values(FEATURE_FLOWS).flat(),
+    'foundation',
+    'design-system',
+    'language-switch',
+  ]);
+  for (const flow of repo.flows)
+    assert.ok(mapped.has(flow), `flow ${flow} is selected by no feature or route`);
+  for (const flows of Object.values(FEATURE_FLOWS))
+    for (const flow of flows)
+      assert.ok(repo.flows.includes(flow), `FEATURE_FLOWS names a missing flow: ${flow}`);
+  const known = new Set([...Object.keys(repo.imports), 'infrastructure']);
+  for (const [file, modules] of Object.entries(repo.covers)) {
+    assert.ok(modules.length > 0, `${file} needs pytest.mark.covers(...)`);
+    for (const module of modules) assert.ok(known.has(module), `${file} covers unknown module ${module}`);
+  }
+  for (const module of Object.keys(repo.imports))
+    assert.ok(
+      Object.values(repo.covers).some((covered) => covered.includes(module)) ||
+        Object.entries(repo.imports).some(
+          ([other, imported]) => imported.includes(module) && other !== module,
+        ),
+      `module ${module} is covered by no integration test file`,
+    );
 });
 
 test('a shared package runs its own checks plus mobile and admin, which import it', () => {
@@ -102,12 +236,18 @@ test('admin changes: admin lint and types, Playwright suggested', () => {
   assert.match(plan.notes.join(), /make test-admin/);
 });
 
-test('a top-level Maestro flow suggests only that flow; a subflow suggests every flow', () => {
-  assert.match(planFor(['apps/mobile/.maestro/foundation.yaml']).notes.join(), /FLOWS="foundation"/);
+test('a flow suggests itself; a subflow or script, only the flows that use it; config, every flow', () => {
+  assert.match(plan(['apps/mobile/.maestro/foundation.yaml']).notes.join(), /FLOWS="foundation"/);
   assert.match(
-    planFor(['apps/mobile/.maestro/subflows/settle.yaml']).notes.join(),
-    /FLOWS="foundation language-switch design-system"/,
+    plan(['apps/mobile/.maestro/subflows/settle.yaml']).notes.join(),
+    /FLOWS="design-system journey language-switch"/,
   );
+  assert.match(
+    plan(['apps/mobile/.maestro/scripts/ready-account.js']).notes.join(),
+    /FLOWS="profile safety"/,
+  );
+  assert.match(plan(['apps/mobile/.maestro/config.yaml']).notes.join(), /FLOWS="auth-email design-system/);
+  assert.equal(plan(['apps/mobile/.maestro/screenshots-auth.yaml']).notes.length, 0);
 });
 
 test('script changes run the script tests', () => {

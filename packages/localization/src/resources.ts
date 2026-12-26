@@ -4,6 +4,9 @@ import { homeAr, homeEn } from './home.ts';
 import { profileAr, profileEn } from './profile.ts';
 import { safetyAr, safetyEn } from './safety.ts';
 import { onboardingAr, onboardingEn } from './onboarding.ts';
+import { aiProfileAr, aiProfileEn } from './ai-profile.ts';
+import { questionsAr, questionsEn } from './questions.ts';
+import { peopleAr, peopleEn } from './people.ts';
 import type { Shape } from './shape.ts';
 
 /** Foundation and design-system strings, plus product copy per feature (auth.ts, …). */
@@ -20,6 +23,9 @@ export const en = {
     switchLanguage: 'عربي',
     auth: authEn,
     onboarding: onboardingEn,
+    questions: questionsEn,
+    people: peopleEn,
+    aiProfile: aiProfileEn,
     campus: campusEn,
     home: homeEn,
     profile: profileEn,
@@ -32,6 +38,15 @@ export const en = {
       stepOf: 'Step {{current}} of {{total}}',
       characterCount: '{{count}} of {{max}} characters',
       avatarAway: '{{name}}, away',
+      testPerson: 'Test',
+      testPersonLabel: '{{name}}, a test person',
+      nav: {
+        label: 'Main',
+        people: 'People',
+        talk: 'Talk',
+        explore: 'Explore',
+        talkBadge: '{{count}} new',
+      },
       offlineBanner: 'Offline · messages wait',
       state: {
         loadingTitle: 'Gathering your people…',
@@ -63,6 +78,7 @@ export const en = {
         inputs: 'Inputs',
         cards: 'Cards and lists',
         people: 'People are bubbles',
+        together: 'Introductions and circles',
         chat: 'Chat prompts',
         visibility: 'Visibility',
         progress: 'Progress',
@@ -83,7 +99,7 @@ export const en = {
       interests: { food: 'Food', family: 'Family', philosophy: 'Philosophy', books: 'Books', music: 'Music' },
       modes: { text: 'Text', voice: 'Voice', video: 'Video', partner: 'Partner', circle: 'Circle' },
       comfort: { anyone: 'Anyone', women: 'Women', men: 'Men' },
-      scope: { campus: 'Campus', country: 'Country', world: 'World' },
+      scope: { campus: 'Campus', students: 'University students', country: 'Country', world: 'World' },
       loveTalking: 'Love talking about',
       comfortable: 'Comfortable with',
       lookFirst: 'Look first',
@@ -102,6 +118,10 @@ export const en = {
       appLanguage: 'App language',
       appLanguageValue: 'English · عربي',
       people: { lina: 'Lina', omar: 'Omar', sam: 'Sam' },
+      helloSample: 'I love questions that have no answer',
+      notNow: 'Not now',
+      sayHello: 'Say hello',
+      seatsSample: '3 of 5 seats taken',
       questionHome: 'Where’s home?',
       answerHome: 'Dublin',
       questionWhy: 'Why Arabic?',
@@ -154,6 +174,9 @@ export const ar: Shape<typeof en> = {
     layoutDirection: 'الاتجاه: {{direction}}',
     auth: authAr,
     onboarding: onboardingAr,
+    questions: questionsAr,
+    people: peopleAr,
+    aiProfile: aiProfileAr,
     campus: campusAr,
     home: homeAr,
     profile: profileAr,
@@ -167,6 +190,15 @@ export const ar: Shape<typeof en> = {
       stepOf: 'الخطوة {{current}} من {{total}}',
       characterCount: '{{count}} من {{max}} حرفاً',
       avatarAway: '{{name}}، غير متواجد',
+      testPerson: 'تجريبي',
+      testPersonLabel: '{{name}}، شخص تجريبي',
+      nav: {
+        label: 'التنقّل الرئيسي',
+        people: 'الناس',
+        talk: 'تحدّث',
+        explore: 'اكتشف',
+        talkBadge: 'جديد: {{count}}',
+      },
       offlineBanner: 'غير متصل · الرسائل تنتظر',
       state: {
         loadingTitle: 'نجمع ناسك…',
@@ -198,6 +230,7 @@ export const ar: Shape<typeof en> = {
         inputs: 'الحقول',
         cards: 'البطاقات والقوائم',
         people: 'الناس فقاعات',
+        together: 'التعارف والحلقات',
         chat: 'أسئلة المحادثة',
         visibility: 'الظهور',
         progress: 'التقدّم',
@@ -218,7 +251,7 @@ export const ar: Shape<typeof en> = {
       interests: { food: 'طعام', family: 'عائلة', philosophy: 'فلسفة', books: 'كتب', music: 'موسيقى' },
       modes: { text: 'نص', voice: 'صوت', video: 'فيديو', partner: 'شريك', circle: 'حلقة' },
       comfort: { anyone: 'أي شخص', women: 'نساء', men: 'رجال' },
-      scope: { campus: 'الجامعة', country: 'البلد', world: 'العالم' },
+      scope: { campus: 'الجامعة', students: 'طلاب الجامعات', country: 'البلد', world: 'العالم' },
       loveTalking: 'أحب الحديث عن',
       comfortable: 'أرتاح مع',
       lookFirst: 'ابحث أولاً في',
@@ -237,6 +270,10 @@ export const ar: Shape<typeof en> = {
       appLanguage: 'لغة التطبيق',
       appLanguageValue: 'English · عربي',
       people: { lina: 'لينا', omar: 'عمر', sam: 'سام' },
+      helloSample: 'أحب الأسئلة التي لا جواب لها',
+      notNow: 'ليس الآن',
+      sayHello: 'قل مرحباً',
+      seatsSample: 'ثلاثة من خمسة مقاعد مشغولة',
       questionHome: 'أين موطنك؟',
       answerHome: 'دبلن',
       questionWhy: 'لماذا العربية؟',

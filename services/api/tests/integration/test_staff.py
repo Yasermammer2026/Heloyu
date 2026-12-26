@@ -26,7 +26,7 @@ from tests.support.staff import (
     verify,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("staff", "accounts", "audit")]
 
 
 def auth(token: str) -> dict[str, str]:

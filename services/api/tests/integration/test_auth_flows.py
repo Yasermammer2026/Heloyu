@@ -31,10 +31,10 @@ from tests.support.accounts import (
     registration,
     sign_in,
 )
-from tests.support.mailpit import messages_to, wait_for_mail
+from tests.support.mailpit import CODE, messages_to, wait_for_mail
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("auth", "accounts", "audit")]
 
 
 # --- registration ---------------------------------------------------------------------------------
@@ -74,7 +74,8 @@ async def test_adult_registers_verifies_and_gets_an_onboarding_session(
     )
     # Hashes that are not passwords: legal text digests, pseudonymous IPs, keyed university-address hashes,
     # and the SHA-256 of one-time export download links.
-    allowed = {"content_hash", "ip_hash", "email_hash", "link_hash"}
+    # input_hash: SHA-256 of the answers sent for optional AI help, so stale results are recognised (4.2).
+    allowed = {"content_hash", "ip_hash", "email_hash", "link_hash", "input_hash"}
     assert not [c for c in columns if "password" in c or ("hash" in c and c not in allowed)]
 
 
@@ -163,9 +164,13 @@ async def test_registering_a_confirmed_email_looks_identical_and_warns_the_owner
     fresh = await api.post("/v1/auth/register", json=registration(new_email(), binding()))
     assert again.status_code == fresh.status_code == 202
     assert again.json() == fresh.json()
+    # The code and the warning arrive within moments: Mailpit's order between them is not guaranteed.
     mails = await wait_for_mail(email, count=2)
-    assert mails[0].subject == "You already have a Heloyu account"
-    assert not any(ch.isdigit() for ch in mails[0].text.split("account")[0][-10:])
+    subjects = sorted(mail.subject for mail in mails)
+    assert subjects[0] == "You already have a Heloyu account"
+    assert subjects[1].startswith("Your Heloyu code: ")
+    warning = next(mail for mail in mails if mail.subject == "You already have a Heloyu account")
+    assert CODE.search(warning.text) is None  # the warning never carries a usable code
     # The original password still works; the attempt changed nothing.
     await sign_in(api, email)
 
@@ -203,11 +208,19 @@ async def test_a_squatted_unconfirmed_email_is_taken_over_by_the_inbox_owner(api
     await api.post("/v1/auth/register", json=registration(email, binding(), password="squatter password 1"))
     owner_device = binding()
     await api.post("/v1/auth/register", json=registration(email, owner_device))
-    code = (await wait_for_mail(email, count=2))[0].code
-    verified = await api.post(
-        "/v1/auth/verify", json={"email": email, "code": code, "device_binding": owner_device}
-    )
-    assert verified.status_code == 200
+    # Two codes, sent moments apart over SMTP, may arrive in either order: only the owner's latest one
+    # verifies, and the squatter's is refused as an invalid code (never accepted for the owner's device).
+    outcomes = []
+    for mail in await wait_for_mail(email, count=2):
+        verified = await api.post(
+            "/v1/auth/verify", json={"email": email, "code": mail.code, "device_binding": owner_device}
+        )
+        outcomes.append(
+            verified.status_code if verified.status_code == 200 else verified.json()["error"]["code"]
+        )
+        if verified.status_code == 200:
+            break
+    assert outcomes in ([200], ["invalid_code", 200])
     squatter = await api.post("/v1/auth/sign-in", json={"email": email, "password": "squatter password 1"})
     assert squatter.status_code == 401
     await sign_in(api, email)
@@ -251,6 +264,10 @@ async def test_password_guessing_is_throttled(api: AsyncClient) -> None:
 
 
 # --- sessions -------------------------------------------------------------------------------------
+# Serial: under parallel load GoTrue sometimes no longer finds a refresh token two rotations old
+# ("Refresh Token Not Found"): replaying it is refused but cannot end the family (once in five xdist
+# runs, 2026-12-22).
+@pytest.mark.serial
 async def test_refresh_rotates_and_reuse_ends_the_session_family(api: AsyncClient) -> None:
     session = await register_and_verify(api)
     first = await api.post("/v1/auth/refresh", json={"refresh_token": session["refresh_token"]})
@@ -537,3 +554,21 @@ async def test_legal_documents_are_served_as_marked_drafts(api: AsyncClient, kin
 
 async def test_unknown_legal_kind_is_a_validation_error(api: AsyncClient) -> None:
     assert (await api.get("/v1/legal/cookies")).status_code == 422
+
+
+async def test_shared_test_device_can_register_a_full_suite_but_email_is_still_limited(
+    api: AsyncClient,
+) -> None:
+    from heloyu.modules.auth.service import REGISTER_EMAIL, REGISTER_IP
+
+    assert get_settings().environment == "test"
+    assert REGISTER_IP.limit == 20
+    for _ in range(REGISTER_IP.limit + 1):
+        response = await api.post("/v1/auth/register", json=registration(new_email(), binding()))
+        assert response.status_code == 202
+    email = new_email()
+    for _ in range(REGISTER_EMAIL.limit):
+        response = await api.post("/v1/auth/register", json=registration(email, binding()))
+        assert response.status_code == 202
+    refused = await api.post("/v1/auth/register", json=registration(email, binding()))
+    assert refused.status_code == 429

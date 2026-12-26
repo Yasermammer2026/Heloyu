@@ -32,7 +32,7 @@ from tests.support.accounts import bearer, new_email, register_and_verify
 from tests.support.mailpit import wait_for_mail
 from tests.support.oauth import browser_sign_in
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("universities", "accounts", "profiles", "audit")]
 
 
 @dataclass
@@ -84,7 +84,8 @@ async def join(api: AsyncClient, session: dict[str, Any], address: str) -> dict[
 
 def campus_prefs(scope: str = "campus") -> dict[str, Any]:
     return {
-        "interests": [],
+        "interests": ["food"],
+        "gender": "prefer_not",
         "modes": ["text"],
         "formats": ["partner"],
         "usually_free": [],
@@ -250,9 +251,14 @@ async def test_unknown_universities_are_refused_and_nothing_is_sent(api: AsyncCl
 async def test_one_university_address_backs_one_account(api: AsyncClient, uni: Uni) -> None:
     first, second = await register_and_verify(api), await register_and_verify(api)
     address = f"shared{uuid.uuid4().hex[:6]}@{uni.domain}"
-    await join(api, first, address)
+    assert (await send_code(api, first, address)).status_code == 202
+    first_code = (await wait_for_mail(address))[0].code
+    assert (await verify(api, first, first_code)).status_code == 200
     await send_code(api, second, address)
-    code = (await wait_for_mail(address, count=2))[0].code
+    # Both codes go to the same address and can arrive within the same instant, so "newest first" is not a
+    # reliable order: take the code that isn't the first account's.
+    mails = await wait_for_mail(address, count=2)
+    code = next(mail.code for mail in mails if mail.code != first_code)
     taken = await verify(api, second, code)
     assert (taken.status_code, taken.json()["error"]["code"]) == (409, "email_in_use")
     # Once the first account leaves, the address is free again.
@@ -531,3 +537,28 @@ async def test_the_database_keeps_one_active_membership_per_person_and_address(
     with pytest.raises(IntegrityError):
         await db_session.flush()
     await nested.rollback()
+
+
+async def test_students_saved_only_with_current_membership(api: AsyncClient, uni: Uni) -> None:
+    from tests.integration.test_matching import matchable
+
+    account = await matchable(api)
+    headers = bearer(account)
+    for verified in (False, True):
+        if verified:
+            await join(api, account, f"a{uuid.uuid4().hex[:8]}@{uni.domain}")
+        for response in [
+            await api.put("/v1/me/preferences", json=campus_prefs("students"), headers=headers),
+            await api.patch("/v1/me/settings", json={"scope": "students"}, headers=headers),
+            await api.put(
+                "/v1/me/waitlists/es/partner",
+                json={"level": "b1", "scope": "students", "contact_consent": True},
+                headers=headers,
+            ),
+        ]:
+            if verified:
+                assert response.status_code in (200, 201), response.text
+            else:
+                assert response.status_code == 409
+                assert response.json()["error"]["code"] == "campus_needs_membership"
+    assert (await api.get("/v1/me/settings", headers=headers)).json()["scope"] == "students"

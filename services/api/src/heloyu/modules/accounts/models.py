@@ -32,9 +32,9 @@ class ConsentKind(enum.StrEnum):
     TERMS = "terms"
     PRIVACY = "privacy"
     COMMUNITY_RULES = "community_rules"
-    ADULT_ATTESTATION = "adult_attestation"
     WAITLIST_CONTACT = "waitlist_contact"
     AI_ASSIST = "ai_assist"  # optional (Spark); never a condition of using Heloyu
+    AI_PROFILE = "ai_profile"  # versioned introduction notice, independent of Spark
 
 
 class LegalKind(enum.StrEnum):
@@ -65,7 +65,6 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(32), default=AccountStatus.ONBOARDING)
     date_of_birth: Mapped[date | None] = mapped_column(Date)
     language: Mapped[str] = mapped_column(String(8), default="en")
-    adult_attested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Development/test-only fictional people (safety demo); never matched, never able to sign in.
     is_fictional: Mapped[bool] = mapped_column(default=False, server_default=false())

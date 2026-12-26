@@ -23,6 +23,7 @@ class WaitlistFormat(enum.StrEnum):
 
 class Scope(enum.StrEnum):
     CAMPUS = "campus"
+    STUDENTS = "students"
     COUNTRY = "country"
     WORLD = "world"
 

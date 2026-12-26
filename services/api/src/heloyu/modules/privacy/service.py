@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from redis.asyncio import Redis
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from heloyu.core.auth import revoke_all_sessions
@@ -31,6 +31,7 @@ from heloyu.integrations.auth_provider import (
 from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRecord, User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.audit.service import record
+from heloyu.modules.introductions import service as introductions
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy.inventory import ABOUT_THEM, OWNED
 from heloyu.modules.privacy.models import AccountDeletion, DataExport, DeletionStatus, ExportStatus
@@ -40,7 +41,7 @@ from heloyu.modules.safety.models import CaseStatus, ModerationCase, Report, Res
 
 logger = logging.getLogger("heloyu.privacy")
 
-OPTIONAL_CONSENTS = frozenset({ConsentKind.AI_ASSIST, ConsentKind.WAITLIST_CONTACT})
+OPTIONAL_CONSENTS = frozenset({ConsentKind.AI_ASSIST, ConsentKind.AI_PROFILE, ConsentKind.WAITLIST_CONTACT})
 EXPORTS = Limit("data_export", 3, 24 * 3600)
 EXPORT_CONTENT_TYPE = "application/zip"
 DELETABLE = frozenset({AccountStatus.ONBOARDING, AccountStatus.ACTIVE, AccountStatus.PENDING_ELIGIBILITY})
@@ -64,7 +65,7 @@ async def consents(session: AsyncSession, user: User) -> list[ConsentOut]:
             source=row.source,
             granted_at=row.granted_at,
             revoked_at=row.revoked_at,
-            optional=ConsentKind(row.kind) in OPTIONAL_CONSENTS,
+            optional=ConsentKind(row.kind) in OPTIONAL_CONSENTS and row.kind != ConsentKind.AI_PROFILE,
         )
         for row in rows
     ]
@@ -81,8 +82,15 @@ async def revoke_consent(session: AsyncSession, user: User, kind: ConsentKind) -
         .where(
             ConsentRecord.user_id == user.id, ConsentRecord.kind == kind, ConsentRecord.revoked_at.is_(None)
         )
-        .values(revoked_at=now)
+        # Never before the grant, even if the clock stepped back (seen on WSL2 hosts).
+        .values(revoked_at=func.greatest(now, ConsentRecord.granted_at))
     )
+    if kind == ConsentKind.AI_PROFILE:  # withdrawing deletes what was derived, at once
+        from heloyu.modules.enrichment.service import forget
+        from heloyu.modules.introductions.service import withdraw
+
+        await withdraw(session, None, user.id)
+        await forget(session, user.id)
     if result.rowcount:  # type: ignore[attr-defined]
         record(
             session,
@@ -117,7 +125,6 @@ async def collect(session: AsyncSession, user: User, email: str | None) -> dict[
             "status": user.status,
             "language": user.language,
             "date_of_birth": _plain(user.date_of_birth),
-            "adult_attested_at": _plain(user.adult_attested_at),
             "onboarded_at": _plain(user.onboarded_at),
             "created_at": _plain(user.created_at),
         },
@@ -126,7 +133,17 @@ async def collect(session: AsyncSession, user: User, email: str | None) -> dict[
         if not owned.export:
             continue
         table = owned.table
-        rows = (await session.execute(select(table).where(owned.column == user.id))).mappings().all()
+        query = select(table).where(owned.column == user.id)
+        if table.name in ("room_members", "introduction_participants"):
+            from heloyu.modules.introductions.models import Introduction
+            from heloyu.modules.rooms.models import Room
+
+            parent = Room if table.name == "room_members" else Introduction
+            key = table.c.room_id if parent is Room else table.c.introduction_id
+            query = query.join(parent, parent.id == key).add_columns(
+                parent.circle_kind, parent.language_id, parent.second_language_id
+            )
+        rows = (await session.execute(query)).mappings().all()
         data[table.name] = [
             {
                 key: _plain(value)
@@ -313,6 +330,7 @@ async def request_deletion(
     )
     session.add(deletion)
     user.status = AccountStatus.DELETION_PENDING
+    await introductions.withdraw(session, redis, user.id, now)  # open offers end; the others keep their place
     record(
         session,
         "privacy.deletion_requested",
@@ -374,6 +392,7 @@ async def complete_deletion(
         )
         if key
     ]
+    await introductions.on_deletion(session, user.id)
     for owned in (*OWNED, *ABOUT_THEM):
         if owned.on_delete == "delete":
             await session.execute(delete(owned.model).where(owned.column == user.id))
@@ -382,7 +401,6 @@ async def complete_deletion(
     await session.execute(update(Restriction).where(Restriction.user_id == user.id).values(message=None))
     user.status = AccountStatus.DELETED
     user.date_of_birth = None
-    user.adult_attested_at = None
     deletion.status = DeletionStatus.COMPLETED
     deletion.completed_at = utcnow()
     record(

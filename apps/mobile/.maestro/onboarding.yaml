@@ -33,6 +33,13 @@ tags: [onboarding, smoke]
     id: level-unknown
 - scrollUntilVisible:
     element:
+      id: spoken-level-.*-native
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: spoken-level-.*-native
+- scrollUntilVisible:
+    element:
       id: languages-next
     direction: DOWN
     timeout: 20000
@@ -54,6 +61,13 @@ tags: [onboarding, smoke]
 - tapOn:
     id: you-send
 - tapOn:
+    id: you-country
+- tapOn:
+    id: country-search
+- inputText: Irel
+- tapOn:
+    id: country-IE
+- tapOn:
     id: you-input
 - inputText: Dublin
 - tapOn:
@@ -67,7 +81,7 @@ tags: [onboarding, smoke]
 - tapOn:
     id: you-send
 - repeat:
-    times: 3
+    times: 2
     commands:
       - tapOn:
           id: you-skip
@@ -75,7 +89,7 @@ tags: [onboarding, smoke]
 - assertVisible: '.*Dublin.*'
 - tapOn:
     id: you-done
-# p. 6: topics, then Country, which asks where home is.
+# p. 6: topics, then Country using the saved home.
 - extendedWaitUntil:
     visible: 'Your rhythm'
     timeout: 20000
@@ -83,22 +97,29 @@ tags: [onboarding, smoke]
 - tapOn: 'Books'
 - scrollUntilVisible:
     element:
+      text: 'Rather not say|أفضّل ألا أقول'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Rather not say|أفضّل ألا أقول'
+- scrollUntilVisible:
+    element:
+      id: rhythm-gender-none
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
       id: rhythm-scope
     direction: DOWN
     timeout: 20000
-- tapOn: 'Country'
-- extendedWaitUntil:
-    visible:
-      id: country-sheet
+- scrollUntilVisible:
+    element:
+      text: 'Country'
+    direction: DOWN
     timeout: 20000
-- tapOn:
-    id: country-search
-- inputText: Irel
-- tapOn:
-    id: country-IE
-- extendedWaitUntil:
-    visible: '.*Ireland.*'
-    timeout: 10000
+- assertVisible: 'University students'
+- tapOn: 'Country'
+- assertNotVisible:
+    id: country-sheet
 - scrollUntilVisible:
     element:
       id: rhythm-next
@@ -106,32 +127,49 @@ tags: [onboarding, smoke]
     timeout: 20000
 - tapOn:
     id: rhythm-next
-# p. 7: the promise; Spark is a choice; the 18+ confirmation is required.
 - extendedWaitUntil:
     visible: 'Invisible until you’re matched'
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: promise-enter
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: promise-enter
-- assertVisible: 'Heloyu is for adults.*'
-- tapOn:
+- assertVisible: 'Agree and continue'
+- assertVisible:
+    id: promise-notice
+- assertNotVisible:
     id: promise-spark
 - tapOn:
+    id: promise-details
+- extendedWaitUntil:
+    visible: 'How AI helps with introductions'
+    timeout: 20000
+- assertVisible: 'What is sent'
+- scrollUntilVisible:
+    element:
+      text: 'What is never sent'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: 'Who reads it'
+    direction: DOWN
+- tapOn:
+    id: promise-details-sheet-close
+- assertNotVisible:
     id: promise-adult
 - tapOn:
     id: promise-enter
+# Phase 4.1: the questions about you, explained first (only you see them; Spark stays separate).
 - extendedWaitUntil:
-    visible: 'Introductions open soon'
+    visible: 'A few questions about you'
+    timeout: 20000
+- assertVisible: '.*Only you see them.*'
+- assertVisible: '.*AI reading is required for new introductions.*'
+- runFlow: subflows/questions-not-sure.yaml
+- extendedWaitUntil:
+    visible: 'Your hello'
     timeout: 30000
 # Onboarded accounts open on home afterwards, never back in onboarding.
 - runFlow:
     file: subflows/reopen-app.yaml
     env:
-      STATUS: 'Introductions open soon'
+      STATUS: 'Your hello'
 - runFlow:
     file: subflows/sign-out.yaml
     env:

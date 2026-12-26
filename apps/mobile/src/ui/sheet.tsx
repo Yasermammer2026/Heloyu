@@ -78,7 +78,12 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             <Text variant="headline" style={styles.title}>
               {title}
             </Text>
-            <IconButton icon={X} accessibilityLabel={t('ui.close')} onPress={onClose} />
+            <IconButton
+              icon={X}
+              accessibilityLabel={t('ui.close')}
+              onPress={onClose}
+              testID={testID ? `${testID}-close` : undefined}
+            />
           </View>
           <ScrollView
             style={styles.body}

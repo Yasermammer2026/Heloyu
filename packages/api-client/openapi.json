@@ -2261,22 +2261,91 @@
         }
       }
     },
-    "/v1/me/onboarding/complete": {
+    "/v1/me/onboarding/agree": {
       "post": {
         "tags": ["profile"],
-        "summary": "Complete Onboarding",
-        "description": "The promise (V3 p. 7): 18+ attestation and community rules; Spark stays optional.",
-        "operationId": "complete_onboarding_v1_me_onboarding_complete_post",
+        "summary": "Agree Onboarding",
+        "operationId": "agree_onboarding_v1_me_onboarding_agree_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompleteIn"
+                "$ref": "#/components/schemas/AgreementIn"
               }
             }
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/onboarding/complete": {
+      "post": {
+        "tags": ["profile"],
+        "summary": "Complete Onboarding",
+        "description": "Activate after agreement and all questions.",
+        "operationId": "complete_onboarding_v1_me_onboarding_complete_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2851,6 +2920,792 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/page": {
+      "post": {
+        "tags": ["profile"],
+        "summary": "Owner Page",
+        "operationId": "owner_page_v1_me_profile_page_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/questions": {
+      "get": {
+        "tags": ["questions"],
+        "summary": "Read Questions",
+        "description": "The questions about you, your answers and whether you are ready for matching. Only you see them.",
+        "operationId": "read_questions_v1_me_questions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/questions/{code}": {
+      "put": {
+        "tags": ["questions"],
+        "summary": "Put Answer",
+        "description": "Save one answer, \"Not sure yet\" or a draft. 409 `answer_changed` if `revision` is out of date.",
+        "operationId": "put_answer_v1_me_questions__code__put",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["questions"],
+        "summary": "Delete Answer",
+        "description": "Remove one answer. You are then not ready for matching until you answer it again.",
+        "operationId": "delete_answer_v1_me_questions__code__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The revision you last read.",
+              "title": "Revision"
+            },
+            "description": "The revision you last read."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/me/questions/{code}/prepare": {
+      "post": {
+        "tags": ["questions"],
+        "summary": "Prepare Question",
+        "operationId": "prepare_question_v1_me_questions__code__prepare_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["show", "swap", "easy"],
+              "type": "string",
+              "default": "show",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/me/ai-profile": {
+      "get": {
+        "tags": ["ai profile"],
+        "summary": "Read Ai Profile",
+        "description": "Whether AI help is on, how it's going, and its suggestions. Only the owner sees them.",
+        "operationId": "read_ai_profile_v1_me_ai_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-profile/notice": {
+      "put": {
+        "tags": ["ai profile"],
+        "summary": "Set Ai Profile Consent",
+        "description": "Acknowledge this version, or stop new introductions and erase derived data.",
+        "operationId": "set_ai_profile_consent_v1_me_ai_profile_notice_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-profile/suggestions/{category}/{value}": {
+      "delete": {
+        "tags": ["ai profile"],
+        "summary": "Remove Suggestion",
+        "description": "Remove one suggestion. It stays removed, even after later suggestions.",
+        "operationId": "remove_suggestion_v1_me_ai_profile_suggestions__category___value__delete",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["topics", "communication", "motivations", "partner_preferences"],
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "value",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Value"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      },
+      "put": {
+        "tags": ["ai profile"],
+        "summary": "Restore Suggestion",
+        "description": "Undo a removal.",
+        "operationId": "restore_suggestion_v1_me_ai_profile_suggestions__category___value__put",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["topics", "communication", "motivations", "partner_preferences"],
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "value",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z_]{1,31}$",
+              "title": "Value"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         }
       }
@@ -5341,6 +6196,1747 @@
         }
       }
     },
+    "/v1/me/matching": {
+      "get": {
+        "tags": ["introductions"],
+        "summary": "Read Matching",
+        "description": "Where you are, per format: idle, waiting, paused or matched; an open introduction; and, only when\nit's true, that nobody fits yet, with choices that could change it.",
+        "operationId": "read_matching_v1_me_matching_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/matching/circle/allow-backup": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Allow Backup",
+        "operationId": "allow_backup_v1_me_matching_circle_allow_backup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/matching/{format}/{action}": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Change Matching",
+        "description": "Ask to be introduced, pause, resume or stop. Doing the same thing twice changes nothing more.",
+        "operationId": "change_matching_v1_me_matching__format___action__post",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["partner", "circle"],
+              "type": "string",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["start", "pause", "resume", "cancel"],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}": {
+      "get": {
+        "tags": ["introductions"],
+        "summary": "Read Introduction",
+        "operationId": "read_introduction_v1_introductions__introduction_id__get",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/keep-waiting": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Keep Waiting",
+        "operationId": "keep_waiting_v1_introductions__introduction_id__keep_waiting_post",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/accept": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Accept Introduction",
+        "description": "Say hello. The room opens only when everyone has said yes; nobody learns who said it first.",
+        "operationId": "accept_introduction_v1_introductions__introduction_id__accept_post",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/decline": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Decline Introduction",
+        "description": "Not now. The other person is told only that this introduction ended, never who or why.",
+        "operationId": "decline_introduction_v1_introductions__introduction_id__decline_post",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/withdraw": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "Withdraw Yes",
+        "description": "Take back your hello while the other person hasn't answered. They never learn either way.",
+        "operationId": "withdraw_yes_v1_introductions__introduction_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroductionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/introductions/{introduction_id}/people/{user_id}/photo": {
+      "get": {
+        "tags": ["introductions"],
+        "summary": "Introduction Photo",
+        "description": "Another participant's photo, only while their photo tier allows it. Never cached anywhere.",
+        "operationId": "introduction_photo_v1_introductions__introduction_id__people__user_id__photo_get",
+        "parameters": [
+          {
+            "name": "introduction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Introduction Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo (WebP).",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/me/partnership/end": {
+      "post": {
+        "tags": ["introductions"],
+        "summary": "End Partnership",
+        "description": "End a partnership. You won't be introduced to each other again; either of you may ask for someone\nnew. Name the room with `room_id`; without it, the only partnership ends, and with several the request\nis refused (409 `several_partnerships`). Ending nothing is not an error.",
+        "operationId": "end_partnership_v1_me_partnership_end_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EndPartnershipIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/hello": {
+      "get": {
+        "tags": ["introductions"],
+        "summary": "Read Hello",
+        "operationId": "read_hello_v1_me_hello_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelloOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["introductions"],
+        "summary": "Save Hello",
+        "description": "Your hello: optional, up to 140 characters, no links or contact details. Only people you're\nintroduced to, or share a room with, see it.",
+        "operationId": "save_hello_v1_me_hello_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelloIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelloOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rooms": {
+      "get": {
+        "tags": ["rooms"],
+        "summary": "List Rooms",
+        "description": "Your current rooms (Talk): your partner first, then your circle.",
+        "operationId": "list_rooms_v1_rooms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoomListItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Rooms V1 Rooms Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}": {
+      "get": {
+        "tags": ["rooms"],
+        "summary": "Read Room",
+        "description": "The room: its people as each allows, their hellos, the opening question, language and levels.",
+        "operationId": "read_room_v1_rooms__room_id__get",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 35,
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+              "default": "en",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/mute": {
+      "put": {
+        "tags": ["rooms"],
+        "summary": "Mute Room",
+        "description": "Mute or unmute. Private: nobody else learns it.",
+        "operationId": "mute_room_v1_rooms__room_id__mute_put",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/break": {
+      "put": {
+        "tags": ["rooms"],
+        "summary": "Set Break",
+        "description": "Start a break, signal readiness or withdraw it from this partnership (CIR-10).\nA circle has no breaks (409 `not_a_partnership`).",
+        "operationId": "set_break_v1_rooms__room_id__break_put",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/leave": {
+      "post": {
+        "tags": ["rooms"],
+        "summary": "Leave Room",
+        "description": "Leave now. Leaving a partner room ends the partnership; a circle carries on without you.",
+        "operationId": "leave_room_v1_rooms__room_id__leave_post",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/people/{user_id}/close": {
+      "put": {
+        "tags": ["rooms"],
+        "summary": "Set Close",
+        "description": "Let this one person see your Close lines, or stop. Takes effect on their next read.",
+        "operationId": "set_close_v1_rooms__room_id__people__user_id__close_put",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/v1/rooms/{room_id}/people/{user_id}/photo": {
+      "get": {
+        "tags": ["rooms"],
+        "summary": "Room Photo",
+        "description": "A member's photo, only while their photo tier allows it. Never cached anywhere.",
+        "operationId": "room_photo_v1_rooms__room_id__people__user_id__photo_get",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo (WebP).",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/admin/v1/auth/sign-in": {
       "post": {
         "tags": ["admin: staff"],
@@ -6695,6 +9291,212 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/admin/v1/matching": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Matching Overview",
+        "description": "How matching is going, in aggregates only: small groups hidden, fictional people left out.",
+        "operationId": "matching_overview_admin_v1_matching_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingOverviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/switches/{name}": {
+      "put": {
+        "tags": ["admin"],
+        "summary": "Set Switch",
+        "description": "Pause or resume matching or AI help for everyone, at once (audited).",
+        "operationId": "set_switch_admin_v1_switches__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["ai_profile", "matching"],
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwitchOut"
+                  },
+                  "title": "Response Set Switch Admin V1 Switches  Name  Put"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -8917,6 +11719,269 @@
         "required": ["id", "reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "AdminRestrictionOut"
       },
+      "AgreementIn": {
+        "properties": {
+          "notice_version": {
+            "type": "string",
+            "const": "introductions-3",
+            "title": "Notice Version"
+          },
+          "community_rules_version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Community Rules Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["notice_version", "community_rules_version"],
+        "title": "AgreementIn"
+      },
+      "AiProfileOut": {
+        "properties": {
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "Whether the current introduction notice was accepted."
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False while the feature is switched off; answers work just as well."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["off", "waiting", "working", "ready", "unavailable"],
+            "title": "State",
+            "description": "off (not chosen), waiting (questions not finished), working, ready, or unavailable."
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/Suggestions"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/Suggestions",
+            "description": "What the person removed; it stays removed."
+          }
+        },
+        "type": "object",
+        "required": ["consent", "available", "state", "suggestions", "removed"],
+        "title": "AiProfileOut"
+      },
+      "AiUsageOut": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["off", "fake", "openai"],
+            "title": "Provider"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "calls_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Today",
+            "description": "Provider calls today (UTC); null if Redis is unavailable."
+          },
+          "daily_cap": {
+            "type": "integer",
+            "title": "Daily Cap"
+          },
+          "questions_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions Today"
+          },
+          "questions_cap": {
+            "type": "integer",
+            "title": "Questions Cap"
+          },
+          "pages_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Today"
+          },
+          "pages_cap": {
+            "type": "integer",
+            "title": "Pages Cap"
+          },
+          "errors_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors Today",
+            "description": "Failed attempts today (UTC); null if Redis is unavailable."
+          },
+          "tokens_in_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens In Today"
+          },
+          "tokens_out_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Out Today"
+          },
+          "by_state": {
+            "items": {
+              "$ref": "#/components/schemas/GroupCountOut"
+            },
+            "type": "array",
+            "title": "By State",
+            "description": "AI profile jobs by state."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "paused",
+          "calls_today",
+          "daily_cap",
+          "questions_today",
+          "questions_cap",
+          "pages_today",
+          "pages_cap",
+          "errors_today",
+          "tokens_in_today",
+          "tokens_out_today",
+          "by_state"
+        ],
+        "title": "AiUsageOut"
+      },
+      "AnswerIn": {
+        "properties": {
+          "displayed_prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 140
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayed Prompt"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "answered", "not_sure"],
+            "title": "State"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Choices"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "The revision this write replaces; 0 for a first answer."
+          }
+        },
+        "type": "object",
+        "required": ["state", "revision"],
+        "title": "AnswerIn"
+      },
+      "AnswerOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "enum": [
+              "about_you",
+              "talk_style",
+              "enjoy_talking",
+              "partner_qualities",
+              "motivation",
+              "frequency"
+            ],
+            "title": "Question"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "answered", "not_sure"],
+            "title": "State"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Send it back with the next write of this answer."
+          }
+        },
+        "type": "object",
+        "required": ["question", "state", "text", "choices", "revision"],
+        "title": "AnswerOut"
+      },
       "AppealAdminOut": {
         "properties": {
           "id": {
@@ -9216,6 +12281,23 @@
         "required": ["photo"],
         "title": "Body_put_photo_v1_me_photo_put"
       },
+      "BreakIn": {
+        "properties": {
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break"
+          },
+          "withdraw": {
+            "type": "boolean",
+            "title": "Withdraw",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["on_break"],
+        "title": "BreakIn"
+      },
       "CampusCodeIn": {
         "properties": {
           "email": {
@@ -9484,6 +12566,32 @@
             ],
             "title": "Details"
           },
+          "page": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "hello": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hello",
+            "description": "Evidence: their hello as it read when reported, if attached."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -9491,7 +12599,7 @@
           }
         },
         "type": "object",
-        "required": ["category", "context", "details", "created_at"],
+        "required": ["category", "context", "details", "page", "hello", "created_at"],
         "title": "CaseReportOut"
       },
       "CaseStatus": {
@@ -9544,33 +12652,95 @@
         "required": ["id", "subject_id", "status", "severity", "reports", "opened_at", "updated_at"],
         "title": "CaseSummaryOut"
       },
-      "CompleteIn": {
+      "CirclesOut": {
         "properties": {
-          "adult_attestation": {
-            "type": "boolean",
-            "const": true,
-            "title": "Adult Attestation"
+          "open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
           },
-          "community_rules_version": {
-            "type": "string",
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Community Rules Version"
+          "full": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full"
           },
-          "spark": {
-            "type": "boolean",
-            "title": "Spark",
-            "description": "Optional AI help in chats. Never a condition of joining.",
-            "default": false
+          "seats_filled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Filled"
+          },
+          "seats_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Total",
+            "description": "Shown only when the seats filled are shown."
           }
         },
         "type": "object",
-        "required": ["adult_attestation", "community_rules_version"],
-        "title": "CompleteIn"
+        "required": ["open", "full", "seats_filled", "seats_total"],
+        "title": "CirclesOut"
+      },
+      "CloseIn": {
+        "properties": {
+          "close": {
+            "type": "boolean",
+            "title": "Close"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["close"],
+        "title": "CloseIn"
+      },
+      "ConsentIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "version": {
+            "type": "string",
+            "const": "introductions-3",
+            "title": "Version"
+          },
+          "delete_answers": {
+            "type": "boolean",
+            "title": "Delete Answers",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["enabled", "version"],
+        "title": "ConsentIn"
       },
       "ConsentKind": {
         "type": "string",
-        "enum": ["terms", "privacy", "community_rules", "adult_attestation", "waitlist_contact", "ai_assist"],
+        "enum": ["terms", "privacy", "community_rules", "waitlist_contact", "ai_assist", "ai_profile"],
         "title": "ConsentKind"
       },
       "ConsentOut": {
@@ -9618,6 +12788,30 @@
         "type": "object",
         "required": ["kind", "version", "source", "granted_at", "revoked_at", "optional"],
         "title": "ConsentOut"
+      },
+      "ContextMemberOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "learning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearningOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their target language and level."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["user_id", "learning"],
+        "title": "ContextMemberOut"
       },
       "CountOut": {
         "properties": {
@@ -9716,6 +12910,26 @@
         "type": "object",
         "required": ["date_of_birth", "terms_version", "privacy_version"],
         "title": "EligibilityIn"
+      },
+      "EndPartnershipIn": {
+        "properties": {
+          "room_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Id",
+            "description": "The partnership to end. Needed when you have more than one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EndPartnershipIn"
       },
       "ErrorBody": {
         "properties": {
@@ -9840,6 +13054,29 @@
         "enum": ["pending", "ready", "failed", "expired"],
         "title": "ExportStatus"
       },
+      "FactOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": ["kind", "value"],
+        "title": "FactOut",
+        "description": "Why you were introduced, in facts both of you may see. Never a score or a private answer."
+      },
       "FictionalPersonOut": {
         "properties": {
           "user_id": {
@@ -9882,6 +13119,210 @@
         "required": ["email", "device_binding"],
         "title": "ForgotPasswordIn"
       },
+      "FormatQueueOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Format"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting",
+            "description": "People waiting; null when 1 to 4."
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused",
+            "description": "People who paused (or were paused after two expiries); null when 1 to 4."
+          },
+          "median_wait_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Wait Hours",
+            "description": "Only with at least five people waiting."
+          },
+          "p90_wait_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Wait Hours",
+            "description": "Only with at least five people waiting."
+          }
+        },
+        "type": "object",
+        "required": ["format", "waiting", "paused", "median_wait_hours", "p90_wait_hours"],
+        "title": "FormatQueueOut"
+      },
+      "FormatStateOut": {
+        "properties": {
+          "exchange_only": {
+            "type": "boolean",
+            "title": "Exchange Only"
+          },
+          "backup_available": {
+            "type": "boolean",
+            "title": "Backup Available"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Format"
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen",
+            "description": "Whether this format is in the person's preferences."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["idle", "waiting", "paused", "matched"],
+            "title": "State"
+          },
+          "paused_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["self", "expired_twice"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Reason"
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "nobody_fits": {
+            "type": "boolean",
+            "title": "Nobody Fits",
+            "description": "Waiting, and nobody fits right now. True only when it is true; never a count."
+          },
+          "suggestions": {
+            "items": {
+              "type": "string",
+              "enum": ["widen_scope", "other_format", "language_waitlist"]
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "introduction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntroductionSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your first room in this format (a partner: the first one not on a break), for apps that show one; `rooms` has all of them."
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomSummaryOut"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "description": "Every current room in this format: partners not on a break first, then the ones on a break, each oldest first."
+          },
+          "room_for_another": {
+            "type": "boolean",
+            "title": "Room For Another",
+            "description": "You may ask to meet someone new in this format now. A partner: an active place is available."
+          },
+          "at_cap": {
+            "type": "boolean",
+            "title": "At Cap",
+            "description": "True only for a full circle allocation."
+          }
+        },
+        "type": "object",
+        "required": [
+          "exchange_only",
+          "backup_available",
+          "format",
+          "chosen",
+          "state",
+          "paused_reason",
+          "waiting_since",
+          "nobody_fits",
+          "suggestions",
+          "introduction",
+          "room",
+          "rooms",
+          "room_for_another",
+          "at_cap"
+        ],
+        "title": "FormatStateOut"
+      },
+      "GroupCountOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "Null when 1 to 4 people: small groups are hidden."
+          }
+        },
+        "type": "object",
+        "required": ["key", "count"],
+        "title": "GroupCountOut"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -9904,6 +13345,44 @@
         "type": "object",
         "title": "Health"
       },
+      "HelloIn": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Up to 140 characters once tidied; empty removes it."
+          }
+        },
+        "type": "object",
+        "required": ["text"],
+        "title": "HelloIn"
+      },
+      "HelloOut": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": ["text"],
+        "title": "HelloOut"
+      },
       "InterestOut": {
         "properties": {
           "code": {
@@ -9918,6 +13397,170 @@
         "type": "object",
         "required": ["code", "name"],
         "title": "InterestOut"
+      },
+      "IntroductionOut": {
+        "properties": {
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["exchange", "same_language"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "circle_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Circle Languages"
+          },
+          "immediate_backup": {
+            "type": "boolean",
+            "title": "Immediate Backup"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Format"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["offered", "accepted", "declined", "expired", "cancelled"],
+            "title": "State"
+          },
+          "my_response": {
+            "type": "string",
+            "enum": ["pending", "accepted", "declined"],
+            "title": "My Response"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "room_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Id"
+          },
+          "said_yes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said Yes",
+            "description": "A forming circle only: how many said yes so far (never who). Null for partners."
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "How many people this introduction is for."
+          },
+          "seat": {
+            "type": "boolean",
+            "title": "Seat",
+            "description": "An invitation to a free seat in a circle that is already open."
+          },
+          "circle_members": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Members",
+            "description": "A seat only: how many are in the circle now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "circle_kind",
+          "circle_languages",
+          "immediate_backup",
+          "id",
+          "format",
+          "state",
+          "my_response",
+          "created_at",
+          "expires_at",
+          "facts",
+          "people",
+          "room_id",
+          "said_yes",
+          "size",
+          "seat",
+          "circle_members"
+        ],
+        "title": "IntroductionOut"
+      },
+      "IntroductionSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Format"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "my_response": {
+            "type": "string",
+            "enum": ["pending", "accepted", "declined"],
+            "title": "My Response"
+          }
+        },
+        "type": "object",
+        "required": ["id", "format", "expires_at", "my_response"],
+        "title": "IntroductionSummaryOut"
       },
       "InviteAdminOut": {
         "properties": {
@@ -10201,6 +13844,23 @@
       },
       "LanguagesIn": {
         "properties": {
+          "spoken_levels": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["unknown", "beginner", "a1", "a2", "b1", "b2", "c1", "c2"]
+                },
+                {
+                  "type": "string",
+                  "enum": ["native", "not_advanced"]
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Spoken Levels"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/TargetIn"
@@ -10231,6 +13891,28 @@
         "type": "object",
         "required": ["targets", "active", "spoken"],
         "title": "LanguagesIn"
+      },
+      "LearningOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": ["code", "level"],
+        "title": "LearningOut"
       },
       "LegalDocumentOut": {
         "properties": {
@@ -10270,6 +13952,116 @@
         "enum": ["terms", "privacy", "community_rules"],
         "title": "LegalKind"
       },
+      "MatchingOut": {
+        "properties": {
+          "circle_limit": {
+            "type": "integer",
+            "title": "Circle Limit"
+          },
+          "partner_limit": {
+            "type": "integer",
+            "title": "Partner Limit"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Matching is switched on for this server and not paused by staff."
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready",
+            "description": "Every question about you is answered (or 'Not sure yet')."
+          },
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/FormatStateOut"
+            },
+            "type": "array",
+            "title": "Formats"
+          }
+        },
+        "type": "object",
+        "required": ["circle_limit", "partner_limit", "available", "ready", "formats"],
+        "title": "MatchingOut"
+      },
+      "MatchingOverviewOut": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "matching_enabled": {
+            "type": "boolean",
+            "title": "Matching Enabled",
+            "description": "The server setting (on in development and test, off in production)."
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/FormatQueueOut"
+            },
+            "type": "array",
+            "title": "Queue"
+          },
+          "introductions_7d": {
+            "items": {
+              "$ref": "#/components/schemas/GroupCountOut"
+            },
+            "type": "array",
+            "title": "Introductions 7D",
+            "description": "Introductions made in the last 7 days, as 'format.state'."
+          },
+          "partners_open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partners Open"
+          },
+          "partners_on_break": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partners On Break",
+            "description": "Open partner rooms where someone is taking a break (CIR-10)."
+          },
+          "circles": {
+            "$ref": "#/components/schemas/CirclesOut"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AiUsageOut"
+          },
+          "switches": {
+            "items": {
+              "$ref": "#/components/schemas/SwitchOut"
+            },
+            "type": "array",
+            "title": "Switches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "matching_enabled",
+          "queue",
+          "introductions_7d",
+          "partners_open",
+          "partners_on_break",
+          "circles",
+          "ai",
+          "switches"
+        ],
+        "title": "MatchingOverviewOut"
+      },
       "MatchingStatus": {
         "type": "string",
         "enum": ["open", "waitlist", "closed"],
@@ -10299,6 +14091,18 @@
         "type": "object",
         "required": ["university", "status", "verified_at", "expires_at"],
         "title": "MembershipOut"
+      },
+      "MuteIn": {
+        "properties": {
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["muted"],
+        "title": "MuteIn"
       },
       "MyProfileOut": {
         "properties": {
@@ -10333,6 +14137,12 @@
               }
             ]
           },
+          "photo_visibility": {
+            "type": "string",
+            "enum": ["hidden", "matches", "close"],
+            "title": "Photo Visibility",
+            "description": "Who sees the photo; Hidden until the owner chooses."
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/ProfileLineOut"
@@ -10342,7 +14152,7 @@
           }
         },
         "type": "object",
-        "required": ["display_name", "active_language", "photo", "lines"],
+        "required": ["display_name", "active_language", "photo", "photo_visibility", "lines"],
         "title": "MyProfileOut",
         "description": "The owner's own view (V3 p. 27): every line with who sees it."
       },
@@ -10463,9 +14273,9 @@
         "properties": {
           "step": {
             "type": "string",
-            "enum": ["languages", "you", "rhythm", "promise"],
+            "enum": ["languages", "you", "rhythm", "promise", "questions"],
             "title": "Step",
-            "description": "The first step still missing; 'promise' when only the last one is left."
+            "description": "The first unfinished step, including the final questions."
           },
           "languages": {
             "$ref": "#/components/schemas/UserLanguagesOut"
@@ -10492,10 +14302,197 @@
         "required": ["step", "languages", "profile", "preferences", "spark"],
         "title": "OnboardingOut"
       },
+      "OpeningQuestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": ["id", "text"],
+        "title": "OpeningQuestionOut"
+      },
+      "OwnerPage": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["empty", "unavailable", "draft", "approved"],
+            "title": "State"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "draft": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Draft"
+          },
+          "published": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Published"
+          },
+          "tiers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tiers"
+          },
+          "translations": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Translations"
+          }
+        },
+        "type": "object",
+        "required": ["state", "revision", "draft", "published", "tiers", "translations"],
+        "title": "OwnerPage"
+      },
+      "PageChange": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["prepare", "edit", "approve", "visibility", "rewrite", "remove"],
+            "title": "Action"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 800
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["action"],
+        "title": "PageChange"
+      },
       "Permission": {
         "type": "string",
-        "enum": ["overview", "accounts", "support", "safety", "catalogue", "staff", "audit"],
+        "enum": ["overview", "accounts", "support", "safety", "catalogue", "staff", "audit", "switches"],
         "title": "Permission"
+      },
+      "PersonLineOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": ["field", "value"],
+        "title": "PersonLineOut"
+      },
+      "PersonOut": {
+        "properties": {
+          "approved_page": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Approved Page"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "hello": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hello"
+          },
+          "photo_shown": {
+            "type": "boolean",
+            "title": "Photo Shown"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PersonLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "test": {
+            "type": "boolean",
+            "title": "Test",
+            "description": "A local test person (development only): the app labels them \"Test\"."
+          }
+        },
+        "type": "object",
+        "required": ["user_id", "display_name", "hello", "photo_shown", "lines", "test"],
+        "title": "PersonOut"
       },
       "PhotoOut": {
         "properties": {
@@ -10525,7 +14522,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 12,
+            "minItems": 1,
             "title": "Interests"
           },
           "modes": {
@@ -10564,36 +14561,15 @@
             "default": "anyone"
           },
           "gender": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": ["woman", "man", "another"]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gender",
-            "description": "Optional; Hidden by default; only for 'Comfortable with' matching."
+            "type": "string",
+            "enum": ["woman", "man", "prefer_not"],
+            "title": "Gender"
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope",
             "default": "world"
-          },
-          "home_country": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2,
-                "minLength": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Home Country"
           },
           "timezone": {
             "type": "string",
@@ -10616,7 +14592,7 @@
           }
         },
         "type": "object",
-        "required": ["modes", "formats", "timezone"],
+        "required": ["interests", "modes", "formats", "gender", "timezone"],
         "title": "PreferencesIn"
       },
       "PreferencesOut": {
@@ -10659,7 +14635,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope"
           },
           "timezone": {
@@ -10710,6 +14686,11 @@
             ],
             "title": "Display Name"
           },
+          "photo_shown": {
+            "type": "boolean",
+            "title": "Photo Shown",
+            "description": "Whether this viewer would see the photo."
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/ProfileLineOut"
@@ -10719,7 +14700,7 @@
           }
         },
         "type": "object",
-        "required": ["viewer", "display_name", "lines"],
+        "required": ["viewer", "display_name", "photo_shown", "lines"],
         "title": "PreviewOut",
         "description": "What a match, or someone close, would see. Phase 3 has no relationships, so this is a preview."
       },
@@ -10754,17 +14735,11 @@
             ],
             "title": "Days"
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 400
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
+          "home_country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Home Country"
           },
           "three_words": {
             "anyOf": [
@@ -10780,14 +14755,14 @@
           }
         },
         "type": "object",
-        "required": ["display_name"],
+        "required": ["display_name", "home_country"],
         "title": "ProfileIn"
       },
       "ProfileLineOut": {
         "properties": {
           "field": {
             "type": "string",
-            "enum": ["home_region", "days", "reason", "age", "three_words", "university"],
+            "enum": ["home_country", "home_region", "days", "reason", "age", "three_words", "university"],
             "title": "Field"
           },
           "value": {
@@ -10857,17 +14832,6 @@
             ],
             "title": "Days"
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
           "three_words": {
             "anyOf": [
               {
@@ -10883,7 +14847,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["woman", "man", "another"]
+                "enum": ["woman", "man", "prefer_not"]
               },
               {
                 "type": "null"
@@ -10893,16 +14857,120 @@
           }
         },
         "type": "object",
-        "required": [
-          "display_name",
-          "home_region",
-          "home_country",
-          "days",
-          "reason",
-          "three_words",
-          "gender"
-        ],
+        "required": ["display_name", "home_region", "home_country", "days", "three_words", "gender"],
         "title": "ProfileOut"
+      },
+      "QuestionOut": {
+        "properties": {
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "starters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Starters"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "swaps": {
+            "type": "integer",
+            "title": "Swaps",
+            "default": 0
+          },
+          "followup": {
+            "type": "boolean",
+            "title": "Followup",
+            "default": false
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "about_you",
+              "talk_style",
+              "enjoy_talking",
+              "partner_qualities",
+              "motivation",
+              "frequency"
+            ],
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["text", "choice", "multi"],
+            "title": "Kind"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "max_choices": {
+            "type": "integer",
+            "title": "Max Choices"
+          },
+          "max_chars": {
+            "type": "integer",
+            "title": "Max Chars"
+          }
+        },
+        "type": "object",
+        "required": ["code", "kind", "choices", "max_choices", "max_chars"],
+        "title": "QuestionOut"
+      },
+      "QuestionsOut": {
+        "properties": {
+          "notice_accepted": {
+            "type": "boolean",
+            "title": "Notice Accepted"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "ready_for_matching": {
+            "type": "boolean",
+            "title": "Ready For Matching",
+            "description": "Onboarding done and every question answered or 'Not sure yet'. Drafts don't count."
+          }
+        },
+        "type": "object",
+        "required": ["notice_accepted", "version", "questions", "answers", "ready_for_matching"],
+        "title": "QuestionsOut"
       },
       "QuietHours": {
         "properties": {
@@ -11053,12 +15121,43 @@
             "type": "boolean",
             "title": "Also Block",
             "default": false
+          },
+          "context": {
+            "type": "string",
+            "enum": ["profile", "introduction", "room", "hello"],
+            "title": "Context",
+            "default": "profile"
+          },
+          "room_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Id"
+          },
+          "introduction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Introduction Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": ["user_id", "category"],
-        "title": "ReportIn"
+        "title": "ReportIn",
+        "description": "`context` says where the reporter met them. A room or introduction must be one both are (or were)\nin; \"hello\" points at their hello as evidence and needs the room or introduction where it was seen."
       },
       "ResetPasswordIn": {
         "properties": {
@@ -11186,6 +15285,358 @@
         "required": ["reason", "message", "starts_at", "ends_at", "appeal"],
         "title": "RestrictionOut"
       },
+      "RoomContextOut": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Room Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Kind"
+          },
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "second_language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Language Code"
+          },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code",
+            "description": "The room's language (a partner room: one of the two)."
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ContextMemberOut"
+            },
+            "type": "array",
+            "title": "Members",
+            "description": "Current members the viewer may see, viewer included."
+          },
+          "shared_interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Interests",
+            "description": "Interest codes every one of those members chose."
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "type": "array",
+            "title": "Facts",
+            "description": "Safe reasons they share: a partner room as its introduction explains it; a circle only the same language and shared interests."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "room_id",
+          "kind",
+          "circle_kind",
+          "second_language_code",
+          "language_code",
+          "members",
+          "shared_interests",
+          "facts"
+        ],
+        "title": "RoomContextOut",
+        "description": "What a room's members share (CIR-09), for later features to build on (Phase 5 messages, Phase 6\nSpark cards). Computed from current data on every read; never stored. An explicit allowlist: never\nanswers to the questions, \"not sure\" states, AI tags, scores, gender, country, university, time zone\nor a learning goal."
+      },
+      "RoomListItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Kind"
+          },
+          "member_count": {
+            "type": "integer",
+            "title": "Member Count"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "type": "array",
+            "title": "Others"
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: you are taking a break from it."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "A partner room: your partner is on a break."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "context": {
+            "$ref": "#/components/schemas/RoomContextOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "member_count",
+          "others",
+          "muted",
+          "on_break",
+          "partner_on_break",
+          "created_at",
+          "context"
+        ],
+        "title": "RoomListItemOut"
+      },
+      "RoomMemberOut": {
+        "properties": {
+          "me": {
+            "type": "boolean",
+            "title": "Me"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "learning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearningOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this member is learning, and their level."
+          },
+          "close": {
+            "type": "boolean",
+            "title": "Close",
+            "description": "Whether the viewer has granted this member Close."
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone",
+            "description": "Their IANA zone, only when both of them chose to show their local time."
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: this member is taking a break."
+          }
+        },
+        "type": "object",
+        "required": ["me", "person", "learning", "close", "time_zone", "on_break"],
+        "title": "RoomMemberOut",
+        "description": "A member as the viewer may see them. `me` marks the viewer's own entry."
+      },
+      "RoomOut": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "partner_ready": {
+            "type": "boolean",
+            "title": "Partner Ready"
+          },
+          "circle_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Kind"
+          },
+          "second_language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanguageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening_translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Opening Translations"
+          },
+          "missing_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Language"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Kind"
+          },
+          "language": {
+            "$ref": "#/components/schemas/LanguageOut",
+            "description": "The language a circle practises. A partner room is an exchange: one of the two, with each member's own in `learning`."
+          },
+          "member_count": {
+            "type": "integer",
+            "title": "Member Count"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/RoomMemberOut"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "opening_question": {
+            "$ref": "#/components/schemas/OpeningQuestionOut"
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "A partner room: you are taking a break from it."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "A partner room: your partner is on a break."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          },
+          "context": {
+            "$ref": "#/components/schemas/RoomContextOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "partner_ready",
+          "circle_kind",
+          "second_language",
+          "opening_translations",
+          "missing_language",
+          "id",
+          "kind",
+          "language",
+          "member_count",
+          "capacity",
+          "members",
+          "opening_question",
+          "muted",
+          "on_break",
+          "partner_on_break",
+          "created_at",
+          "joined_at",
+          "context"
+        ],
+        "title": "RoomOut"
+      },
+      "RoomSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partner", "circle"],
+            "title": "Kind"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          },
+          "on_break": {
+            "type": "boolean",
+            "title": "On Break",
+            "description": "You are taking a break from this partnership."
+          },
+          "partner_on_break": {
+            "type": "boolean",
+            "title": "Partner On Break",
+            "description": "Your partner is taking a break from it."
+          }
+        },
+        "type": "object",
+        "required": ["id", "kind", "joined_at", "on_break", "partner_on_break"],
+        "title": "RoomSummaryOut"
+      },
       "SessionOut": {
         "properties": {
           "access_token": {
@@ -11259,6 +15710,17 @@
             ],
             "title": "Larger Text"
           },
+          "share_local_time": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Local Time"
+          },
           "notifications": {
             "anyOf": [
               {
@@ -11285,7 +15747,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["campus", "country", "world"]
+                "enum": ["campus", "students", "country", "world"]
               },
               {
                 "type": "null"
@@ -11329,6 +15791,10 @@
             "type": "boolean",
             "title": "Larger Text"
           },
+          "share_local_time": {
+            "type": "boolean",
+            "title": "Share Local Time"
+          },
           "notifications": {
             "$ref": "#/components/schemas/Notifications"
           },
@@ -11348,7 +15814,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["campus", "country", "world"]
+                "enum": ["campus", "students", "country", "world"]
               },
               {
                 "type": "null"
@@ -11374,6 +15840,7 @@
           "spark",
           "quiet_hours",
           "larger_text",
+          "share_local_time",
           "notifications",
           "frequency",
           "scope",
@@ -11725,6 +16192,41 @@
         ],
         "title": "StatsOut"
       },
+      "Suggestions": {
+        "properties": {
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "communication": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Communication"
+          },
+          "motivations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivations"
+          },
+          "partner_preferences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Partner Preferences"
+          }
+        },
+        "type": "object",
+        "required": ["topics", "communication", "motivations", "partner_preferences"],
+        "title": "Suggestions"
+      },
       "SupportAdminOut": {
         "properties": {
           "id": {
@@ -11829,6 +16331,58 @@
         "required": ["status"],
         "title": "SupportUpdateIn"
       },
+      "SwitchIn": {
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Kept in the audit log."
+          }
+        },
+        "type": "object",
+        "required": ["paused"],
+        "title": "SwitchIn"
+      },
+      "SwitchOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["ai_profile", "matching"],
+            "title": "Name"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": ["name", "paused", "updated_at"],
+        "title": "SwitchOut"
+      },
       "TargetIn": {
         "properties": {
           "code": {
@@ -11865,6 +16419,11 @@
         "type": "object",
         "required": ["language", "level", "active"],
         "title": "TargetOut"
+      },
+      "Tier": {
+        "type": "string",
+        "enum": ["hidden", "matches", "close"],
+        "title": "Tier"
       },
       "TotpEnrolmentOut": {
         "properties": {
@@ -12069,6 +16628,22 @@
       },
       "UserLanguagesOut": {
         "properties": {
+          "spoken_levels": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["unknown", "beginner", "a1", "a2", "b1", "b2", "c1", "c2"]
+                },
+                {
+                  "type": "string",
+                  "enum": ["native", "not_advanced"]
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Spoken Levels"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/TargetOut"
@@ -12085,7 +16660,7 @@
           }
         },
         "type": "object",
-        "required": ["targets", "spoken"],
+        "required": ["spoken_levels", "targets", "spoken"],
         "title": "UserLanguagesOut"
       },
       "VerifyIn": {
@@ -12135,7 +16710,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope",
             "default": "world"
           },
@@ -12190,7 +16765,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": ["campus", "country", "world"],
+            "enum": ["campus", "students", "country", "world"],
             "title": "Scope"
           },
           "joined_at": {

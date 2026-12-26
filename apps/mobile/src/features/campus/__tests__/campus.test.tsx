@@ -239,7 +239,7 @@ describe('done', () => {
     mocked.campus.mockResolvedValue(MEMBER);
     await show(<CampusDoneScreen />);
     expect(await screen.findByText('Kestrel University')).toBeOnTheScreen();
-    const body = screen.getByText(/It shows where you study, nothing more\./);
+    const body = screen.getByText(/This verifies email access only\./);
     expect(body).toBeOnTheScreen();
     expect(screen.queryByText(/safe|trust|verified identity/i)).toBeNull();
     await fireEvent.press(screen.getByTestId('campus-done'));

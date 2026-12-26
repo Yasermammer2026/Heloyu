@@ -26,10 +26,11 @@ export function LanguageCard({ language, selected, onPress }: LanguageCardProps)
         pressed && styles.pressed,
       ]}
       testID={`language-card-${language.code}`}>
-      <Text variant="headline" color={foreground} numberOfLines={1} adjustsFontSizeToFit>
+      {/* Names wrap onto a second line rather than being cut ("Egyptian Ara…", brief §5.8). */}
+      <Text variant="headline" color={foreground} numberOfLines={2} align="center">
         {language.native_name}
       </Text>
-      <Text variant="note" color={foreground} numberOfLines={1}>
+      <Text variant="note" color={foreground} numberOfLines={2} align="center">
         {language.name}
       </Text>
     </Pressable>

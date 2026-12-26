@@ -27,16 +27,17 @@ export const campusEn = {
     otherEmail: 'Use another email',
   },
   done: {
-    title: 'Campus is open',
-    body: 'People from {{name}} can now meet you first, if you choose Campus. It shows where you study, nothing more.',
+    title: 'University choices are open',
+    body: 'Choose Campus for {{name}} or University students for any university. This verifies email access only.',
     continue: 'Continue',
   },
   member: {
     title: 'Your university',
     status: 'Verified until {{date}}',
-    expired: 'Expired on {{date}}. Verify again to use Campus.',
+    expired: 'Expired on {{date}}. Verify again to use Campus and University students.',
     leave: 'Remove my university',
-    leaveBody: 'Campus stops working until you verify again. Your other choices stay as they are.',
+    leaveBody:
+      'Campus and University students stop working until you verify again. Your other choices stay as they are.',
     renew: 'Verify again',
   },
   errors: {
@@ -74,16 +75,16 @@ export const campusAr: Shape<typeof campusEn> = {
     otherEmail: 'استخدم بريدًا آخر',
   },
   done: {
-    title: 'الحرم الجامعي متاح لك',
-    body: 'يمكن لطلاب {{name}} وموظفيها لقاؤك أولًا إن اخترت الحرم الجامعي. هذا يبيّن مكان دراستك فقط، لا أكثر.',
+    title: 'خيارات الجامعة متاحة لك',
+    body: 'اختر الجامعة للقاء أشخاص من {{name}} أو طلاب الجامعات لأي جامعة. يثبت ذلك الوصول إلى البريد فقط.',
     continue: 'متابعة',
   },
   member: {
     title: 'جامعتك',
     status: 'موثَّق حتى {{date}}',
-    expired: 'انتهى في {{date}}. وثّق مجددًا لاستخدام الحرم الجامعي.',
+    expired: 'انتهى في {{date}}. وثّق مجددًا لاستخدام خياري الجامعة وطلاب الجامعات.',
     leave: 'أزل جامعتي',
-    leaveBody: 'يتوقف الحرم الجامعي حتى توثّق مجددًا، وتبقى اختياراتك الأخرى كما هي.',
+    leaveBody: 'يتوقف خيارا الجامعة وطلاب الجامعات حتى توثّق مجددًا، وتبقى اختياراتك الأخرى كما هي.',
     renew: 'وثّق مجددًا',
   },
   errors: {

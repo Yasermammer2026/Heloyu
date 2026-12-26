@@ -54,7 +54,46 @@ export function StepHeader({ onBack, ...progress }: StepHeaderProps) {
   );
 }
 
+export type ProgressLineProps = {
+  total: number;
+  current: number;
+  /** What is counted, for screen readers, e.g. "Question 2 of 6". */
+  accessibilityLabel: string;
+  onBack?: () => void;
+  testID?: string;
+};
+
+/** A thin line for a longer series (the questions about you): back at the start, then how far along. */
+export function ProgressLine({ total, current, accessibilityLabel, onBack, testID }: ProgressLineProps) {
+  const { t } = useTranslation();
+  const step = Math.min(Math.max(current, 1), total);
+  return (
+    <View style={styles.header}>
+      <View style={styles.side}>
+        {onBack ? (
+          <IconButton icon={ChevronLeft} mirrored accessibilityLabel={t('ui.back')} onPress={onBack} />
+        ) : null}
+      </View>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityValue={{ min: 1, max: total, now: step }}
+        style={styles.track}
+        testID={testID}>
+        <View
+          style={[styles.fill, { width: `${(step / total) * 100}%` }]}
+          testID={testID ? `${testID}-fill` : undefined}
+        />
+      </View>
+      <View style={styles.side} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.border, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: color.text },
   dots: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },
   dot: { width: 8, height: 8, borderRadius: 4 },
   current: { width: 28 },

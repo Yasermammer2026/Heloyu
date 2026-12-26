@@ -30,3 +30,58 @@ Paths: backend `services/api/src/heloyu/` (tests `services/api/tests/`), mobile 
 `packages/api-client/openapi.json` is regenerated with `make openapi`; `packages/api-client/src/contract.test.ts`
 checks every client endpoint (product and admin) against it and that every `/admin/` route has a client method; the
 live contract runs against the test API in `make test-integration`.
+
+## Phase 4
+
+Criteria and evidence per slice: [phase-4-status.md](phase-4-status.md). Device (Maestro) evidence for 4.4–4.6 is
+still to be run; see that file's 4.7 section.
+
+| Req                               | Slice   | Status  | Backend and mobile                                                                         | API                                                                            | Migration | Tests                                                                                                                         |
+| --------------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| ACC-13, ACC-14                    | 4.1     | Partial | `modules/questions`; `features/questions`                                                  | `/v1/me/questions`, `/v1/me/questions/{code}`                                  | 0009      | `integration/test_questions.py`, `questions` RNTL; `questions.yaml`                                                           |
+| MAT-12, MAT-13                    | 4.2     | Partial | `modules/enrichment`, `modules/switches`; `features/ai-profile`                            | `/v1/me/ai-profile*`                                                           | 0010      | `integration/test_ai_profile.py`, `unit/enrichment/*`, `ai-profile.test.tsx`                                                  |
+| MAT-04–06, MAT-14                 | 4.3     | Partial | `modules/matching` (engine, cache, simulator)                                              | — (used by 4.4)                                                                | —         | `unit/matching/*`, `integration/test_matching.py`; [matching-simulation.md](matching-simulation.md)                           |
+| MAT-01, MAT-02, MAT-07–10         | 4.4     | Partial | `modules/introductions`; `features/introductions`, `features/home`                         | `/v1/me/matching`, `/v1/me/matching/{format}/{action}`, `/v1/introductions/*`  | 0011      | `integration/test_introductions.py`, `introduction.test.tsx`, `home.test.tsx`; `people.yaml`, `people-not-now.yaml` (not run) |
+| MAT-03, MAT-15, CIR-02, CIR-04–05 | 4.5     | Partial | `modules/introductions/circles.py`, `engine/circles.py`                                    | as 4.4                                                                         | 0011      | `integration/test_circles.py`, `unit/matching/test_circles.py`; `people-circle.yaml` (not run)                                |
+| CIR-01–05, ACC-10, SAF-02         | 4.6     | Partial | `modules/rooms`, `content/opening-questions.json`; room, Your call, Talk, Explore screens  | `/v1/rooms`, `/v1/rooms/{room_id}*`, `/v1/reports` (room, introduction, hello) | 0012      | `integration/test_rooms.py`, `unit/test_opening_questions.py`, `room.test.tsx`, `safety.test.tsx`                             |
+| CIR-09                            | 4.6     | Partial | `modules/rooms/context.py` (`shared_contexts`), `modules/introductions/service.py` (facts) | `/v1/rooms`, `/v1/rooms/{room_id}` (`context`), `/v1/introductions/{id}`       | 0014      | `integration/test_room_context.py`, `test_introductions.py`, `test_circles.py`, `unit/matching/test_engine.py`                |
+| CIR-10                            | 4.6     | Done    | `modules/rooms/breaks.py`, partner room and Talk                                           | `PUT /v1/rooms/{room_id}/break`                                                | 0015      | `integration/test_partner_break.py`, Maestro `people-break` and `people-break-arabic`                                         |
+| — (local test people)             | 4.8     | Done    | `modules/test_people`, `make test-people`                                                  | —                                                                              | 0013      | `integration/test_test_people.py`                                                                                             |
+| ADM-01–03 (matching, switches)    | 4.7     | Partial | `modules/admin/matching.py`; `apps/admin/src/app/[lang]/(staff)/matching/`                 | `GET /admin/v1/matching`, `PUT /admin/v1/switches/{name}`                      | —         | `integration/test_admin_matching.py`, `test_admin.py`, `unit/staff/test_permissions.py`, `admin.test.ts`, `staff.spec.ts`     |
+| UX-* (navigation, People screens) | 4.4–4.6 | Partial | `src/app/(app)/(places)/`, `ui/` People components, dev gallery `src/dev/people-states*`   | —                                                                              | —         | `places.test.tsx`, `ui/__tests__/people.test.tsx`, `dev/__tests__/people-states.test.tsx`; ADR 0013                           |
+
+## Requirements v1.3
+
+- ACC-03, MAT-02 and MAT-06 map to migration 0016, profile language inputs, matching filters and rules, the language and finding screens, engine tests, final acceptance integration tests and the matching simulation.
+- ACC-13–16, MAT-12–13 and SAF-07 follow [decision 0014](decisions/0014-required-ai-notice.md). Track implementation and evidence separately in [Phase 4 status](phase-4-status.md).
+- CIR-11, MAT-03, MAT-15 and CIR-02 — [ADR 0015](decisions/0015-exchange-circles.md), matching engine and integration test_circles, people-circle and people-circle-backup Maestro flows.
+- ACC-15 uses migration 0017, `modules/questions/smart.py`, the localized question files and the mobile questions screen. See `test_question_order.py` and the questions and ai-notice Maestro flows.
+- ACC-16 uses migration 0018, `modules/profiles/page.py`, owner controls and approved viewer fields. See the page lifecycle cases in `test_ai_profile.py` and profile-page flows. Translation refresh and full content review remain open.
+
+### Agreement and questions, 25 December 2026
+
+ACC-09, ACC-12 and ACC-14 map to decision 0014, the profile agreement and completion routes,
+the onboarding and questions screens, and the independent Spark settings API. See test_onboarding,
+test_profile_settings, the API client contract, mobile route and screen tests and the onboarding,
+questions and bilingual ai-notice restart flows. The approved bank is checked word for word by
+test_smart and against the isolated API in test_questions.
+
+- MAT-10 and CIR-10 — server settings, partner locks, ranking before cutoff, two-pass queue regression, migration 0020, Home, Talk and Finding. See test_partner_places, test_partner_break, test_introductions and people-second-partner.
+
+- Shared emulator registration — test_auth_flows checks the isolated device can exceed twenty distinct registrations while the repeated email limit still returns 429.
+
+## MAT-10 and CIR-11, slice 4.5c
+
+Migration 0021, introductions/circles and matching/engine/circles implement locked capacity and immediate fallback. See test_circles, home.test and the people-circle, people-circle-backup and people-second-circle device flows.
+
+## ACC-06 and MAT-04/09, slice 4.5d
+
+Migration 0022 and matching engine filters enforce University students. See test_campus, test_engine, test_circles, test_introductions, mobile screens and profile tests, plus campus.yaml for the verified choice.
+
+## 4.5e onboarding
+
+ACC-02–05, ACC-09 and ACC-13 use the date of birth eligibility checks, migration 0023, profile and question validation, and the promise screen. Cover missing answers, edits and disclosure in test_onboarding, test_questions, test_profile_settings and test_introductions. Check the mobile onboarding, questions and profile flows in both directions.
+
+ACC-15 and AI-S04 use test_question_order, test_smart, test_context_allowlist, bilingual questions component tests and Maestro questions and ai-notice flows.
+
+CIR-10 uses test_partner_break, test_partner_places, test_test_people and the bilingual people-break flows for joint return, withdrawal and concurrent capacity checks.

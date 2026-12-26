@@ -12,7 +12,7 @@ import heloyu.models  # noqa: F401  (registers every model on Base.metadata)
 from heloyu.infrastructure.db import Base
 from tests.support.reset_db import API_ROOT
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("infrastructure")]
 
 
 async def test_connected_to_isolated_test_database(db_session: AsyncSession) -> None:

@@ -39,6 +39,7 @@ TEST_ENV := ENVIRONMENT=test \
 	AUTH_PUBLIC_URL=http://localhost:$(TEST_AUTH_PORT) \
 	AUTH_JWT_ISSUER=heloyu-auth-test \
 	AUTH_OAUTH_PROVIDERS=keycloak \
+	AI_PROFILE_PROVIDER=fake \
 	SMTP_HOST=127.0.0.1 \
 	SMTP_PORT=$(TEST_SMTP_PORT) \
 	S3_ENDPOINT_URL=http://127.0.0.1:$(TEST_S3_PORT) \
@@ -53,7 +54,7 @@ TEST_API_URL := http://127.0.0.1:$(TEST_API_PORT)
 .PHONY: help setup auth-keys up down restart ps logs migrate api-test api-lint api-typecheck adb-reverse mobile android admin \
 	lint typecheck test check test-env-up test-env-down test-db-reset test-unit test-integration test-mobile \
 	test-mobile-e2e test-admin test-e2e test-contract test-changed test-scripts gate release-gate admin-build \
-	coverage coverage-backend openapi mobile-preflight \
+	coverage coverage-backend openapi mobile-preflight test-people test-people-remove \
 	_integration _contract _coverage-backend _unit _integration-env _coverage-backend-env _coverage-packages \
 	_coverage-mobile _coverage-scripts _coverage-all _check-all _admin-e2e test-e2e-on-stack
 
@@ -85,6 +86,13 @@ logs: ## Follow logs (e.g. make logs s=worker)
 
 migrate: ## Apply database migrations
 	$(COMPOSE) exec api alembic upgrade head
+
+test-people: ## Local dev only: add fictional people who can meet only EMAIL (EMAIL=you@example.com)
+	@test -n "$(EMAIL)" || { echo "Usage: make test-people EMAIL=<your local account>"; exit 2; }
+	$(COMPOSE) exec api python -m heloyu.cli test-people --email "$(EMAIL)"
+
+test-people-remove: ## Local dev only: show, then remove, the test people and what exists only because of them
+	$(COMPOSE) exec api python -m heloyu.cli test-people-remove $(if $(YES),--yes,)
 
 api-test: ## Run backend unit tests (no services needed)
 	cd $(API_DIR) && uv run pytest tests/unit
@@ -132,7 +140,7 @@ test-env-up: ## Start the isolated test stack (test Postgres, Redis, API) and le
 	KEEP_TEST_ENV=1 $(WITH_TEST_ENV) true
 
 test-env-down: ## Stop the isolated test stack and discard its data
-	$(TEST_COMPOSE) down -v --remove-orphans
+	$(TEST_COMPOSE) --profile e2e down -v --remove-orphans
 
 test-db-reset: ## Reset the TEST database and Redis (guarded: refuses any non-test target)
 	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run python -m tests.support.reset_db
@@ -164,8 +172,24 @@ test-integration: ## Backend + database + Redis + worker integration, and live A
 _integration-env:
 	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _integration && $(MAKE) --no-print-directory _contract'
 
+# Integration tests run on PYTEST_WORKERS pytest-xdist workers, each with its own test database and Redis database
+# (tests/support/workers.py); tests marked `serial` (the shared Celery broker) run alone afterwards.
+PYTEST_WORKERS := $(or $(PYTEST_WORKERS),$(shell n=$(JOBS); [ "$$n" -gt 4 ] && n=4; echo $$n))
+XDIST := -n $(PYTEST_WORKERS) -m 'not serial'
+# pytest exits 5 when a selection has no tests (e.g. no serial test among the chosen files).
+NO_TESTS_OK := || [ $$? -eq 5 ]
+
 _integration: test-db-reset
-	cd $(API_DIR) && $(TEST_ENV) uv run pytest tests/integration
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest tests/integration $(XDIST)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest tests/integration -m serial
+
+test-integration-only: ## Chosen integration test files on the test stack, plus the live contract (TESTS="tests/integration/test_x.py …"; used by test-changed)
+	@test -n "$(TESTS)" || { echo 'TESTS="tests/integration/test_….py …" is required' >&2; exit 2; }
+	$(WITH_TEST_ENV) sh -c '$(MAKE) --no-print-directory _integration-only && $(MAKE) --no-print-directory _contract'
+
+_integration-only: test-db-reset
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest $(TESTS) $(XDIST) $(NO_TESTS_OK)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest $(TESTS) -m serial $(NO_TESTS_OK)
 
 test-contract: ## Live connectivity/contract check of the shared API client against the test API
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _contract
@@ -194,10 +218,10 @@ mobile-preflight: ## Check adb, the emulator and the dev build in seconds, befor
 
 # End-to-end suites always run fresh: they are never stamped or reused.
 test-mobile-e2e: mobile-preflight ## Maestro flows on the emulator against the test API (FLOWS="a b", TAGS=, E2E_CLEAN=1)
-	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 scripts/mobile-e2e.sh
+	TEST_E2E=1 $(WITH_TEST_ENV) env PREFLIGHT_DONE=1 scripts/mobile-e2e.sh
 
 test-admin: admin-build ## Admin dashboard end-to-end tests (Playwright) against the test API
-	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
+	TEST_E2E=1 $(WITH_TEST_ENV) $(MAKE) --no-print-directory _admin-e2e
 
 _admin-e2e: test-db-reset
 	@# The test environment lets the staff tests create staff and fictional reports (test stack only, guarded).
@@ -206,7 +230,7 @@ _admin-e2e: test-db-reset
 # One test stack for both suites. They run one after the other (each after a guarded test-db-reset), because
 # future flows change state. Nothing overlaps the Metro bundle or the device run (that starved the emulator).
 test-e2e: mobile-preflight ## All end-to-end tests (admin, then mobile on the emulator), always fresh
-	$(WITH_TEST_ENV) env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" \
+	TEST_E2E=1 $(WITH_TEST_ENV) env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" \
 		scripts/mobile-e2e.sh
 
 test: ## Full regression suite that needs no emulator (unit + integration; reuses a passed check)
@@ -236,7 +260,8 @@ coverage-backend: ## Backend unit + integration tests with the coverage gate onl
 	$(WITH_TEST_ENV) $(MAKE) --no-print-directory _coverage-backend
 
 _coverage-backend: test-db-reset
-	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+	cd $(API_DIR) && $(TEST_ENV) HELOYU_ALLOW_TEST_REDIS_FLUSH=1 uv run pytest --cov --cov-report= --cov-fail-under=0 $(XDIST)
+	cd $(API_DIR) && $(TEST_ENV) uv run pytest --cov --cov-append --cov-report=term-missing --cov-report=xml --cov-report=html -m serial
 	cd $(API_DIR) && uv run python -m tests.support.critical_coverage
 
 check: ## Tier 2: lint, format, types, all tests with coverage gates, admin build (in parallel; reused if passed)
@@ -250,7 +275,9 @@ gate: mobile-preflight ## Tier 3 (milestone): check + every end-to-end suite, on
 release-gate: ## Release: like gate, but every gate runs fresh (no reuse)
 	$(MAKE) --no-print-directory gate RELEASE=1
 
+# The gate's stack ran check without the test worker (integration tests bring their own); end to end needs it.
 test-e2e-on-stack:
+	$(TEST_COMPOSE) --profile e2e up -d --wait --quiet-pull worker-test beat-test
 	env PREFLIGHT_DONE=1 BEFORE_FLOWS="$(MAKE) --no-print-directory admin-build _admin-e2e" scripts/mobile-e2e.sh
 
 openapi: ## Regenerate the API contract snapshot used by packages/api-client

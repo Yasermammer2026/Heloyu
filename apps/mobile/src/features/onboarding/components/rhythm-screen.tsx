@@ -10,10 +10,19 @@ import { errorMessage, useAppLanguage } from '@/features/auth/public';
 import { campusActive, useCampus } from '@/features/campus';
 import { api } from '@/lib/api';
 import { BubbleOption, Button, ChipGroup, Segmented, Sheet, Text } from '@/ui';
-import { AlignLeft, CircleGroup, Flag, Globe, GraduationCap, Mic, PartnerRings, Video } from '@/ui/icons';
+import {
+  AlignLeft,
+  CircleGroup,
+  Flag,
+  Globe,
+  GraduationCap,
+  UsersRound,
+  Mic,
+  PartnerRings,
+  Video,
+} from '@/ui/icons';
 
-import { deviceTimeZone, stepHref, useOnboarding, useSaveStep } from '../data';
-import { CountrySheet, useCountries } from './country-sheet';
+import { deviceTimeZone, useOnboarding, useSaveStep } from '../data';
 import { OnboardingFrame, StepLoader } from './onboarding-frame';
 
 const INTEREST_TONES: readonly ToneName[] = ['you', 'sun', 'ai', 'sky'];
@@ -49,36 +58,24 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
     queryFn: () => api.interests(language),
     staleTime: 60 * 60_000,
   });
-  const countries = useCountries(language);
 
   const [chosen, setChosen] = useState<string[]>(prefs?.interests ?? []);
   const [ways, setWays] = useState<Way[]>(prefs ? [...prefs.modes, ...prefs.formats] : ['text', 'partner']);
   const [comfort, setComfort] = useState<Comfort>(prefs?.comfortable_with ?? 'anyone');
-  const [gender, setGender] = useState<Gender | 'none'>(state.profile.gender ?? 'none');
+  const [gender, setGender] = useState<Gender | null>(state.profile.gender);
   const [free, setFree] = useState<FreeTime[]>(prefs?.usually_free ?? []);
   const campus = useCampus();
   const member = campusActive(campus.data);
   // Campus is kept only with a current university membership; otherwise the person chooses again.
-  const [scope, setScope] = useState<Scope>(
-    prefs && (prefs.scope !== 'campus' || member) ? prefs.scope : 'world',
-  );
-  const [country, setCountry] = useState<string | null>(state.profile.home_country);
+  const [scope, setScope] = useState<Scope>(prefs?.scope ?? 'world');
   const [showAll, setShowAll] = useState(false);
-  const [explainCampus, setExplainCampus] = useState(false);
-  const [pickCountry, setPickCountry] = useState(false);
+  const [explainCampus, setExplainCampus] = useState<'students' | 'campus' | null>(null);
+  const blocked =
+    (scope === 'campus' || scope === 'students') && (!member || campus.isFetching || campus.isError);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
-  const scopeY = useRef(0);
 
-  // Android can scroll the step back to the top when a sheet with the keyboard closes: bring the chosen
-  // country back into view once the sheet has gone.
-  function revealScope() {
-    setTimeout(
-      () => scroller.current?.scrollTo({ y: Math.max(0, scopeY.current - space.lg), animated: true }),
-      450,
-    );
-  }
   const options = (interests.data ?? []).map((item, index) => ({
     value: item.code,
     label: item.name,
@@ -87,25 +84,25 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
   const visible = showAll
     ? options
     : options.filter((o, i) => i < FIRST_INTERESTS || chosen.includes(o.value));
-  const countryName = countries.data?.find((c) => c.code === country)?.name;
 
   function chooseScope(value: Scope) {
-    if (value === 'campus' && !member) {
-      setExplainCampus(true);
-      return;
-    }
-    if (value === 'country' && !country) {
-      setPickCountry(true);
+    if ((value === 'campus' || value === 'students') && !member) {
+      setExplainCampus(value);
       return;
     }
     setScope(value);
   }
 
   async function next() {
+    if (blocked) return;
     const modes = ways.filter(isMode);
     const formats = ways.filter((way): way is WaitlistFormat => !isMode(way));
     if (!modes.length || !formats.length) {
       setProblem(!modes.length ? t('onboarding.rhythm.needMode') : t('onboarding.rhythm.needFormat'));
+      return;
+    }
+    if (!chosen.length || !gender) {
+      setProblem(t(!chosen.length ? 'onboarding.rhythm.needInterest' : 'onboarding.rhythm.needGender'));
       return;
     }
     setProblem(null);
@@ -117,13 +114,11 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         formats,
         usually_free: free,
         comfortable_with: comfort,
-        // Only kept for "Women"/"Men" matching, and only if they chose to say (data minimisation).
-        gender: comfort !== 'anyone' && gender !== 'none' ? gender : null,
+        gender,
         scope,
-        home_country: country,
         timezone: deviceTimeZone(),
       });
-      router.push(stepHref('promise'));
+      router.push('/onboarding/promise');
     } catch (caught) {
       setError(errorMessage(caught, t));
     }
@@ -143,6 +138,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
             chevron
             size="lg"
             loading={save.isPending}
+            disabled={blocked}
             onPress={() => void next()}
             testID="rhythm-next"
           />
@@ -200,19 +196,27 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         }))}
         testID="rhythm-comfort"
       />
-      {comfort !== 'anyone' ? (
+      <View style={styles.gender}>
         <ChipGroup
           label={t('onboarding.rhythm.youAre')}
           value={gender}
           onChange={setGender}
-          options={(['woman', 'man', 'another', 'none'] as const).map((value) => ({
+          options={(['woman', 'man', 'prefer_not'] as const).map((value) => ({
             value,
             label: t(`onboarding.rhythm.gender.${value}`),
             tone: 'ink' as const,
           }))}
           testID="rhythm-gender"
         />
-      ) : null}
+        <Text variant="note" tone="muted">
+          {t('onboarding.rhythm.genderWhy')}
+        </Text>
+        {gender === 'prefer_not' ? (
+          <Text variant="note" tone="muted" testID="rhythm-gender-none">
+            {t('onboarding.rhythm.genderNone')}
+          </Text>
+        ) : null}
+      </View>
 
       <ChipGroup
         multiple
@@ -227,11 +231,7 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         testID="rhythm-free"
       />
 
-      <View
-        style={styles.section}
-        onLayout={(event) => {
-          scopeY.current = event.nativeEvent.layout.y;
-        }}>
+      <View style={styles.section}>
         <ChipGroup
           label={t('onboarding.rhythm.lookFirst')}
           shape="bubble"
@@ -239,34 +239,39 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
           onChange={chooseScope}
           options={[
             { value: 'campus', label: t('onboarding.rhythm.scope.campus'), tone: 'ink', icon: GraduationCap },
+            {
+              value: 'students',
+              label: t('onboarding.rhythm.scope.students'),
+              tone: 'ink',
+              icon: UsersRound,
+            },
             { value: 'country', label: t('onboarding.rhythm.scope.country'), tone: 'ink', icon: Flag },
             { value: 'world', label: t('onboarding.rhythm.scope.world'), tone: 'ink', icon: Globe },
           ]}
           testID="rhythm-scope"
         />
-        {scope === 'country' && countryName ? (
-          <View style={styles.row}>
-            <Button
-              label={t('onboarding.rhythm.countryChange', { country: countryName })}
-              variant="ghost"
-              onPress={() => setPickCountry(true)}
-              testID="rhythm-country"
-            />
-          </View>
+        {blocked && !campus.isFetching ? (
+          <Text accessibilityRole="alert">{t('onboarding.rhythm.chooseAgain')}</Text>
         ) : null}
       </View>
 
       <Sheet
-        visible={explainCampus}
-        onClose={() => setExplainCampus(false)}
-        title={t('onboarding.rhythm.campusTitle')}
+        visible={!!explainCampus}
+        onClose={() => setExplainCampus(null)}
+        title={t(
+          explainCampus === 'students' ? 'onboarding.rhythm.studentsTitle' : 'onboarding.rhythm.campusTitle',
+        )}
         testID="campus-sheet">
-        <Text>{t('onboarding.rhythm.campusBody')}</Text>
+        <Text>
+          {t(
+            explainCampus === 'students' ? 'onboarding.rhythm.studentsBody' : 'onboarding.rhythm.campusBody',
+          )}
+        </Text>
         <Button
           label={t('onboarding.rhythm.campusVerify')}
           variant="sun"
           onPress={() => {
-            setExplainCampus(false);
+            setExplainCampus(null);
             router.push({ pathname: '/campus', params: { from: 'step' } });
           }}
           testID="campus-verify"
@@ -274,21 +279,10 @@ function RhythmForm({ saved: state }: { saved: Onboarding }) {
         <Button
           label={t('onboarding.rhythm.campusOk')}
           variant="ghost"
-          onPress={() => setExplainCampus(false)}
+          onPress={() => setExplainCampus(null)}
           testID="campus-ok"
         />
       </Sheet>
-      <CountrySheet
-        visible={pickCountry}
-        locale={language}
-        onClose={() => setPickCountry(false)}
-        onPick={(code) => {
-          setCountry(code);
-          setScope('country');
-          setPickCountry(false);
-          revealScope();
-        }}
-      />
     </OnboardingFrame>
   );
 }
@@ -297,5 +291,6 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'flex-end' },
   row: { flexDirection: 'row' },
   section: { gap: space.md },
+  gender: { gap: space.xs },
   ways: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: space.sm },
 });

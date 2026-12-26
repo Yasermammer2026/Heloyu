@@ -27,11 +27,20 @@ class BlockedPersonOut(BaseModel):
     blocked_at: datetime
 
 
+ReportContext = Literal["profile", "introduction", "room", "hello"]
+
+
 class ReportIn(Strict):
+    """`context` says where the reporter met them. A room or introduction must be one both are (or were)
+    in; "hello" points at their hello as evidence and needs the room or introduction where it was seen."""
+
     user_id: uuid.UUID
     category: ReportCategory
     details: str | None = Field(default=None, max_length=1000)
     also_block: bool = False
+    context: ReportContext = "profile"
+    room_id: uuid.UUID | None = None
+    introduction_id: uuid.UUID | None = None
 
 
 ReportStatus = Literal["received", "reviewing", "closed"]

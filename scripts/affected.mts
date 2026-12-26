@@ -2,10 +2,27 @@
 // `make test-changed` runs it; `DRY_RUN=1` prints the plan only. Anything it cannot classify falls back to the
 // full `make check`, so an unknown change is never under-tested. See docs/testing.md#fast-workflow-and-tiers.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 export type Step = { name: string; command: string };
 export type Plan = { full: boolean; reasons: string[]; steps: Step[]; notes: string[] };
+
+/**
+ * What the planner knows about the repository, read from disk by `loadContext` (tests pass their own):
+ * - `flows`: the Maestro flows (`apps/mobile/.maestro/*.yaml`, without `config` and `screenshots-*`);
+ * - `flowUses`: per flow, every subflow and script it runs, directly or through other subflows;
+ * - `features`: the mobile feature folders (`apps/mobile/src/features/<name>/`);
+ * - `covers`: per backend integration test file, the modules it declares with `pytest.mark.covers(...)`;
+ * - `imports`: per backend module, the modules it imports.
+ */
+export type Context = {
+  flows: string[];
+  flowUses: Record<string, string[]>;
+  features: string[];
+  covers: Record<string, string[]>;
+  imports: Record<string, string[]>;
+};
 
 /** Files whose change can affect every suite: always run the full gate. */
 const GLOBAL_CONFIG = [
@@ -39,13 +56,108 @@ const DOCS = [
 ];
 
 const PACKAGES = ['api-client', 'design-tokens', 'localization'] as const;
-const MAESTRO_FLOWS = ['foundation', 'language-switch', 'design-system'];
+
+/** Flows that sign up, sign in or pass the home screen: the auth screens and the signed-in shell run in all of them. */
+const SIGNED_IN = [
+  'auth-email',
+  'auth-arabic',
+  'onboarding',
+  'campus',
+  'journey',
+  'profile',
+  'safety',
+  'questions',
+];
+
+/**
+ * Which Maestro flows exercise each mobile feature folder. Every folder in `src/features/` must be listed (a script
+ * test enforces it); a folder missing at run time suggests every flow, so nothing goes untested.
+ */
+/** The Phase 4 people flows: introductions, circles and rooms, driven by the test worker's matching pass. */
+const PEOPLE = [
+  'people',
+  'people-not-now',
+  'people-circle',
+  'people-circle-backup',
+  'people-second-circle',
+  'people-second-partner',
+  'people-break',
+  'people-break-arabic',
+];
+
+const NOTICES = ['ai-notice', 'ai-notice-arabic'];
+const PAGES = ['profile-page', 'profile-page-arabic'];
+
+export const FEATURE_FLOWS: Record<string, string[]> = {
+  auth: SIGNED_IN,
+  home: [...SIGNED_IN, ...PEOPLE],
+  onboarding: ['onboarding', 'auth-email', 'auth-arabic', 'campus', 'journey'],
+  campus: ['campus', 'journey'],
+  profile: [...PAGES, 'profile', 'safety', 'journey', 'auth-email', 'auth-arabic', 'onboarding'],
+  safety: ['safety', 'journey', 'profile', 'people'],
+  questions: [
+    ...NOTICES,
+    ...PAGES,
+    'questions',
+    'onboarding',
+    'auth-email',
+    'auth-arabic',
+    'campus',
+    'journey',
+  ],
+  // Shown in onboarding before the questions and inside How we match you.
+  'ai-profile': [
+    ...NOTICES,
+    ...PAGES,
+    'questions',
+    'onboarding',
+    'auth-email',
+    'auth-arabic',
+    'campus',
+    'journey',
+  ],
+  // Introductions, rooms, Talk, Explore and your hello; the People home and its rooms show in every signed-in flow.
+  introductions: [...PEOPLE, ...SIGNED_IN],
+};
+
+/** Route files and folders under `src/app/` (prefix match), most specific first. Unlisted routes suggest every flow. */
+export const ROUTE_FLOWS: [prefix: string, flows: string[] | 'feature:auth' | 'all'][] = [
+  ['(auth)/', 'feature:auth'],
+  ['(app)/onboarding', FEATURE_FLOWS.onboarding ?? []],
+  ['(app)/campus', FEATURE_FLOWS.campus ?? []],
+  ['invite/', FEATURE_FLOWS.campus ?? []],
+  ['(app)/(places)/', [...SIGNED_IN, ...PEOPLE]],
+  ['(app)/finding', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/introduction/', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/room/', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/hello', FEATURE_FLOWS.introductions ?? []],
+  ['(app)/profile', FEATURE_FLOWS.profile ?? []],
+  ['(app)/questions', FEATURE_FLOWS.questions ?? []],
+  ['(app)/how-we-match', FEATURE_FLOWS.questions ?? []],
+  ['(app)/ai-help', FEATURE_FLOWS['ai-profile'] ?? []],
+  ['(app)/deletion', ['profile']],
+  ['(app)/eligibility', SIGNED_IN],
+  ['(app)/restricted', ['safety']],
+  ['(dev)/safety-demo', ['safety']],
+  ['(dev)/', ['foundation', 'design-system']],
+];
 
 const quote = (file: string) => `'${file.replaceAll("'", "'\\''")}'`;
 const within = (file: string, dir: string) => file.slice(dir.length);
 
 /** Pure planning: no I/O except `exists`, injected so tests can model deleted files. */
-export function planFor(changed: string[], exists: (file: string) => boolean = existsSync): Plan {
+export function planFor(
+  changed: string[],
+  exists: (file: string) => boolean = existsSync,
+  context: Context = loadContext(),
+): Plan {
+  const MAESTRO_FLOWS = context.flows;
+  const allFlows = (flows: Set<string>) => {
+    for (const each of MAESTRO_FLOWS) flows.add(each);
+  };
+  const addFlows = (flows: Set<string>, names: readonly string[]) => {
+    for (const each of names) if (MAESTRO_FLOWS.includes(each)) flows.add(each);
+  };
   const files = [...new Set(changed.map((file) => file.trim()).filter(Boolean))].sort();
   const plan: Plan = { full: false, reasons: [], steps: [], notes: [] };
   if (files.length === 0) {
@@ -57,6 +169,9 @@ export function planFor(changed: string[], exists: (file: string) => boolean = e
   const global: string[] = [];
   let backendUnit = false;
   let backendIntegration = false;
+  let backendAll = false; // every integration test (shared backend code changed)
+  const backendModules = new Set<string>();
+  const backendTests = new Set<string>();
   const packages = new Set<string>();
   let mobileAll = false;
   const mobileFiles: string[] = [];
@@ -69,29 +184,52 @@ export function planFor(changed: string[], exists: (file: string) => boolean = e
     else if (DOCS.some((pattern) => pattern.test(file))) continue;
     else if (file.startsWith('services/api/')) {
       backendUnit = true;
-      if (!file.startsWith('services/api/tests/unit/')) backendIntegration = true;
+      if (file.startsWith('services/api/tests/unit/')) continue;
+      backendIntegration = true;
+      const module = /^services\/api\/src\/heloyu\/modules\/([^/]+)\//.exec(file)?.[1];
+      const test = /^services\/api\/(tests\/integration\/test_[^/]+\.py)$/.exec(file)?.[1];
+      if (module) backendModules.add(module);
+      else if (test) backendTests.add(test);
+      else backendAll = true; // core, infrastructure, models, migrations, conftest, support, settings
     } else if (file.startsWith('packages/')) {
       const name = file.split('/')[1] ?? '';
       if ((PACKAGES as readonly string[]).includes(name)) packages.add(name);
       else unknown.push(file);
     } else if (file.startsWith('apps/mobile/.maestro/')) {
-      const flow = /^apps\/mobile\/\.maestro\/([^/]+)\.yaml$/.exec(file)?.[1];
+      const path = within(file, 'apps/mobile/.maestro/');
+      const flow = /^([^/]+)\.yaml$/.exec(path)?.[1];
       if (flow && MAESTRO_FLOWS.includes(flow)) flows.add(flow);
-      else for (const each of MAESTRO_FLOWS) flows.add(each); // subflows and config affect every flow
+      else if (flow?.startsWith('screenshots-'))
+        continue; // review screenshots: run on demand, never selected
+      else if (/^(subflows|scripts)\//.test(path)) {
+        const users = MAESTRO_FLOWS.filter((each) => context.flowUses[each]?.includes(path));
+        if (users.length > 0) addFlows(flows, users);
+        else allFlows(flows); // a new or unused helper: run everything rather than nothing
+      } else allFlows(flows); // config.yaml and anything else: every flow
     } else if (file.startsWith('apps/mobile/src/')) {
       if (/\.(ts|tsx|js|jsx)$/.test(file) && exists(file)) mobileFiles.push(within(file, 'apps/mobile/'));
       else mobileAll = true; // deleted or non-code (e.g. JSON): run the whole suite
-      if (/^apps\/mobile\/src\/(ui|dev)\//.test(file)) flows.add('design-system');
-      else if (/^apps\/mobile\/src\/(app|lib|providers)\//.test(file))
-        for (const each of MAESTRO_FLOWS) flows.add(each);
+      const source = within(file, 'apps/mobile/src/');
+      const feature = /^features\/([^/]+)\//.exec(source)?.[1];
+      const route = source.startsWith('app/') ? within(source, 'app/') : undefined;
+      if (/^(ui|dev)\//.test(source)) flows.add('design-system');
+      else if (feature) {
+        const mapped = FEATURE_FLOWS[feature];
+        if (mapped) addFlows(flows, mapped);
+        else allFlows(flows); // unmapped feature: every flow, and the script test asks for a mapping
+      } else if (route !== undefined) {
+        const match = ROUTE_FLOWS.find(([prefix]) => route.startsWith(prefix));
+        if (!match || match[1] === 'all') allFlows(flows);
+        else addFlows(flows, match[1] === 'feature:auth' ? SIGNED_IN : match[1]);
+      } else if (/^features\/README\.md$/.test(source)) continue;
+      else allFlows(flows); // lib, providers, i18n and anything shared
     } else if (file.startsWith('apps/mobile/')) {
       mobileAll = true; // app config: package.json, jest.setup.ts, metro/babel config, app.json, tsconfig
-      for (const each of MAESTRO_FLOWS) flows.add(each);
+      allFlows(flows);
     } else if (file.startsWith('apps/admin/')) admin = true;
     else if (file.startsWith('scripts/')) {
       scripts = true;
-      if (file === 'scripts/mobile-e2e.sh' || file === 'scripts/mobile-preflight.sh')
-        for (const each of MAESTRO_FLOWS) flows.add(each);
+      if (file === 'scripts/mobile-e2e.sh' || file === 'scripts/mobile-preflight.sh') allFlows(flows);
     } else unknown.push(file);
   }
 
@@ -115,10 +253,16 @@ export function planFor(changed: string[], exists: (file: string) => boolean = e
       name: 'backend lint + types',
       command: 'make --no-print-directory api-lint api-typecheck',
     });
-    if (backendIntegration)
+    const tests = backendAll ? undefined : integrationTestsFor(backendModules, backendTests, context);
+    if (backendIntegration && tests === undefined)
       plan.steps.push({
         name: 'backend unit + integration + live contract',
         command: 'make --no-print-directory api-test test-integration',
+      });
+    else if (backendIntegration && tests !== undefined && tests.length > 0)
+      plan.steps.push({
+        name: `backend unit + ${tests.length} integration file(s) + live contract`,
+        command: `make --no-print-directory api-test test-integration-only TESTS="${tests.join(' ')}"`,
       });
     else plan.steps.push({ name: 'backend unit tests', command: 'make --no-print-directory api-test' });
   }
@@ -167,12 +311,113 @@ export function planFor(changed: string[], exists: (file: string) => boolean = e
   if (scripts) plan.steps.push({ name: 'script tests', command: 'node --test scripts/*.test.mts' });
 
   if (flows.size > 0) {
-    const selected = MAESTRO_FLOWS.filter((flow) => flows.has(flow));
+    const selected = [...MAESTRO_FLOWS].sort().filter((flow) => flows.has(flow));
     plan.notes.push(
       `Mobile UI affected: run \`make test-mobile-e2e FLOWS="${selected.join(' ')}"\` on the emulator.`,
     );
   }
   return plan;
+}
+
+/**
+ * Integration test files for the changed backend modules: those declaring a changed module, or a module that
+ * imports one (directly or not), plus changed test files. `undefined` means "run all" (a module no test covers).
+ */
+export function integrationTestsFor(
+  modules: Set<string>,
+  tests: Set<string>,
+  context: Context,
+): string[] | undefined {
+  const closure = (start: string) => {
+    const affected = new Set([start]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [module, imported] of Object.entries(context.imports))
+        if (!affected.has(module) && imported.some((each) => affected.has(each))) {
+          affected.add(module);
+          grew = true;
+        }
+    }
+    return affected;
+  };
+  const selected = new Set(tests);
+  for (const module of modules) {
+    const affected = closure(module);
+    const covering = Object.entries(context.covers)
+      .filter(([, covered]) => covered.some((each) => affected.has(each)))
+      .map(([test]) => test);
+    if (covering.length === 0) return undefined; // nothing exercises it: run everything
+    for (const test of covering) selected.add(test);
+  }
+  return [...selected].sort();
+}
+
+const listDir = (dir: string) => {
+  try {
+    return readdirSync(dir).sort();
+  } catch {
+    return [];
+  }
+};
+
+/** Reads flows, feature folders, integration `covers` markers and module imports from the repository. */
+export function loadContext(root = process.cwd()): Context {
+  const maestro = join(root, 'apps/mobile/.maestro');
+  const flows = listDir(maestro)
+    .filter((name) => name.endsWith('.yaml') && name !== 'config.yaml' && !name.startsWith('screenshots-'))
+    .map((name) => name.slice(0, -'.yaml'.length));
+  const references = (path: string) => {
+    try {
+      return [
+        ...readFileSync(join(maestro, path), 'utf8').matchAll(/(?:subflows|scripts)\/[\w.-]+\.(?:yaml|js)/g),
+      ].map((match) => match[0]);
+    } catch {
+      return [];
+    }
+  };
+  const flowUses: Record<string, string[]> = {};
+  for (const flow of flows) {
+    const seen = new Set<string>();
+    const queue = references(`${flow}.yaml`);
+    while (queue.length > 0) {
+      const next = queue.shift() as string;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      if (next.startsWith('subflows/')) queue.push(...references(next));
+    }
+    flowUses[flow] = [...seen].sort();
+  }
+  const featuresDir = join(root, 'apps/mobile/src/features');
+  const features = listDir(featuresDir).filter((name) => statSync(join(featuresDir, name)).isDirectory());
+
+  const api = join(root, 'services/api');
+  const covers: Record<string, string[]> = {};
+  for (const name of listDir(join(api, 'tests/integration')).filter((each) => /^test_.*\.py$/.test(each))) {
+    const text = readFileSync(join(api, 'tests/integration', name), 'utf8');
+    const declared = /pytest\.mark\.covers\(([^)]*)\)/.exec(text)?.[1] ?? '';
+    covers[`tests/integration/${name}`] = [...declared.matchAll(/"([\w]+)"/g)].map(
+      (match) => match[1] as string,
+    );
+  }
+  const modulesDir = join(api, 'src/heloyu/modules');
+  const imports: Record<string, string[]> = {};
+  for (const module of listDir(modulesDir).filter((name) => statSync(join(modulesDir, name)).isDirectory())) {
+    const found = new Set<string>();
+    const walk = (dir: string) => {
+      for (const name of listDir(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (name.endsWith('.py'))
+          for (const match of readFileSync(path, 'utf8').matchAll(/heloyu\.modules\.(\w+)/g))
+            if (match[1] !== module) found.add(match[1] as string);
+      }
+    };
+    if (module !== '__pycache__') {
+      walk(join(modulesDir, module));
+      imports[module] = [...found].sort();
+    }
+  }
+  return { flows, flowUses, features, covers, imports };
 }
 
 /** Files changed since `base` (working tree vs base, so staged and unstaged) plus untracked files (honouring .gitignore). */

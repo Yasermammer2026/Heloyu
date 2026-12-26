@@ -1,0 +1,191 @@
+# An active account stopped and erased the answers. Agree again, then resume a draft.
+appId: com.heloyu.app
+name: Questions about you (existing account, resumed draft)
+tags: [questions, smoke]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      QUESTIONS: none
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible: 'A few questions first'
+    timeout: 30000
+- tapOn:
+    id: home-hero-action
+- assertVisible: 'Agree and continue'
+- assertNotVisible:
+    id: ai-no
+- tapOn:
+    id: ai-yes
+# Question 1: one choice.
+- extendedWaitUntil:
+    visible: 'In a conversation, you’re more of a…'
+    timeout: 15000
+- assertVisible: '.*Only you see them.*'
+- tapOn: 'Listener'
+- tapOn:
+    id: question-next
+# Question 2: up to three reasons.
+- extendedWaitUntil:
+    visible: 'Why Arabic\?'
+    timeout: 15000
+- assertNotVisible:
+    id: question-not-sure
+- tapOn:
+    id: why-words
+- inputText: Songs
+- hideKeyboard
+- tapOn: 'Family'
+- tapOn: 'Travel'
+- tapOn:
+    id: question-next
+# Question 3: an example answer, edited, saved as a draft while typing.
+- extendedWaitUntil:
+    visible: 'When discussing everyday life, how do you usually join in\?'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'I join in by…'
+    direction: DOWN
+    timeout: 15000
+- tapOn: 'I join in by…'
+- tapOn:
+    id: question-next
+- assertVisible: 'Finish the sentence, or choose Not sure yet.'
+- tapOn:
+    id: question-text
+- inputText: listening
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Saved'
+    timeout: 15000
+- tapOn:
+    id: question-next
+# Question 4: typed, then the app is closed before Next.
+- extendedWaitUntil:
+    visible: 'What story about everyday life would you love to tell\?'
+    timeout: 15000
+- tapOn:
+    id: question-text
+- inputText: Old films and my grandmother's village
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Saved'
+    timeout: 15000
+- runFlow:
+    file: subflows/reopen-app.yaml
+    env:
+      STATUS: 'A few questions first'
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible: 'Welcome back'
+    timeout: 20000
+- assertVisible: 'What story about everyday life would you love to tell\?'
+- assertVisible: "Old films and my grandmother's village"
+- tapOn:
+    id: question-next
+# Question 5: one easier question before moving on.
+- extendedWaitUntil:
+    visible: 'How could a partner help you talk about films\?'
+    timeout: 15000
+- tapOn:
+    id: question-not-sure
+- extendedWaitUntil:
+    visible: "Do you prefer encouragement or corrections\\?"
+    timeout: 10000
+- tapOn:
+    id: question-not-sure
+# Question 6, then back home: the card is gone.
+- extendedWaitUntil:
+    visible: 'How often would you like to practise\?'
+    timeout: 15000
+- tapOn: 'Once a week'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible: 'Your hello'
+    timeout: 20000
+- assertNotVisible: 'A few questions first'
+# How we match you: the owner's summary; a line can be removed and the removal undone.
+- tapOn:
+    id: open-profile
+- scrollUntilVisible:
+    element:
+      id: row-how-we-match
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: row-how-we-match
+- extendedWaitUntil:
+    visible: 'Only you see this.'
+    timeout: 20000
+# Answers are the person's own words, shown inside invisible direction isolates (FSI…PDI): match around them.
+- assertVisible: ".*Old films and my grandmother's village.*"
+- assertVisible: '.*Family, Travel.*'
+# The readiness note sits under the AI section, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: how-readiness
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'You’re ready for introductions.'
+- scrollUntilVisible:
+    element:
+      id: how-remove-enjoy_talking
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: how-remove-enjoy_talking
+- extendedWaitUntil:
+    visible: 'Removed.*'
+    timeout: 15000
+- tapOn:
+    id: how-undo
+- extendedWaitUntil:
+    visible: ".*Old films and my grandmother's village.*"
+    timeout: 15000
+# Turning it off asks first, then everything it made is deleted and the answers stand alone.
+- scrollUntilVisible:
+    element:
+      id: ai-turn-off
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: ai-turn-off
+- extendedWaitUntil:
+    visible: 'This cancels open introductions and removes tags and profile drafts. Existing rooms stay.'
+    timeout: 15000
+- tapOn:
+    id: ai-turn-off-dialog-confirm
+- extendedWaitUntil:
+    visible: 'New introductions are off. Review the AI notice to start.'
+    timeout: 15000
+# Review the required notice before introductions.
+- scrollUntilVisible:
+    element:
+      id: ai-section
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'New introductions are off. Review the AI notice to start.'
+- tapOn:
+    id: ai-turn-on
+- extendedWaitUntil:
+    visible: 'How AI helps with introductions'
+    timeout: 15000
+- tapOn:
+    id: ai-yes
+- scrollUntilVisible:
+    element:
+      id: ai-section-status
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'On: we suggest a few tags from your answers.'

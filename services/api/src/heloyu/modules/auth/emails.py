@@ -6,7 +6,14 @@ from typing import Literal
 from heloyu.infrastructure.email import OutgoingEmail
 
 Kind = Literal[
-    "verify", "account_exists", "recovery", "campus", "staff_invite", "staff_recovery", "language_open"
+    "verify",
+    "account_exists",
+    "recovery",
+    "campus",
+    "staff_invite",
+    "staff_recovery",
+    "language_open",
+    "introduction",
 ]
 
 _COPY: dict[str, dict[Kind, dict[str, str]]] = {
@@ -51,6 +58,15 @@ _COPY: dict[str, dict[Kind, dict[str, str]]] = {
                 "You're getting this because you joined the waiting list. We won't write about it again."
             ),
         },
+        # Content-free on purpose (brief §2.11): no name, photo, language or university.
+        "introduction": {
+            "subject": "Someone would like to say hello",
+            "lead": "Someone on Heloyu would like to say hello. Open the app to see your introduction.",
+            "tail": (
+                "You're getting this because e-mails about new introductions are on. "
+                "You can turn them off in Settings, under Notifications."
+            ),
+        },
         "campus": {
             "subject": "Your Heloyu university code: {code}",
             "lead": "Enter this code in Heloyu to confirm your university email:",
@@ -93,6 +109,13 @@ _COPY: dict[str, dict[Kind, dict[str, str]]] = {
             "subject": "أصبحت {name} متاحة في هيلويو",
             "lead": "طلبت أن نخبرك حين تُفتح {name}. إنها متاحة الآن: افتح هيلويو لتجد شريكًا.",
             "tail": "تصلك هذه الرسالة لأنك انضممت إلى قائمة الانتظار. لن نراسلك بشأنها مجددًا.",
+        },
+        "introduction": {
+            "subject": "هناك من يودّ أن يقول لك مرحبًا",
+            "lead": "هناك من يودّ أن يقول لك مرحبًا في هيلويو. افتح التطبيق لترى التعارف.",
+            "tail": (
+                "تصلك هذه الرسالة لأن رسائل التعارف الجديد مفعّلة. يمكنك إيقافها من الإعدادات، ضمن الإشعارات."
+            ),
         },
         "campus": {
             "subject": "رمز جامعتك في هيلويو: {code}",

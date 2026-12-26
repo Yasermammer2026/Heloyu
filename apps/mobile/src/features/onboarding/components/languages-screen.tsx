@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { errorMessage, useAppLanguage } from '@/features/auth/public';
 import { api } from '@/lib/api';
-import { Button, Card, Checkbox, Text, TextField } from '@/ui';
+import { Button, Card, Checkbox, Chip, Text, TextField } from '@/ui';
 import { Plus, Search } from '@/ui/icons';
 
 import { FEATURED, stepHref, useCatalogue, useOnboarding, useSaveStep } from '../data';
@@ -18,16 +18,16 @@ import { OnboardingFrame, StepLoader } from './onboarding-frame';
 import { SpokenSheet } from './spoken-sheet';
 
 /** V3 p. 4: the language to speak (cards or search), the level, and the languages already spoken. */
-export function LanguagesScreen() {
+export function LanguagesScreen({ editing = false }: { editing?: boolean } = {}) {
   const state = useOnboarding();
   return (
     <StepLoader step="languages" state={state}>
-      {(data) => <LanguagesForm saved={data} />}
+      {(data) => <LanguagesForm saved={data} editing={editing} />}
     </StepLoader>
   );
 }
 
-function LanguagesForm({ saved }: { saved: Onboarding }) {
+function LanguagesForm({ saved, editing }: { saved: Onboarding; editing: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const language = useAppLanguage();
@@ -44,6 +44,7 @@ function LanguagesForm({ saved }: { saved: Onboarding }) {
     if (codes.length) return codes;
     return active?.language.code === language ? [] : [language];
   });
+  const [levels, setLevels] = useState(saved.languages.spoken_levels ?? {});
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [notify, setNotify] = useState(false);
@@ -78,13 +79,27 @@ function LanguagesForm({ saved }: { saved: Onboarding }) {
   async function next() {
     const found = {
       ...(target ? {} : { target: t('onboarding.languages.needTarget') }),
-      ...(spoken.length ? {} : { spoken: t('onboarding.languages.needSpoken') }),
+      ...(!spoken.length
+        ? { spoken: t('onboarding.languages.needSpoken') }
+        : spoken.some((code) => !levels[code] || levels[code] === 'unknown')
+          ? { spoken: t('onboarding.languages.needLevel') }
+          : {}),
     };
     setProblems(found);
     if (!target || Object.keys(found).length) return;
     setError(null);
     try {
-      await save.mutateAsync({ targets: [{ code: target, level }], active: target, spoken });
+      await save.mutateAsync({
+        targets: [
+          { code: target, level },
+          ...saved.languages.targets
+            .filter((x) => !x.active && x.language.code !== target && !spoken.includes(x.language.code))
+            .map((x) => ({ code: x.language.code, level: x.level })),
+        ],
+        active: target,
+        spoken,
+        spoken_levels: Object.fromEntries(Object.entries(levels).filter(([code]) => spoken.includes(code))),
+      });
       if (notify && chosen?.matching_status === 'waitlist') {
         await api.joinWaitlist(target, 'partner', {
           level,
@@ -92,7 +107,8 @@ function LanguagesForm({ saved }: { saved: Onboarding }) {
           contact_consent: true,
         });
       }
-      router.push(stepHref('you'));
+      if (editing) router.back();
+      else router.push(stepHref('you'));
     } catch (caught) {
       setError(errorMessage(caught, t));
     }
@@ -107,7 +123,7 @@ function LanguagesForm({ saved }: { saved: Onboarding }) {
       footer={
         <View style={styles.footer}>
           <Button
-            label={t('onboarding.next')}
+            label={editing ? t('profile.settings.quiet.save') : t('onboarding.next')}
             chevron
             size="lg"
             loading={save.isPending}
@@ -192,6 +208,25 @@ function LanguagesForm({ saved }: { saved: Onboarding }) {
           <Plus color={color.text} size={20} />
         </Pressable>
       </View>
+      <Text>{t('onboarding.languages.strength')}</Text>
+      {spoken.map((code) => (
+        <View key={code} accessibilityRole="radiogroup" accessibilityLabel={known[code]?.name ?? code}>
+          <Text variant="label">{known[code]?.name ?? code}</Text>
+          <View style={styles.spoken}>
+            {(['native', 'c1', 'not_advanced'] as const).map((value) => (
+              <Chip
+                key={value}
+                role="radio"
+                label={t(`onboarding.languages.${value}`)}
+                selected={levels[code] === value || (value === 'c1' && levels[code] === 'c2')}
+                onPress={() => setLevels((old) => ({ ...old, [code]: value }))}
+                testID={`spoken-level-${code}-${value}`}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+      {editing ? <Button label={t('ui.back')} onPress={() => router.back()} /> : null}
       {problems.spoken ? (
         <Text tone="danger" accessibilityRole="alert">
           {problems.spoken}

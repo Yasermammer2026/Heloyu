@@ -2,17 +2,25 @@ import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { stepHref, useOnboarding } from '@/features/onboarding';
+
+import { useQuestions } from '@/features/questions';
 import { Screen, ScreenState } from '@/ui';
 
-/** Resumes onboarding at the first step the server says is unanswered. */
 export default function OnboardingResume() {
   const { t } = useTranslation();
   const state = useOnboarding();
-  if (state.data) return <Redirect href={stepHref(state.data.step)} />;
+  const pending = state.data?.step === 'questions';
+  const questions = useQuestions(pending);
+  if (state.data && (!pending || questions.data)) return <Redirect href={stepHref(state.data.step)} />;
+  const failed = state.isError || (pending && questions.isError);
   return (
     <Screen scroll={false}>
-      {state.isError ? (
-        <ScreenState kind="error" title={t('onboarding.errors.load')} onRetry={() => void state.refetch()} />
+      {failed ? (
+        <ScreenState
+          kind="error"
+          title={t('onboarding.errors.load')}
+          onRetry={() => void (state.isError ? state.refetch() : questions.refetch())}
+        />
       ) : (
         <ScreenState kind="loading" />
       )}

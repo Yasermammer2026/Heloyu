@@ -1,8 +1,16 @@
-import type { LineField, MyProfile, Photo, Settings, SettingsBody, VisibilityTier } from '@heloyu/api-client';
+import type {
+  MyProfile,
+  Photo,
+  Settings,
+  SettingsBody,
+  VisibilityField,
+  VisibilityTier,
+} from '@heloyu/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { api } from '@/lib/api';
+import { toDataUri } from '@/lib/photo';
 import { useTextScale } from '@/ui';
 
 export const PROFILE_KEY = ['my-profile'] as const;
@@ -26,16 +34,23 @@ export function usePreview(viewer: 'match' | 'close', enabled: boolean) {
 export function useSetVisibility() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ field, tier }: { field: LineField; tier: VisibilityTier }) =>
+    mutationFn: ({ field, tier }: { field: VisibilityField; tier: VisibilityTier }) =>
       api.setVisibility(field, tier),
     onMutate: async ({ field, tier }) => {
       await client.cancelQueries({ queryKey: PROFILE_KEY });
       const before = client.getQueryData<MyProfile>(PROFILE_KEY);
       if (before) {
-        client.setQueryData<MyProfile>(PROFILE_KEY, {
-          ...before,
-          lines: before.lines.map((line) => (line.field === field ? { ...line, visibility: tier } : line)),
-        });
+        client.setQueryData<MyProfile>(
+          PROFILE_KEY,
+          field === 'photo'
+            ? { ...before, photo_visibility: tier }
+            : {
+                ...before,
+                lines: before.lines.map((line) =>
+                  line.field === field ? { ...line, visibility: tier } : line,
+                ),
+              },
+        );
       }
       return { before };
     },
@@ -82,22 +97,12 @@ export type PickedPhoto = { uri: string; mimeType?: string | null; fileName?: st
 
 const photoKey = (photo: Photo) => ['my-photo', photo.updated_at] as const;
 
-/** ArrayBuffer → base64 without Node's Buffer (Hermes has btoa). */
-function toBase64(bytes: ArrayBuffer): string {
-  const view = new Uint8Array(bytes);
-  let binary = '';
-  for (let start = 0; start < view.length; start += 0x8000) {
-    binary += String.fromCharCode(...view.subarray(start, start + 0x8000));
-  }
-  return btoa(binary);
-}
-
 /** The person's own photo as a data URI. It is private, so it comes through the API with their token
  * (never a public URL); the cache key changes whenever the photo does. */
 export function usePhotoUri(photo: Photo | null) {
   return useQuery({
     queryKey: photo ? photoKey(photo) : ['my-photo', 'none'],
-    queryFn: async () => `data:image/webp;base64,${toBase64(await api.photo())}`,
+    queryFn: async () => toDataUri(await api.photo()),
     enabled: photo !== null,
     staleTime: Infinity,
   });

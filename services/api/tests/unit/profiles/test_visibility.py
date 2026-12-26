@@ -8,9 +8,11 @@ import pytest
 from heloyu.modules.profiles.visibility import (
     DEFAULTS,
     FIELDS,
+    SETTABLE,
     NoRelationshipsYet,
     Tier,
     age_on,
+    photo_visible,
     tier_of,
     visible_lines,
 )
@@ -50,8 +52,9 @@ def test_a_block_hides_everything_from_everyone_but_the_owner() -> None:
 
 
 def test_defaults_apply_when_no_choice_was_made() -> None:
-    assert {field: tier_of({}, field) for field in FIELDS} == DEFAULTS
+    assert {field: tier_of({}, field) for field in SETTABLE} == DEFAULTS
     assert DEFAULTS["age"] is Tier.HIDDEN
+    assert DEFAULTS["photo"] is Tier.HIDDEN  # photos from before people were asked stay Hidden
     assert set(visible_lines(VALUES, {}, "match")) == {"home_region", "reason", "three_words", "university"}
     assert set(visible_lines(VALUES, {}, "close")) == {
         "home_region",
@@ -90,3 +93,16 @@ async def test_until_phase_4_everyone_but_the_owner_is_a_stranger() -> None:
 )
 def test_age_counts_birthdays(birth: date, today: date, age: int) -> None:
     assert age_on(birth, today) == age
+
+
+def test_the_photo_follows_its_own_tier_and_a_block_hides_it() -> None:
+    assert photo_visible({}, "self") is True
+    assert photo_visible({}, "match") is False
+    assert photo_visible({"photo": "matches"}, "match") is True
+    assert photo_visible({"photo": "matches"}, "close") is True
+    assert photo_visible({"photo": "close"}, "match") is False
+    assert photo_visible({"photo": "close"}, "close") is True
+    assert photo_visible({"photo": "matches"}, "none") is False
+    assert photo_visible({"photo": "matches"}, "match", blocked=True) is False
+    assert photo_visible({"photo": "hidden"}, "self", blocked=True) is True
+    assert "photo" not in FIELDS  # not a text line

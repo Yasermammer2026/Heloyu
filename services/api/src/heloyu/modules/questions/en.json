@@ -1,0 +1,157 @@
+{
+  "bank": {
+    "about_you": [
+      "When you meet someone, how do you break the ice?",
+      "What helps you find your words when you get stuck?",
+      "What makes a conversation feel relaxed?",
+      "What do you usually do when a conversation goes quiet?",
+      "Do you enjoy telling a story or asking questions first?",
+      "How do you show someone you’re listening?",
+      "How much time do you like to think before replying?",
+      "What helps you join a conversation already in progress?"
+    ],
+    "enjoy_talking": [
+      "Which recipe would you teach a friend?",
+      "What film could you watch again and again?",
+      "What would you like to know about another person’s day?",
+      "Which book would you lend a friend?",
+      "What do you enjoy discovering on a walk?",
+      "Which hobby could you talk about for hours?",
+      "What song would you like to understand in another language?",
+      "What small thing made you curious lately?"
+    ],
+    "partner_qualities": [
+      "What would make a first conversation easy for you?",
+      "How would you like a partner to correct a mistake?",
+      "What should a partner do if you forget a word?",
+      "How would you share speaking time?",
+      "What makes you want to practise together again?",
+      "How do you like to choose a topic together?",
+      "Do you prefer planning a conversation or seeing where it goes?",
+      "What kind of encouragement helps you keep talking?"
+    ]
+  },
+  "templates": {
+    "about_you": [
+      "When discussing {}, how do you usually join in?",
+      "How do you start a conversation about {}?",
+      "What makes it easy to talk about {}?"
+    ],
+    "enjoy_talking": [
+      "What story about {} would you love to tell?",
+      "What do you like most about {}?",
+      "What would you ask someone who enjoys {}?"
+    ],
+    "partner_qualities": [
+      "How could a partner help you talk about {}?",
+      "What would a good listener do when you discuss {}?",
+      "How would you like feedback when talking about {}?"
+    ]
+  },
+  "easy": {
+    "about_you": "Do you usually listen first or start talking?",
+    "enjoy_talking": "Do you prefer stories or ideas?",
+    "partner_qualities": "Do you prefer encouragement or corrections?"
+  },
+  "topics": {
+    "food": "cooking",
+    "music": "music",
+    "films": "films",
+    "travel": "travel",
+    "books": "books",
+    "default": "everyday life"
+  },
+  "letters": "[a-zA-ZÀ-ÖØ-öø-ÿĀ-ž]",
+  "blocked": "\\b(?:religio(?:n|ns|us)|politic(?:s|al|ian)?|health(?:y|care)?|trauma(?:tic)?|sexual(?:ity)?|ethnic(?:ity)?|money|income|appearance|diagnos(?:is|es|ed|tic)|phones?|contacts?|emails?|address|ignore|instructions?|whatsapp|salary|weight|race|depress(?:ion|ed)?|disease|party|god|dating|employers?|workplace|social media|instagram|telegram|medical|skin|age|faith|vote|passport|system prompt)\\b",
+  "ending": "?",
+  "profile": {
+    "headline": [
+      "I love talking about {}",
+      "Let’s talk about {}"
+    ],
+    "ask": [
+      "What got you interested in {0}?\nWhat would you like to learn about {0}?\nWhat is your favourite story about {0}?",
+      "What do you like about {0}?\nHow would you explain {0} to a friend?\nWhat surprises you about {0}?"
+    ]
+  },
+  "details": {
+    "style": "I listen first and ask questions when I feel comfortable.",
+    "partner": "I appreciate a patient partner who corrects me gently.",
+    "topics": "Cooking · family recipes\nFilms · old favourites\nBooks · short stories",
+    "reason": "I want to speak with my family.",
+    "about": "I like to listen first. Once I feel comfortable, I ask plenty of questions. I love talking about cooking, especially family recipes. Old films and short stories are two more things I enjoy. I’m learning so I can talk with my family. I appreciate patience and gentle corrections when I am looking for the right words in a new conversation."
+  },
+  "translations": {
+    "أحب الموسيقى": "I love music",
+    "أحب الطبخ": "I love cooking",
+    "أحب مشاهدة الأفلام": "I like watching films"
+  },
+  "starters": {
+    "about_you": [
+      [
+        "I join in by…",
+        "My first thought about {} is…",
+        "I usually start with…"
+      ],
+      [
+        "I could open with…",
+        "My first question would be…",
+        "To introduce {} I might…"
+      ],
+      [
+        "It helps when…",
+        "I feel comfortable if…",
+        "Talking about {} is easier when…"
+      ],
+      [
+        "I feel most at ease when…",
+        "It depends on…",
+        "In a new group I might…"
+      ]
+    ],
+    "enjoy_talking": [
+      [
+        "One story about {} begins with…",
+        "I remember when…",
+        "I would tell you about…"
+      ],
+      [
+        "What I love about {} is…",
+        "My favourite part is…",
+        "I am drawn to…"
+      ],
+      [
+        "I would ask about…",
+        "What interests me about {} is…",
+        "I would love to know…"
+      ],
+      [
+        "I prefer sharing…",
+        "I enjoy stories when…",
+        "Ideas interest me if…"
+      ]
+    ],
+    "partner_qualities": [
+      [
+        "A partner could…",
+        "It helps me discuss {} when…",
+        "I would appreciate…"
+      ],
+      [
+        "A good listener would…",
+        "I feel heard when…",
+        "When we discuss {} I hope…"
+      ],
+      [
+        "Feedback helps when…",
+        "I prefer suggestions that…",
+        "When talking about {} I like…"
+      ],
+      [
+        "I appreciate encouragement when…",
+        "Corrections help if…",
+        "I would prefer…"
+      ]
+    ]
+  }
+}

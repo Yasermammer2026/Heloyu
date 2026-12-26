@@ -1,0 +1,39 @@
+appId: com.heloyu.app
+---
+- extendedWaitUntil:
+    visible: 'Listener|مستمع'
+    timeout: 20000
+- tapOn: 'Listener|مستمع'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible:
+      id: why-words
+    timeout: 20000
+- assertNotVisible:
+    id: question-not-sure
+- tapOn:
+    id: why-words
+- inputText: Music
+- hideKeyboard
+- tapOn: 'Travel|السفر'
+- tapOn:
+    id: question-next
+- extendedWaitUntil:
+    visible:
+      id: question-swap
+    timeout: 15000
+- tapOn:
+    id: question-not-sure
+- extendedWaitUntil:
+    visible: 'Do you usually listen first or start talking\?|هل تفضل الاستماع أولًا أم بدء الحديث؟'
+    timeout: 10000
+- repeat:
+    times: 4
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: question-not-sure
+          timeout: 20000
+      - tapOn:
+          id: question-not-sure

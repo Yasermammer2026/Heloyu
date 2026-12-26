@@ -200,6 +200,19 @@ export async function updateSupportAction(form: FormData): Promise<void> {
   );
 }
 
+export async function setSwitchAction(form: FormData): Promise<void> {
+  const name = text(form, 'name') === 'ai_profile' ? 'ai_profile' : 'matching';
+  await act(
+    form,
+    async () =>
+      (await staffClient()).setSwitch(name, {
+        paused: text(form, 'paused') === 'true',
+        reason: text(form, 'reason') || null,
+      }),
+    `/${lang(form)}/matching`,
+  );
+}
+
 export async function updateLanguageAction(form: FormData): Promise<void> {
   const status = text(form, 'matching_status');
   await act(

@@ -1,0 +1,135 @@
+# People (Phase 4, Arabic): a circle reaching three. Two people practising different languages are already looking for a circle;
+# Lina joins from the Arabic app, everyone says hello, and the circle opens with its room (RTL throughout).
+appId: com.heloyu.app
+name: 'People: a circle reaching three (Arabic)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Karim
+      TEST_COUNTRY: FR
+      START: circle
+- evalScript: ${output.firstEmail = output.email}
+- evalScript: ${output.firstPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Salma
+      TEST_COUNTRY: FR
+      START: circle
+- evalScript: ${output.secondEmail = output.email}
+- evalScript: ${output.secondPassword = output.password}
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+      TEST_COUNTRY: FR
+      LANGUAGE: ar
+# The app's language is the device's choice, not the account's: switch it on the welcome screen.
+- runFlow: subflows/tap-language-toggle.yaml
+- runFlow:
+    file: subflows/settle.yaml
+    env:
+      STATUS: 'مرحبًا، أنت\.'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-meet
+    timeout: 30000
+- assertVisible: 'التعرّف إلى أحد'
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: finding-format-circle
+    timeout: 20000
+- tapOn:
+    id: finding-format-circle
+- assertVisible: 'نبحث عن حلقتك'
+- tapOn:
+    id: finding-start
+# Lina's preferences gain circles, then the matching pass forms a circle of three.
+- extendedWaitUntil:
+    visible:
+      id: introduction-said-yes
+    timeout: 120000
+- assertVisible:
+    id: exchange-terms
+- assertVisible: 'قال 0 من 3 نعم'
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.firstEmail}
+      PASSWORD: ${output.firstPassword}
+      ANSWER: accept
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.secondEmail}
+      PASSWORD: ${output.secondPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- assertVisible: 'حلقتك مفتوحة'
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-opening-question
+    timeout: 20000
+- assertVisible: 'حلقة تبادل .* · 3 أشخاص'
+- assertVisible: '3 أشخاص'
+# Below the opening question, whose length varies: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: room-next
+    direction: DOWN
+    timeout: 15000
+- assertVisible: 'الرسائل قادمة\. ستبقى غرفتكم هنا\.'
+- assertVisible:
+    id: opening-ar
+- assertVisible:
+    id: opening-en
+- takeScreenshot: circle-ar
+# Leaving asks once; the circle carries on for the others.
+- scrollUntilVisible:
+    element:
+      id: room-shield
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: room-shield
+- tapOn:
+    id: your-call-leave
+- extendedWaitUntil:
+    visible:
+      id: leave-dialog
+    timeout: 10000
+- assertVisible: 'لن تتمكن من العودة إلى هذه الحلقة\.'
+- tapOn: 'مغادرة'
+- extendedWaitUntil:
+    visible: 'تحيّتك'
+    timeout: 20000
+- tapOn:
+    id: nav-talk
+- extendedWaitUntil:
+    visible:
+      id: talk-empty
+    timeout: 20000

@@ -43,7 +43,20 @@ export default staffPage(
               {detail.reports_list.map((report, index) => (
                 <tr key={index}>
                   <td>{t(`categories.${report.category}`)}</td>
-                  <td>{report.details ?? '—'}</td>
+                  <td>
+                    {report.details ?? '—'}
+                    {report.hello ? <blockquote dir="auto">{report.hello}</blockquote> : null}
+                    {report.page ? (
+                      <section data-testid="case-page">
+                        <strong>{t('cases.page')}</strong>
+                        {Object.entries(report.page).map(([field, text]) => (
+                          <p dir="auto" key={field}>
+                            {text}
+                          </p>
+                        ))}
+                      </section>
+                    ) : null}
+                  </td>
                   <td>{formatDate(report.created_at, lang)}</td>
                 </tr>
               ))}

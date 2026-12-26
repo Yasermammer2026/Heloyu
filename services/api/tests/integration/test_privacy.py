@@ -12,7 +12,6 @@ import json
 import uuid
 import zipfile
 from datetime import timedelta
-from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -23,8 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from heloyu.core.config import Settings
 from heloyu.infrastructure.models import utcnow
 from heloyu.infrastructure.storage import get_storage
-from heloyu.integrations.auth_provider import get_auth_provider
-from heloyu.modules.accounts.models import AccountStatus, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentRecord, User
 from heloyu.modules.audit.models import AuditEvent
 from heloyu.modules.media.models import MediaObject
 from heloyu.modules.privacy import service as privacy
@@ -34,23 +32,15 @@ from heloyu.modules.safety import service as safety
 from heloyu.modules.safety.models import Block, CaseStatus, ModerationCase, Report, ReportCategory
 from tests.support.accounts import PASSWORD, bearer
 from tests.support.onboarding import onboarded
+from tests.support.privacy import sweep
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("privacy")]
 
 
 def png() -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (8, 8), "teal").save(out, "PNG")
     return out.getvalue()
-
-
-async def sweep(engine: AsyncEngine, settings: Settings, now: Any = None) -> dict[str, int]:
-    provider = get_auth_provider()
-    try:
-        async with AsyncSession(engine, expire_on_commit=False) as db:
-            return await privacy.sweep(db, get_storage(), provider, settings, now=now)
-    finally:
-        await provider.aclose()
 
 
 # --- consents -------------------------------------------------------------------------------------
@@ -61,7 +51,7 @@ async def test_consent_history_and_withdrawing_optional_ones(api: AsyncClient) -
     ).status_code == 200
     history = (await api.get("/v1/me/consents", headers=bearer(session))).json()
     kinds = {(c["kind"], c["optional"]) for c in history}
-    assert {("terms", False), ("privacy", False), ("adult_attestation", False), ("ai_assist", True)} <= kinds
+    assert {("terms", False), ("privacy", False), ("community_rules", False), ("ai_assist", True)} <= kinds
 
     revoked = await api.post("/v1/me/consents/ai_assist/revoke", headers=bearer(session))
     assert revoked.status_code == 200
@@ -70,10 +60,74 @@ async def test_consent_history_and_withdrawing_optional_ones(api: AsyncClient) -
     again = await api.post("/v1/me/consents/ai_assist/revoke", headers=bearer(session))
     assert again.status_code == 200  # nothing left to withdraw: no change
 
-    for core in ("terms", "privacy", "community_rules", "adult_attestation"):
+    for core in ("terms", "privacy", "community_rules"):
         refused = await api.post(f"/v1/me/consents/{core}/revoke", headers=bearer(session))
         assert (refused.status_code, refused.json()["error"]["code"]) == (409, "core_consent")
     assert (await api.post("/v1/me/consents/marketing/revoke", headers=bearer(session))).status_code == 422
+
+
+async def test_withdrawing_never_records_a_time_before_the_grant(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Regression: on a WSL2 host the clock stepped back about a second between opting in and withdrawing,
+    and the revocation broke the `revoked_after_granted` check with a 500."""
+    session = await onboarded(api)
+    assert (
+        await api.put(
+            "/v1/me/ai-profile/notice",
+            json={"version": "introductions-3", "enabled": True},
+            headers=bearer(session),
+        )
+    ).status_code == 200
+    user_id = uuid.UUID(session["account"]["id"])
+    ahead = utcnow() + timedelta(seconds=5)  # as if the grant's clock had run ahead of the revocation's
+    async with AsyncSession(engine) as db:
+        record = await db.scalar(
+            select(ConsentRecord).where(
+                ConsentRecord.user_id == user_id,
+                ConsentRecord.kind == "ai_profile",
+                ConsentRecord.revoked_at.is_(None),
+            )
+        )
+        assert record is not None
+        grant_id = record.id
+        record.granted_at = ahead
+        await db.commit()
+    revoked = await api.post("/v1/me/consents/ai_profile/revoke", headers=bearer(session))
+    assert revoked.status_code == 200, revoked.text
+    async with AsyncSession(engine) as db:
+        record = await db.scalar(
+            select(ConsentRecord).where(
+                ConsentRecord.id == grant_id,
+                ConsentRecord.user_id == user_id,
+                ConsentRecord.kind == "ai_profile",
+            )
+        )
+        assert record is not None
+        assert record.revoked_at == record.granted_at
+    # The same through the AI choice itself.
+    again = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-3", "enabled": True},
+        headers=bearer(session),
+    )
+    assert again.status_code == 200
+    async with AsyncSession(engine) as db:
+        latest = await db.scalar(
+            select(ConsentRecord)
+            .where(ConsentRecord.user_id == user_id, ConsentRecord.revoked_at.is_(None))
+            .where(ConsentRecord.kind == "ai_profile")
+        )
+        assert latest is not None
+        latest.granted_at = utcnow() + timedelta(seconds=5)
+        await db.commit()
+    off = await api.put(
+        "/v1/me/ai-profile/notice",
+        json={"version": "introductions-3", "enabled": False},
+        headers=bearer(session),
+    )
+    assert off.status_code == 200, off.text
+    assert off.json()["consent"] is False
 
 
 # --- export ---------------------------------------------------------------------------------------
@@ -144,7 +198,8 @@ async def test_export_links_need_a_ready_export_and_expire(
             select(DataExport).where(DataExport.user_id == uuid.UUID(session["account"]["id"]))
         )
         assert export is not None
-        export.link_expires_at = utcnow() - timedelta(seconds=1)
+        # Margins of minutes, not seconds: this WSL2 host's wall clock was seen stepping back by 5.7 s.
+        export.link_expires_at = utcnow() - timedelta(minutes=10)
         await db.commit()
     assert (await api.get(replaced)).status_code == 404
 
@@ -157,7 +212,7 @@ async def test_export_links_need_a_ready_export_and_expire(
         assert export.storage_key
         key = export.storage_key
     done = await sweep(
-        engine, test_settings, now=utcnow() + timedelta(hours=test_settings.export_ttl_hours, seconds=1)
+        engine, test_settings, now=utcnow() + timedelta(hours=test_settings.export_ttl_hours, minutes=10)
     )
     assert done["exports_expired"] >= 1
     assert await get_storage().get(key) is None

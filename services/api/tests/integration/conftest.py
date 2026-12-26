@@ -26,6 +26,19 @@ if TYPE_CHECKING:
 HOW_TO = "Run `make test-integration` (it starts compose.test.yaml), or `make test-env-up` first."
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Under pytest-xdist, each worker runs against its own database and Redis database
+    (tests/support/workers.py), prepared before any test or fixture touches a service."""
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if worker and os.environ.get("ENVIRONMENT") == "test":
+        from tests.support.workers import prepare
+
+        try:
+            prepare(worker)
+        except UnsafeTargetError as error:
+            raise pytest.UsageError(f"Refusing to prepare worker {worker}: {error}") from error
+
+
 async def _probe(settings: Settings) -> None:
     engine = create_async_engine(str(settings.database_url))
     try:
@@ -81,6 +94,30 @@ async def engine(test_settings: Settings) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(str(test_settings.database_url))
     yield engine
     await engine.dispose()
+
+
+@pytest.fixture
+async def retire_new_people(engine: AsyncEngine) -> AsyncIterator[None]:
+    """After the test, the accounts it created leave matching (status restricted). Ranking keeps only the
+    best 50, and each worker's database keeps every earlier test's people: without this, the pair a later
+    test looks for can be crowded out of the top 50 by equally good leftovers, more so on fewer workers.
+    Use it in modules whose tests make matchable people."""
+    async with engine.connect() as connection:
+        started = await connection.scalar(text("SELECT now()"))
+    yield
+    async with engine.begin() as connection:
+        await connection.execute(
+            text(
+                "UPDATE match_requests SET state = 'cancelled', paused_reason = NULL"
+                " WHERE state IN ('waiting', 'paused')"
+                " AND user_id IN (SELECT id FROM users WHERE created_at >= :started)"
+            ),
+            {"started": started},
+        )  # a pass takes the longest-waiting 200 first: leftovers would fill it
+        await connection.execute(
+            text("UPDATE users SET status = 'restricted' WHERE created_at >= :started AND status = 'active'"),
+            {"started": started},
+        )
 
 
 @pytest.fixture

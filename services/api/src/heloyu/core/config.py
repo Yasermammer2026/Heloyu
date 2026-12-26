@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     auth_service_key_id: str = "heloyu-api-service"
     auth_timeout_seconds: float = 10.0
     auth_access_token_ttl_seconds: int = 900
+    # Revoking all sessions also covers tokens whose `iat`, from the auth server's clock, is up to this many
+    # seconds ahead of ours. Sessions started through the API afterwards are exempted (keep_new_session).
+    auth_revocation_skew_seconds: int = Field(default=2, ge=1, le=30)
     # External providers offered to clients; each must also be enabled in GoTrue.
     # "keycloak" is the test-only mock provider and is refused outside ENVIRONMENT=test.
     auth_oauth_providers: Annotated[list[str], NoDecode] = Field(default_factory=list)
@@ -84,6 +87,38 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     photo_max_bytes: int = 5 * 1024 * 1024
 
+    # Optional AI profile help (Phase 4.2, MAT-12/13); off unless set. "fake" is a deterministic stand-in for
+    # development and tests; "openai" needs OPENAI_API_KEY (server only, never in an app).
+    ai_profile_provider: Literal["off", "fake", "openai"] = "off"
+    openai_api_key: SecretStr = SecretStr("")
+    openai_profile_model: str = Field(default="gpt-6-luna", min_length=1, max_length=64)
+    openai_profile_reasoning: Literal["none", "low", "medium"] = "none"
+    ai_profile_wait_minutes: int = Field(default=10, ge=0, le=1440)
+    ai_profile_retry_hours: int = Field(default=24, ge=1, le=168)
+    ai_profile_timeout_seconds: float = Field(default=20, ge=1, le=60)
+    ai_profile_max_output_tokens: int = Field(default=400, ge=100, le=2000)
+    ai_profile_max_attempts: int = Field(default=3, ge=1, le=5)
+    ai_profile_person_daily: int = Field(default=4, ge=1, le=50, description="Calls per person per day.")
+    ai_questions_daily_calls: int = Field(default=2000, ge=0, le=100_000)
+    ai_pages_daily_calls: int = Field(default=1000, ge=0, le=100_000)
+    ai_profile_daily_calls: int = Field(
+        default=500, ge=0, le=100_000, description="Calls per day, all people."
+    )
+
+    # Introductions (Phase 4.4). Matching is on in development and test and off in production until rooms
+    # can carry messages (Phase 5, brief §2.10); unset means "on unless production". The numbers are the
+    # proposed defaults (DEC-01, DEC-03), all configurable.
+    matching_enabled: bool | None = None
+    circle_limit: int = Field(default=2, ge=1)
+    circle_backup_cooldown_hours: int = Field(default=24, ge=0)
+    circle_backup_days: int = Field(default=0, ge=0)
+    introduction_ttl_hours: int = Field(default=48, ge=1, le=24 * 14)
+    introduction_cooldown_days: int = Field(default=90, ge=1, le=3650)
+    introduction_expiries_before_pause: int = Field(default=2, ge=1, le=10)
+    # Partner break (CIR-10): the normal limit counts partnerships where neither person is on a break;
+    # the cap counts every partnership plus an open partner introduction. Proposed, configurable.
+    partner_limit: int = Field(default=5, ge=1, description="Active partners (none on a break).")
+
     @field_validator("cors_origins", "auth_oauth_providers", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
@@ -96,7 +131,19 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CAMPUS_HASH_KEY must be set to a secret of at least 32 characters in production"
             )
+        if self.is_production and self.matching_on and self.ai_profile_provider == "off":
+            raise ValueError("Production matching requires an AI provider")
+        if self.environment == "production" and self.ai_profile_provider == "fake":
+            raise ValueError("AI_PROFILE_PROVIDER=fake is for development and tests only")
+        if self.ai_profile_provider == "openai" and not self.openai_api_key.get_secret_value():
+            raise ValueError("AI_PROFILE_PROVIDER=openai needs OPENAI_API_KEY")
         return self
+
+    @property
+    def matching_on(self) -> bool:
+        if self.matching_enabled is not None:
+            return self.matching_enabled
+        return self.environment != "production"
 
     @property
     def is_production(self) -> bool:

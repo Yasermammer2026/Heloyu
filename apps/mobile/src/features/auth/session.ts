@@ -26,10 +26,20 @@ async function store(session: Session): Promise<void> {
   await secure.set(keys.refreshToken, session.refresh_token);
 }
 
+const endHandlers = new Set<(accountId: string) => void>();
+
+/** Runs when a session ends here (sign-out, or the server ending it), e.g. to forget local drafts. */
+export function onSessionEnd(handler: (accountId: string) => void): () => void {
+  endHandlers.add(handler);
+  return () => endHandlers.delete(handler);
+}
+
 async function clear(): Promise<void> {
+  const accountId = useSession.getState().account?.id;
   accessToken = null;
   await secure.remove(keys.refreshToken);
   useSession.setState({ phase: 'signedOut', account: null });
+  if (accountId) for (const handler of endHandlers) handler(accountId);
 }
 
 async function refreshOnce(): Promise<string | null> {

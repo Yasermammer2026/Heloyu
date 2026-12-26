@@ -120,7 +120,8 @@ class Report(Base):
     __tablename__ = "reports"
     __table_args__ = (
         CheckConstraint(f"category IN ({_values(ReportCategory)})", name="category_known"),
-        CheckConstraint("context IN ('profile')", name="context_known"),
+        CheckConstraint("context IN ('profile', 'introduction', 'room', 'hello')", name="context_known"),
+        CheckConstraint("char_length(hello_snapshot) <= 140", name="hello_snapshot_length"),
         CheckConstraint("reporter_id IS NULL OR reporter_id <> subject_id", name="not_self"),
         CheckConstraint("char_length(details) <= 1000", name="details_length"),
         Index("ix_reports_reporter_created", "reporter_id", "created_at"),
@@ -137,6 +138,15 @@ class Report(Base):
     category: Mapped[str] = mapped_column(String(32))
     context: Mapped[str] = mapped_column(String(16), default="profile")
     details: Mapped[str | None] = mapped_column(Text)
+    # Where the reporter met them (4.6). Only the place is kept, never anything else from it.
+    room_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("rooms.id", ondelete="SET NULL"))
+    introduction_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("introductions.id", ondelete="SET NULL")
+    )
+    # Evidence: the hello exactly as it read when reported, so a later edit can't hide it. Staff see it
+    # only on the case (brief: "except the evidence attached to a report").
+    page_snapshot: Mapped[str | None] = mapped_column(Text)
+    hello_snapshot: Mapped[str | None] = mapped_column(String(140))
     created_at: Mapped[datetime] = created_at()
 
 

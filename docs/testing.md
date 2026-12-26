@@ -74,11 +74,18 @@ Run the smallest set of tests that proves a change, and leave the full suites to
 `scripts/affected.mts` maps the changed files to the checks that cover them. Changed files are the working tree against `BASE` (default `HEAD`; use `BASE=origin/main` for a whole branch) plus untracked files.
 
 - **Always:** Prettier on the changed files.
-- **Backend:** ruff and mypy, plus unit tests. Integration tests and the live contract also run on the test stack when anything outside `tests/unit/` changed.
-- **Shared package:** its lint, types and tests, plus the whole mobile suite and admin lint/types, because both import it. The API client also gets the live contract.
+- **Backend:** ruff and mypy, plus unit tests. Integration tests and the live contract also run on the test stack when anything outside `tests/unit/` changed, selected by module:
+  - each integration file declares the modules it exercises with `pytest.mark.covers("auth", "accounts")`;
+  - a change in `src/heloyu/modules/<m>/` runs the files covering `<m>` or any module importing it, directly or not (an import scan of `src/heloyu/modules/`), through `make test-integration-only TESTS="…"`;
+  - a changed integration file runs that file;
+  - `core/`, `infrastructure/`, `models.py`, `main.py`, migrations, `conftest.py`, `tests/support/` and backend settings still run every integration test, and so does a module no file covers.
+- **Shared package:** its lint, types and tests, plus the whole mobile suite and admin lint/types, because both import it. The API client also gets the live contract. `jest --findRelatedTests` was tried on a package file and found no mobile tests (Jest does not follow the workspace imports), so the whole mobile suite stays.
 - **Mobile source:** types, ESLint on the changed files, and `jest --findRelatedTests` on them. Deleted files or mobile configuration run the whole mobile suite.
 - **Admin:** lint and types. It prints a reminder for `make test-admin`, or runs it with `E2E=1`.
 - **Maestro flows and mobile UI:** prints the affected flows, for example `make test-mobile-e2e FLOWS="design-system"`. The device is never driven automatically.
+  - Flows are read from `apps/mobile/.maestro/` (without `config.yaml` and the on-demand `screenshots-*`).
+  - Feature folders and route files map to the flows that use them (`FEATURE_FLOWS` and `ROUTE_FLOWS` in `scripts/affected.mts`). A subflow or script maps to the flows that run it, directly or through other subflows. `src/ui/` and `src/dev/` map to `design-system`; `lib/`, `providers/`, the root layouts and anything unlisted map to every flow.
+  - A script test fails if a feature folder or a flow has no mapping, or if an integration file declares no module.
 - **`scripts/`:** the script tests.
 - **Fallback to `make check`:** shared configuration (root `package.json`, lockfiles, Makefile, compose files, CI, Docker, tsconfig, lint/format config, the test wrappers) or any path it can't classify. An unknown change is never under-tested.
 
@@ -114,9 +121,19 @@ The job count, also passed as Jest `--maxWorkers`, comes from `scripts/paralleli
 
 Lint, type checks and the admin build run at lower CPU priority (`nice -n 10`): each of those jobs starts several processes itself, so without it the CPUs are oversubscribed and timing-sensitive tests slow down. On 2026-12-19, before this was added, the 1.2 s showcase render test hit Jest's 5 s timeout under a parallel `make check`. Test timeouts are never raised to compensate for load.
 
-Only work that uses no shared state runs concurrently. Backend integration tests and the live contract are the only suites that use the test database and Redis, and they run serially in one job.
+Only work that uses no shared state runs concurrently. Backend integration tests and the live contract are the only suites that use the test database and Redis, and they run in one job.
 
-**End to end.** `make test-e2e` (and `gate`) starts one test stack, runs the admin suite, then the Maestro flows, each after a guarded `test-db-reset`. Nothing overlaps the device run: the admin suite finishes before the test Metro starts and builds its bundle. On 2026-12-19, overlapping them on a host with about 2 GB free starved the emulator: the app hit an ANR, and Docker Desktop restarted.
+**Parallel integration tests (pytest-xdist).** Inside that job, the integration tests run on `PYTEST_WORKERS` workers (min(4, jobs); override with `PYTEST_WORKERS=n`):
+
+- Worker `gwN` uses its own database `heloyu_gwN_test` (created, reset, migrated and seeded when the worker starts) and Redis database `4 + N`, prepared by `tests/support/workers.py` behind the same guards as `make test-db-reset`, plus a check that the name is a worker name (unit-tested in `tests/unit/test_workers.py`).
+- GoTrue, Mailpit and S3 stay shared: tests use unique addresses and object keys there.
+- Tests marked `serial` run alone afterwards: the Celery broker test (one shared broker), and the refresh-token reuse test (under parallel load GoTrue sometimes no longer finds a refresh token two rotations old, so its replay can't end the family).
+- Parametrised tests must produce the same ids in every worker: no random values at collection time.
+- Coverage is combined across workers and the serial pass (`--cov-append`); the gates read the total.
+- Kept after three full runs in a row passed (see Measured timings).
+- Each worker's database keeps the rows earlier tests made. Modules whose tests make matchable people use the `retire_new_people` fixture (`tests/integration/conftest.py`): afterwards their requests are cancelled and their accounts restricted, so leftovers never crowd a later test's pair out of the top 50 or the pass's first 200. GitHub runs two workers, so check matching changes with `PYTEST_WORKERS=2 make coverage-backend` too.
+
+**End to end.** The test stack's `worker-test` and `beat-test` (Compose profile `e2e`) run only for the end-to-end suites (`TEST_E2E=1`, set by `make test-admin`, `test-mobile-e2e` and `test-e2e`), so introductions expire and e-mails go out as in development; unit and integration runs never have a worker. `make test-e2e` (and `gate`) starts one test stack, runs the admin suite, then the Maestro flows, each after a guarded `test-db-reset`. Nothing overlaps the device run: the admin suite finishes before the test Metro starts and builds its bundle. On 2026-12-19, overlapping them on a host with about 2 GB free starved the emulator: the app hit an ANR, and Docker Desktop restarted.
 
 The suites stay sequential because future auth, onboarding and moderation flows will change state. To run e2e suites in parallel later, give each suite its own stack (database, Redis and API). State-changing tests must create their own uniquely named fixtures and never depend on another test's data.
 
@@ -131,6 +148,8 @@ The suites stay sequential because future auth, onboarding and moderation flows 
 3. **Bundle cache.** The bundle has its own persistent cache at `node_modules/.cache/metro-test-<hash of the test API URL>` (`EXPO_METRO_CACHE_OUTPUT_DIR`), separate from the development cache. Repeat runs skip the cold rebuild that `--clear` used to force every time. `E2E_CLEAN=1` rebuilds from scratch.
 4. **Bundle prefetch** before the first flow, so cold start doesn't wait for bundling.
 5. **Flows:** every flow by default, `FLOWS="foundation design-system"` for chosen flows, or `TAGS=smoke` by tag.
+
+**Ready accounts.** Flows that don't test sign-up or onboarding (`profile`, `safety`, and the Phase 4 flows) start from a ready account. `scripts/ready-account.js` registers, reads the code from the test Mailpit, verifies and completes onboarding through the real test API (the same calls the app makes; loopback test services only), and the flow then signs in on the real screen. Sign-up and onboarding stay covered through the screens by `auth-email`, `auth-arabic`, `onboarding`, `campus` (its invite starts before sign-up) and `journey`.
 
 Flows synchronise on conditions only (visible text, test IDs, `waitForAnimationToEnd`), never on fixed sleeps.
 
@@ -154,6 +173,20 @@ Wall-clock seconds on the development machine (WSL2, 14 CPUs, 2026-12-19). Befor
 | Maestro: test Metro start to bundle ready                     | cold rebuild every run (`--clear`)        | 4 (warm test cache)                          |
 | Maestro flows (design-system / language-switch)               | 170 / 53                                  | 143 / 42                                     |
 | Maestro, rerun only the affected flows                        | not possible (all flows)                  | `FLOWS=…`: 219 total for 2 flows incl. stack |
+
+**2026-12-22 (Phase 4, slice 4.0)**, same machine:
+
+| What                                  | Before                  | After                                                             |
+| ------------------------------------- | ----------------------- | ----------------------------------------------------------------- |
+| `make check`, fresh                   | 5 min 23 s              | 2 min 27 s – 2 min 41 s (5 runs)                                  |
+| Backend integration suite (302 tests) | 3 min 24 s, one process | 1 min 20 s – 1 min 23 s (3 runs, 4 workers + serial pass)         |
+| Tier 1, one backend module change     | every integration test  | the files covering it and its importers (a leaf module: one file) |
+| Maestro `profile`                     | 15 min 35 s¹            | 2 min 21 s                                                        |
+| Maestro `safety`                      | 17 min 16 s¹            | 2 min 48 s                                                        |
+
+¹ From the UI-refinement release gate (2026-12-21), on an emulator that had been running for a long time; the old flows could not be rerun on the same fresh emulator because the host had under 3 GB free (the preflight refused, and was not overridden). The new flows skip sign-up and onboarding through the screens, which accounted for most of each flow's device time.
+
+Nothing was lost: test counts before and after are 559 → 578 backend (+3 revocation, +16 worker-guard tests), 386 mobile, 53 package and 25 → 31 script tests; backend coverage 96.38% → 96.92%. Four deliberate faults (a backend rule, a design-token colour, a mobile screen condition, a visibility permission) each made `make test-changed` fail, and were then restored.
 
 The parallel `check` saves little on its own, because the backend coverage job waits for the test stack to start (about 25 s of the 50). The large savings come from never repeating an identical gate and from tier 1.
 

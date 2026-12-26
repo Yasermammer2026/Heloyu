@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from heloyu.core.errors import AppError, invalid
 from heloyu.infrastructure.models import utcnow
 from heloyu.modules.accounts import service as accounts
-from heloyu.modules.accounts.models import AccountStatus, ConsentKind, ConsentRecord, LegalKind, User
+from heloyu.modules.accounts.models import AccountStatus, ConsentKind, LegalKind, User
 from heloyu.modules.audit.service import record
 from heloyu.modules.languages import service as catalogue
 from heloyu.modules.languages.models import Language
@@ -28,7 +28,7 @@ from heloyu.modules.profiles.models import (
     UserLanguage,
 )
 from heloyu.modules.profiles.schemas import (
-    CompleteIn,
+    AgreementIn,
     InterestOut,
     LanguagesIn,
     OnboardingOut,
@@ -84,6 +84,10 @@ async def set_languages(session: AsyncSession, user: User, data: LanguagesIn) ->
     spoken = await _resolve(session, data.spoken, "spoken")
     if {language.id for language in targets} & {language.id for language in spoken}:
         raise invalid({"spoken": ["also_a_target"]})
+    if any(data.spoken_levels.get(lang.code) in (None, "unknown") for lang in spoken):
+        raise invalid({"spoken_levels": ["required"]})
+    if data.spoken_levels.keys() - {language.code for language in spoken}:
+        raise invalid({"spoken_levels": ["unknown_language"]})
     active = await catalogue.find(session, data.active)
     await session.execute(delete(UserLanguage).where(UserLanguage.user_id == user.id))
     for position, (language, target) in enumerate(zip(targets, data.targets, strict=True)):
@@ -98,7 +102,15 @@ async def set_languages(session: AsyncSession, user: User, data: LanguagesIn) ->
             )
         )
     for position, language in enumerate(spoken):
-        session.add(UserLanguage(user_id=user.id, language_id=language.id, role="spoken", position=position))
+        session.add(
+            UserLanguage(
+                user_id=user.id,
+                language_id=language.id,
+                role="spoken",
+                level=data.spoken_levels.get(language.code),
+                position=position,
+            )
+        )
     await session.flush()
 
 
@@ -122,8 +134,12 @@ def _text(fields: dict[str, str | None], required: set[str]) -> dict[str, str | 
 
 
 async def set_profile(session: AsyncSession, user: User, data: ProfileIn) -> Profile:
-    tidy = _text(data.model_dump(), required={"display_name"})
+    country = data.home_country.upper()
+    if not is_country(country):
+        raise invalid({"home_country": ["unknown_country"]})
+    tidy = _text(data.model_dump(exclude={"home_country"}), required={"display_name"})
     profile = await profile_of(session, user)
+    profile.home_country = country
     for name, value in tidy.items():
         setattr(profile, name, value)
     await session.flush()
@@ -134,10 +150,7 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
     errors: dict[str, list[str]] = {}
     if data.timezone not in _time_zones():
         errors["timezone"] = ["unknown_time_zone"]
-    country = data.home_country.upper() if data.home_country else None
-    if country and not is_country(country):
-        errors["home_country"] = ["unknown_country"]
-    if data.scope == "country" and not country:
+    if data.scope == "country" and not (await profile_of(session, user)).home_country:
         errors["home_country"] = ["required_for_country_scope"]
     codes = list(dict.fromkeys(code.strip().lower() for code in data.interests))
     interests = list(await session.scalars(select(Interest).where(Interest.code.in_(codes), Interest.listed)))
@@ -145,12 +158,13 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
         errors["interests"] = ["unknown_interest"]
     if errors:
         raise invalid(errors)
-    if data.scope == "campus" and not await catalogue.campus_scope_allowed(session, user):
-        raise AppError(409, "campus_needs_membership", "Verify your university to use Campus.")
+    if data.scope in ("campus", "students") and not await catalogue.campus_scope_allowed(session, user):
+        raise AppError(
+            409, "campus_needs_membership", "Verify your university email to use either university scope."
+        )
 
     profile = await profile_of(session, user)
     profile.gender = data.gender
-    profile.home_country = country
     await session.execute(delete(UserInterest).where(UserInterest.user_id == user.id))
     for interest in interests:
         session.add(UserInterest(user_id=user.id, interest_id=interest.id))
@@ -164,7 +178,8 @@ async def set_preferences(session: AsyncSession, user: User, data: PreferencesIn
     preferences.comfortable_with = data.comfortable_with
     preferences.scope = data.scope
     preferences.timezone = data.timezone
-    preferences.frequency = data.frequency
+    if "frequency" in data.model_fields_set:  # omitted (as onboarding does): keep the saved answer
+        preferences.frequency = data.frequency
     await session.flush()
     return preferences
 
@@ -190,7 +205,17 @@ async def languages_out(session: AsyncSession, user_id: uuid.UUID, locale: str) 
         if row.role == "target"
     ]
     spoken = [out for row, out in zip(rows, named, strict=True) if row.role == "spoken"]
-    return UserLanguagesOut(targets=targets, spoken=spoken)
+    return UserLanguagesOut.model_validate(
+        {
+            "targets": targets,
+            "spoken": spoken,
+            "spoken_levels": {
+                languages[row.language_id].code: row.level
+                for row in rows
+                if row.role == "spoken" and row.level
+            },
+        }
+    )
 
 
 async def _interest_codes(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
@@ -205,25 +230,25 @@ async def _interest_codes(session: AsyncSession, user_id: uuid.UUID) -> list[str
 
 
 async def spark_enabled(session: AsyncSession, user_id: uuid.UUID) -> bool:
-    latest = await session.scalar(
-        select(ConsentRecord)
-        .where(ConsentRecord.user_id == user_id, ConsentRecord.kind == ConsentKind.AI_ASSIST)
-        .order_by(ConsentRecord.granted_at.desc())
-        .limit(1)
-    )
-    return latest is not None and latest.revoked_at is None
+    return await accounts.consent_on(session, user_id, ConsentKind.AI_ASSIST)
 
 
 async def onboarding(session: AsyncSession, user: User, locale: str) -> OnboardingOut:
     languages = await languages_out(session, user.id, locale)
     profile = await session.get(Profile, user.id)
     preferences = await session.get(Preferences, user.id)
-    if not any(target.active for target in languages.targets) or not languages.spoken:
+    if (
+        not any(target.active for target in languages.targets)
+        or not languages.spoken
+        or any(languages.spoken_levels.get(lang.code) in (None, "unknown") for lang in languages.spoken)
+    ):
         step = "languages"
-    elif profile is None or not profile.display_name:
+    elif profile is None or not profile.display_name or not profile.home_country:
         step = "you"
-    elif preferences is None:
+    elif preferences is None or not profile.gender or not await _interest_codes(session, user.id):
         step = "rhythm"
+    elif await _agreed(session, user):
+        step = "questions"
     else:
         step = "promise"
     profile_out = ProfileOut.model_validate(
@@ -254,12 +279,40 @@ async def onboarding(session: AsyncSession, user: User, locale: str) -> Onboardi
     )
 
 
-async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
-    """V3 p. 7: the promise, the 18+ attestation and the optional Spark choice; the account becomes active."""
+async def _current_rules_accepted(session: AsyncSession, user: User) -> bool:
+    from heloyu.modules.accounts.models import ConsentRecord
+
+    rules = await accounts.current_legal(session, LegalKind.COMMUNITY_RULES, "en")
+    return (
+        await session.scalar(
+            select(ConsentRecord.id).where(
+                ConsentRecord.user_id == user.id,
+                ConsentRecord.kind == ConsentKind.COMMUNITY_RULES,
+                ConsentRecord.document_version == rules.version,
+                ConsentRecord.revoked_at.is_(None),
+            )
+        )
+        is not None
+    )
+
+
+async def _agreed(session: AsyncSession, user: User) -> bool:
+    from heloyu.modules.questions.service import accepted
+
+    return await _current_rules_accepted(session, user) and await accepted(session, user.id)
+
+
+async def _pending(session: AsyncSession, user: User) -> OnboardingOut:
+    await session.refresh(user, with_for_update=True)
     if user.status != AccountStatus.ONBOARDING:
         raise AppError(409, "already_onboarded", "Onboarding is already complete.")
-    state = await onboarding(session, user, "en")
-    if state.step != "promise":
+    return await onboarding(session, user, user.language)
+
+
+async def agree(session: AsyncSession, user: User, data: AgreementIn) -> None:
+    """Save the two required records together. Retrying never creates a second grant."""
+    state = await _pending(session, user)
+    if state.step not in ("promise", "questions"):
         raise AppError(
             409, "onboarding_incomplete", "Some answers are still missing.", fields={state.step: ["missing"]}
         )
@@ -271,14 +324,28 @@ async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
             "Review the latest community rules.",
             fields={"community_rules_version": ["outdated_version"]},
         )
-    now = utcnow()
+    if state.step == "questions":
+        return
+    if not await _current_rules_accepted(session, user):
+        accounts.grant(session, user.id, ConsentKind.COMMUNITY_RULES, "onboarding", rules.version)
+    from heloyu.modules.questions.service import accepted
+
+    if not await accepted(session, user.id):
+        accounts.grant(session, user.id, ConsentKind.AI_PROFILE, "onboarding", data.notice_version)
+    await session.flush()
+
+
+async def complete(session: AsyncSession, user: User) -> None:
+    """Only final answers count. An interrupted client can retry after answering."""
+    from heloyu.modules.questions.service import finished
+
+    state = await _pending(session, user)
+    if state.step != "questions" or not await finished(session, user.id):
+        raise AppError(
+            409, "onboarding_incomplete", "Finish onboarding first.", fields={state.step: ["missing"]}
+        )
     user.status = AccountStatus.ACTIVE
-    user.adult_attested_at = now
-    user.onboarded_at = now
-    accounts.grant(session, user.id, ConsentKind.ADULT_ATTESTATION, "onboarding")
-    accounts.grant(session, user.id, ConsentKind.COMMUNITY_RULES, "onboarding", rules.version)
-    if data.spark:
-        accounts.grant(session, user.id, ConsentKind.AI_ASSIST, "onboarding")
+    user.onboarded_at = utcnow()
     record(
         session,
         "account.onboarded",
@@ -286,7 +353,7 @@ async def complete(session: AsyncSession, user: User, data: CompleteIn) -> None:
         actor_id=user.id,
         subject_type="user",
         subject_id=user.id,
-        details={"spark": data.spark},
+        details={"spark": False},
     )
     await session.flush()
 

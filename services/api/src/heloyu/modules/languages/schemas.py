@@ -8,7 +8,7 @@ from heloyu.modules.languages.levels import Level
 Locale = Literal["en", "ar"]
 MatchingStatusOut = Literal["open", "waitlist", "closed"]
 Format = Literal["partner", "circle"]
-ScopeIn = Literal["campus", "country", "world"]
+ScopeIn = Literal["campus", "students", "country", "world"]
 
 
 class LanguageOut(BaseModel):

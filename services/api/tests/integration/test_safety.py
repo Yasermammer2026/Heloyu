@@ -36,7 +36,7 @@ from heloyu.modules.safety.schemas import ReportIn
 from tests.support.accounts import PASSWORD, bearer, sign_in
 from tests.support.onboarding import onboarded
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("safety", "accounts", "audit")]
 
 
 async def fictional(api: AsyncClient, session: dict[str, Any]) -> list[dict[str, str]]:
@@ -387,7 +387,8 @@ async def test_support_requests_are_listed_validated_and_rate_limited(api: Async
     ("method", "path"),
     [
         ("post", "/v1/blocks"),
-        ("delete", f"/v1/blocks/{uuid.uuid4()}"),
+        # A fixed id: every pytest-xdist worker must collect the same test names.
+        ("delete", "/v1/blocks/00000000-0000-4000-8000-000000000001"),
         ("get", "/v1/me/blocks"),
         ("post", "/v1/reports"),
         ("get", "/v1/me/reports"),

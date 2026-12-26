@@ -7,15 +7,19 @@ import type { Shape } from './shape.ts';
 export const profileEn = {
   title: 'Profile',
   onlyMatches: 'Only matches see this',
+  onlyYou: 'Only you see this',
+  languages: 'Speaks {{spoken}} · Learning {{target}} · {{level}}',
   tapEye: 'Tap the eye to choose who sees each line.',
   lines: {
-    home_region: 'Home',
+    home_country: 'Home country',
+    home_region: 'City or region',
     days: 'Work',
     reason: 'Why {{language}}',
     reasonGeneric: 'Why this language',
     age: 'Age',
     three_words: 'Three words',
     university: 'University',
+    photo: 'Photo',
   },
   notAdded: 'Not added',
   photo: {
@@ -47,9 +51,22 @@ export const profileEn = {
   settings: {
     title: 'Settings',
     pause: { title: 'Pause matching', body: 'Friends stay' },
-    spark: { title: 'Spark AI', body: 'Only you see it' },
-    quiet: { title: 'Quiet hours', range: '{{start}} – {{end}}' },
+    spark: { title: 'Spark AI', body: 'Optional AI help' },
+    quiet: {
+      title: 'Quiet hours',
+      range: '{{start}} – {{end}}',
+      change: 'Quiet hours times',
+      note: 'No e-mails or notifications from us in these hours, in your time zone.',
+      from: 'From',
+      until: 'Until',
+      same: 'Choose different start and end hours.',
+      save: 'Save',
+    },
     larger: { title: 'Larger text', body: 'Aa → Aa' },
+    localTime: {
+      title: 'Show my local time in rooms',
+      body: 'Only people who show theirs see yours. A time zone says roughly where you are.',
+    },
     notifications: {
       title: 'Notifications',
       count: '{{on}} of {{total}} on',
@@ -77,7 +94,7 @@ export const profileEn = {
   },
   errors: {
     load: 'Your profile didn’t load.',
-    campus_needs_membership: 'Campus needs a verified university email first.',
+    campus_needs_membership: 'Campus and University students require a verified university email.',
     home_country: 'Choose where home is to look in your country.',
     save: 'That didn’t save. Try again.',
   },
@@ -86,15 +103,19 @@ export const profileEn = {
 export const profileAr: Shape<typeof profileEn> = {
   title: 'الملف الشخصي',
   onlyMatches: 'يراه من تطابقت معهم فقط',
+  onlyYou: 'لا يراه أحد غيرك',
+  languages: 'لغات التحدث: {{spoken}} · لغة التعلّم: {{target}} · {{level}}',
   tapEye: 'اضغط على العين لتختار من يرى كل سطر.',
   lines: {
-    home_region: 'الموطن',
+    home_country: 'بلدك',
+    home_region: 'المدينة أو المنطقة',
     days: 'العمل',
     reason: 'لماذا {{language}}',
     reasonGeneric: 'لماذا هذه اللغة',
     age: 'العمر',
     three_words: 'ثلاث كلمات',
     university: 'الجامعة',
+    photo: 'الصورة',
   },
   notAdded: 'لم يُضف',
   photo: {
@@ -126,9 +147,22 @@ export const profileAr: Shape<typeof profileEn> = {
   settings: {
     title: 'الإعدادات',
     pause: { title: 'إيقاف التطابق مؤقتًا', body: 'يبقى الأصدقاء' },
-    spark: { title: 'Spark AI', body: 'تراه أنت فقط' },
-    quiet: { title: 'ساعات الهدوء', range: '{{start}} – {{end}}' },
+    spark: { title: 'Spark AI', body: 'مساعدة اختيارية بالذكاء الاصطناعي' },
+    quiet: {
+      title: 'ساعات الهدوء',
+      range: '{{start}} – {{end}}',
+      change: 'أوقات ساعات الهدوء',
+      note: 'لن نرسل إليك رسائل بريد أو إشعارات في هذه الساعات، بتوقيتك المحلي.',
+      from: 'من',
+      until: 'حتى',
+      same: 'اختر ساعة بداية مختلفة عن ساعة النهاية.',
+      save: 'حفظ',
+    },
     larger: { title: 'نص أكبر', body: 'Aa ← Aa' },
+    localTime: {
+      title: 'إظهار وقتي المحلي في الغرف',
+      body: 'لا يراه إلا من يُظهر وقته أيضًا. المنطقة الزمنية تدلّ تقريبًا على مكانك.',
+    },
     notifications: {
       title: 'الإشعارات',
       count: '{{on}} من {{total}} مفعّلة',
@@ -156,7 +190,7 @@ export const profileAr: Shape<typeof profileEn> = {
   },
   errors: {
     load: 'لم يُحمَّل ملفك الشخصي.',
-    campus_needs_membership: 'تحتاج الجامعة إلى بريد جامعي موثّق أولًا.',
+    campus_needs_membership: 'يتطلب خيارا الجامعة وطلاب الجامعات بريدًا جامعيًا موثّقًا.',
     home_country: 'اختر موطنك لتبحث في بلدك.',
     save: 'لم يُحفظ ذلك. حاول مرة أخرى.',
   },

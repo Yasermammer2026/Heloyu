@@ -50,6 +50,8 @@ from heloyu.modules.staff.models import StaffMember
 logger = logging.getLogger("heloyu.auth")
 
 REGISTER_IP = Limit("register-ip", 20, 3600)
+# The isolated emulator and all its fictional accounts share one network address.
+TEST_REGISTER_IP = Limit("register-ip", 200, 3600)
 REGISTER_EMAIL = Limit("register-email", 5, 3600)
 VERIFY_EMAIL = Limit("verify-email", 10, 900)
 SIGN_IN_ACCOUNT = Limit("sign-in-account", 10, 900)
@@ -169,7 +171,9 @@ class AuthService:
         email = data.email.lower()
         accounts.check_date_of_birth(data.date_of_birth, self.settings.minimum_age)
         await accounts.check_legal_versions(self.session, data.terms_version, data.privacy_version)
-        await ratelimit.enforce(self.redis, REGISTER_IP, self.ip)
+        await ratelimit.enforce(
+            self.redis, TEST_REGISTER_IP if self.settings.environment == "test" else REGISTER_IP, self.ip
+        )
         await ratelimit.enforce(self.redis, REGISTER_EMAIL, email)
         try:
             existing = await self.provider.find_user_by_email(email)

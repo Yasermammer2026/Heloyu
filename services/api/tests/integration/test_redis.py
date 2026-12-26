@@ -5,7 +5,7 @@ from redis.asyncio import Redis
 
 from heloyu.infrastructure.cache import get_redis
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.covers("infrastructure")]
 
 
 async def test_app_redis_client_round_trip(key_prefix: str, redis_client: Redis) -> None:

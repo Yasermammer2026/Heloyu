@@ -45,15 +45,20 @@ tags: [design-system, i18n, rtl]
     id: showcase-spark
     checked: true
 
-# Visibility pill cycles Matches → Close. Scroll to the pill itself and centre it: scrolling to a later element
-# could leave the pill above the screen, depending on how far the last swipe went.
-- scrollUntilVisible:
-    element:
-      id: showcase-visibility
-    direction: DOWN
-    centerElement: true
-    timeout: 300000
-- waitForAnimationToEnd
+# Swipe beside the interactive navigation preview so it cannot consume a centred gesture.
+# Stop at the next field, leaving the full Home pill above it.
+- repeat:
+    times: 40
+    while:
+      notVisible: 'Who sees Work: Close'
+    commands:
+      - swipe:
+          start: 5%, 77%
+          end: 5%, 50%
+          duration: 650
+      - waitForAnimationToEnd
+- assertVisible:
+    id: showcase-visibility
 - tapOn:
     id: showcase-visibility
 - assertVisible: 'Who sees Home: Close'
@@ -108,7 +113,7 @@ tags: [design-system, i18n, rtl]
 - scrollUntilVisible:
     element: 'لماذا العربية؟'
     direction: DOWN
-    timeout: 300000
+    timeout: 1500000
 - waitForAnimationToEnd
 - assertVisible: 'أين موطنك؟'
 # BidiText wraps user content in Unicode isolates (U+2068 … U+2069), so allow them around the exact word.

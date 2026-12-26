@@ -1,0 +1,158 @@
+appId: com.heloyu.app
+name: 'People: meet a second partner by request (English)'
+tags: [people]
+---
+- runFlow: subflows/open-app.yaml
+# Omar practises English and speaks Arabic, and is already looking for a partner.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Omar
+      START: partner
+- evalScript: ${output.partnerEmail = output.email}
+- evalScript: ${output.partnerPassword = output.password}
+# Lina practises Arabic and speaks English.
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: ar
+      NAME: Lina
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: home-hero-meet
+    timeout: 30000
+- assertVisible: 'Meet someone'
+- assertVisible:
+    id: nav-bar
+- tapOn:
+    id: home-hero-action
+- extendedWaitUntil:
+    visible:
+      id: finding-screen
+    timeout: 20000
+- assertVisible: 'Ready when you are\.'
+- tapOn:
+    id: finding-start
+# The API queues a matching pass; the test worker makes the introduction and the app looks again while waiting.
+- extendedWaitUntil:
+    visible:
+      id: introduction-heading
+    timeout: 120000
+- assertVisible: '.*Lina.*, meet .*Omar.*\.'
+- assertVisible: 'You can help each other with your languages|You can help each other with .*'
+- assertVisible:
+    id: introduction-choices
+- assertNotVisible: '.*unread.*|Talk now'
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- assertVisible:
+    id: introduction-take-back
+# Omar says hello too.
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-back
+    timeout: 30000
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: nav-people
+    timeout: 30000
+- tapOn:
+    id: nav-people
+- extendedWaitUntil:
+    visible:
+      id: home-format-partner
+    timeout: 30000
+- assertVisible:
+    id: home-hero-partner
+- takeScreenshot: home-1-partner-en
+- runScript:
+    file: scripts/ready-account.js
+    env:
+      TARGET: en
+      NAME: Maya
+      START: partner
+- evalScript: ${output.partnerEmail = output.email}
+- evalScript: ${output.partnerPassword = output.password}
+- tapOn:
+    id: home-format-partner
+- extendedWaitUntil:
+    visible:
+      id: finding-screen
+    timeout: 20000
+- assertVisible: 'Ready when you are\.'
+- tapOn:
+    id: finding-start
+# The API queues a matching pass; the test worker makes the introduction and the app looks again while waiting.
+- extendedWaitUntil:
+    visible:
+      id: introduction-heading
+    timeout: 120000
+- assertVisible: '.*Lina.*, meet .*Maya.*\.'
+- assertVisible: 'You can help each other with your languages|You can help each other with .*'
+- assertVisible:
+    id: introduction-choices
+- assertNotVisible: '.*unread.*|Talk now'
+- tapOn:
+    id: introduction-say-hello
+- extendedWaitUntil:
+    visible:
+      id: introduction-waiting
+    timeout: 20000
+- assertVisible:
+    id: introduction-take-back
+# Maya says hello too.
+- runScript:
+    file: scripts/answer-introduction.js
+    env:
+      EMAIL: ${output.partnerEmail}
+      PASSWORD: ${output.partnerPassword}
+      ANSWER: accept
+- extendedWaitUntil:
+    visible:
+      id: its-a-yes
+    timeout: 60000
+- tapOn:
+    id: open-room
+- extendedWaitUntil:
+    visible:
+      id: room-back
+    timeout: 30000
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: nav-people
+    timeout: 30000
+- tapOn:
+    id: nav-people
+- extendedWaitUntil:
+    visible:
+      id: home-partners
+    timeout: 30000
+- assertVisible: '.*Maya.*'
+- assertVisible: '.*Omar.*'
+- takeScreenshot: home-2-partners-en

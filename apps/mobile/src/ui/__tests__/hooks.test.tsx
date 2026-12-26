@@ -12,6 +12,7 @@ test('the app loads exactly the font faces the tokens name', () => {
   const tokenFaces = new Set([
     ...Object.values(typography.families.latin),
     ...Object.values(typography.families.arabic),
+    ...Object.values(typography.families.display),
   ]);
   expect(new Set(Object.keys(appFonts))).toEqual(tokenFaces);
 });

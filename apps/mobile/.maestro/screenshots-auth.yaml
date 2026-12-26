@@ -35,7 +35,7 @@ tags: [screenshots]
     env:
       TARGET: en
       NAME: Layla
-      HOME: 'التعارف يبدأ قريبًا'
+      HOME: 'تحيّتك'
 - takeScreenshot: auth-signed-in-ar
 - runFlow:
     file: subflows/sign-out.yaml

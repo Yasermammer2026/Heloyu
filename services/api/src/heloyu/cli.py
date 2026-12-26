@@ -8,6 +8,12 @@ add-invite      --domain D [--slug S] [--label L] [--days N]
 create-staff    --email E --name N --role support|moderator|operations|administrator [--language en|ar]
                 Create a staff account (the first administrator; later ones from the admin). The member gets
                 a code by e-mail to choose their password and sets up TOTP at first sign-in.
+test-people     --email E
+                Local development only: add about twelve fictional people who can meet only account E
+                (brief 4.8). Running it again adds nobody twice.
+test-people-remove [--yes]
+                Local development only: show what would be removed, then (after "yes") remove the test
+                people and the introductions and rooms that exist only because of them.
 """
 
 import argparse
@@ -141,6 +147,64 @@ def _create_staff(args: list[str]) -> str:
     return asyncio.run(_with_session(run))
 
 
+def _test_people(command: str, args: list[str]) -> str:
+    from redis.asyncio import Redis
+
+    from heloyu.core.config import get_settings
+    from heloyu.integrations.auth_provider import GoTrueClient
+    from heloyu.modules.accounts.models import User
+    from heloyu.modules.test_people import service
+
+    settings = get_settings()
+    service.refuse_unless_local_development(settings)
+    parser = argparse.ArgumentParser(prog=f"heloyu.cli {command}")
+    if command == "test-people":
+        parser.add_argument("--email", required=True)
+    else:
+        parser.add_argument("--yes", action="store_true", help="remove without asking")
+    options = parser.parse_args(args)
+
+    async def run(session: AsyncSession) -> str:
+        from sqlalchemy import select
+
+        redis = Redis.from_url(str(settings.redis_url))
+        try:
+            if command == "test-people":
+                provider = GoTrueClient(settings)
+                try:
+                    found = await provider.find_user_by_email(options.email)
+                finally:
+                    await provider.aclose()
+                owner = (
+                    await session.scalar(select(User).where(User.auth_subject == uuid.UUID(found.id)))
+                    if found
+                    else None
+                )
+                if owner is None:
+                    raise service.RefusedError("No local account signs in with that e-mail address.")
+                added = await service.add(session, redis, owner)
+                await session.commit()
+                if not added:
+                    return "Nothing to add: this account already has its test people."
+                return f"Added {len(added)} test people: " + ", ".join(added) + ". They start matching now."
+            removal = await service.plan_removal(session)
+            if not removal.people:
+                return "There are no test people to remove."
+            print(removal.describe())
+            answer = (
+                "yes" if options.yes else await asyncio.to_thread(input, "Remove all of this? Type yes: ")
+            )
+            if answer.strip().lower() != "yes":
+                return "Nothing removed."
+            await service.remove(session, redis, removal)
+            await session.commit()
+            return "Removed."
+        finally:
+            await redis.aclose()
+
+    return asyncio.run(_with_session(run))
+
+
 def main(argv: list[str]) -> int:
     if argv[1:2] == ["gen-auth-keys"]:
         for name, value in auth_key_settings().items():
@@ -151,6 +215,15 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[1:2] == ["create-staff"]:
         print(_create_staff(argv[2:]))
+        return 0
+    if argv[1:2] in (["test-people"], ["test-people-remove"]):
+        from heloyu.modules.test_people.service import RefusedError
+
+        try:
+            print(_test_people(argv[1], argv[2:]))
+        except RefusedError as refused:
+            print(refused, file=sys.stderr)
+            return 1
         return 0
     print(__doc__, file=sys.stderr)
     return 2
