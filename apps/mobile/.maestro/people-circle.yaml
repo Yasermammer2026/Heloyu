@@ -10,6 +10,7 @@ tags: [people]
     env:
       TARGET: en
       NAME: Karim
+      TEST_COUNTRY: FR
       START: circle
 - evalScript: ${output.firstEmail = output.email}
 - evalScript: ${output.firstPassword = output.password}
@@ -18,6 +19,7 @@ tags: [people]
     env:
       TARGET: ar
       NAME: Salma
+      TEST_COUNTRY: FR
       START: circle
 - evalScript: ${output.secondEmail = output.email}
 - evalScript: ${output.secondPassword = output.password}
@@ -26,6 +28,7 @@ tags: [people]
     env:
       TARGET: ar
       NAME: Lina
+      TEST_COUNTRY: FR
       LANGUAGE: ar
 # The app's language is the device's choice, not the account's: switch it on the welcome screen.
 - runFlow: subflows/tap-language-toggle.yaml

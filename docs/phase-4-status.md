@@ -903,3 +903,5 @@ The assertion moved to the first question. The focused questions rerun passed, i
 ## 4.5e C bilateral return
 
 Part B passed make check with 1,071 API and 601 mobile tests. Before the capacity fix, 15 partner integration cases failed including the race and restoration regressions. After the fix, 589 integration and 605 mobile tests passed. The Arabic privacy terminology test caught a new key missing the break label. The key was renamed to preserve that check. Returning needs two signals and two available places. An open partner introduction occupies a place, readiness does not. A lost place switches the waiting side privately. Delayed local test replies use the same return service.
+
+Part C passed make check (1,069 API and 605 mobile), both break flows and GitHub CI. The first release gate at 679a75b passed the fresh check, admin and 22 device flows. Arabic circle formation failed. Two earlier waiting test accounts joined an introduction with one of its participants. Give the three Arabic-flow accounts a dedicated country scope to isolate them from the other waiting groups. All steps and assertions remain.
