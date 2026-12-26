@@ -331,7 +331,7 @@ function Step({
         return;
       }
       if (why && !text.trim()) {
-        setProblem(t('questions.needText'));
+        setProblem(t('questions.needWhy'));
         return;
       }
       const missing =

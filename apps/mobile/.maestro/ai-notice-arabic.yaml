@@ -70,7 +70,7 @@ tags: [profile]
     timeout: 20000
 - scrollUntilVisible:
     element:
-      id: question-example
+      text: 'عادة أبدأ بذكر…'
     direction: DOWN
 - takeScreenshot: smart-questions-ar
 - scrollUntilVisible:

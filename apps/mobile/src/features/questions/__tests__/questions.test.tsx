@@ -513,3 +513,14 @@ test.each(['en', 'ar'])(
     expect(field).toHaveDisplayValue('My words');
   },
 );
+
+test.each(['en', 'ar'])('Why never offers a skip in instructions or validation in %s', async (lang) => {
+  const ar = lang === 'ar';
+  if (ar) await switchToArabic();
+  serve(ALL.slice(0, 4));
+  await show(<QuestionsScreen mode="onboarding" />);
+  await screen.findByTestId('why-words');
+  expect(screen.getByText(ar ? 'اختر من سبب واحد إلى 3 أسباب.' : 'Choose 1 to 3 reasons.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId('question-next'));
+  expect(screen.getByText(ar ? 'اكتب كلمة واحدة على الأقل.' : 'Write at least one word.')).toBeOnTheScreen();
+});
